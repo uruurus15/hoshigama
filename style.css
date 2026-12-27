@@ -209,3 +209,4 @@ body.keys .mix .ring.focus .face { stroke: #ff5a8a; stroke-width: 5; }
 .titlebox button[data-sure] { font-size: 15px; letter-spacing: .02em; min-width: 290px; padding-left: 30px; padding-right: 30px; }
 .picktools { gap: 4px; align-items: center; }
 .picktools input.pickfind { width: auto; flex: 1 1 150px; min-width: 0; }
+.tag.later { border: 1px dashed #8a6ab0; background: transparent; color: #5a3a80; }

@@ -1,6 +1,6 @@
 // ui.js — 画面の部品と、持ち物・装備・心得・調合・地図・設定の画面
 import { MATERIALS, RECIPES, TRAITS, levelable, lvOf, traitDesc, SKILLS, ELEMS, CATS, CAPS, FUSIONS, meets, effText } from './data.js';
-import { evaluate, toolStats, autoPlace, whyNot, fits, pointsOf, defOf, itemElems, grantOf, catsOf, qScale } from './alchemy.js';
+import { evaluate, toolStats, autoPlace, whyNot, fits, pointsOf, defOf, elemsOf, itemElems, grantOf, catsOf, qScale } from './alchemy.js';
 import { CHAPTERS, REGIONS, AREAS } from './world.js';
 import * as G from './game.js';
 import { iconURL } from './art.js';
@@ -37,6 +37,14 @@ const img = id => { const d = defOf(id); return `<img alt="" src="${iconURL(d.ic
 const elemTags = it => Object.entries(itemElems(it)).map(([e, v]) => `<span class="tag ${e}">${ELEMS.find(x => x.id === e).name}${v}</span>`).join('');
 /** その品で起こせる効果の名前(品質や回数の環は除く) */
 const fxNames = id => { const list = [...new Set(RECIPES[id].rings.map(r => r.k).filter(k => !['qual', 'uses', 'slot', 'make', 'idea'].includes(k)))]; return list.length ? `<br><span class="fx">${list.map(k => EFFECTS[k].name).join('・')}</span>` : ''; };
+/** 中間素材の札: いつも持つ属性は実線、調合のしかたで付くもの(品質の上乗せ・素材効果)は点線 */
+const madeTags = id => {
+  const r = RECIPES[id];
+  if (r.kind !== 'material') return '';
+  const els = Object.entries(elemsOf(r.out)).map(([e, v]) => `<span class="tag ${e}">${ELEMS.find(x => x.id === e).name}${v}</span>`).join('');
+  const g = RECIPES[r.out]?.grant;
+  return `<br>${els}<span class="tag later" title="調合した品の品質が高いと、属性値が増える">品質150で属性+1</span>${g ? `<span class="tag later" title="この素材を装備などに練りこむと付く">素材効果: ${EFFECTS[g.k].name}</span>` : ''}`;
+};
 const lvText = (lv, t) => (lv > 1 && levelable(t) ? ` Lv${lv}` : '');
 const traitTags = it => (it.traits || []).map(t => `<span class="tag ${TRAITS[t].rank >= 4 ? 'fused' : ''}" title="${traitDesc(t, lvOf(it, t))}">${TRAITS[t].name}${lvText(lvOf(it, t), t)}</span>`).join('');
 /** 品の数値。採取道具は品質で伸びた値を出す */
@@ -192,7 +200,7 @@ export function openMix(ctx, recipeId = null, rebuild = null) {
         .sort((a, b) => byCat(b) - byCat(a) || !!s.favR[b] - !!s.favR[a] || RECIPES[b].tier - RECIPES[a].tier);
     };
     const count = k => s.recipes.filter(id => RECIPES[id].kind === k).length;
-    const cards = () => match().map(id => { const r = RECIPES[id]; return `<div class="card recipe k-${r.kind}" data-act="pick" data-arg="${id}">${img(id)}<div><b>${r.name}</b> ${star(s, id, 'favR')} ${!s.won && ch.key === id ? '<span class="tag">目標</span>' : ''}${have(id) ? `<span class="count">所持${have(id)}</span>` : ''}<br>${made2(id).map(c => `<span class="tag">${CATS[c]}</span>`).join('')}<span class="sub">${r.desc}</span>${fxNames(id)}<br><span class="sub">${r.rings.filter(g => g.ess).map(g => needName(g.need)).join(' + ')}${s.made[id] ? ` ・ 最高 ${s.made[id]}` : ''}</span></div></div>`; }).join('') || `<p class="sub">${kind === 'fav' ? 'レシピの ★ を押すと、ここに並ぶ。' : 'この種類のレシピはまだない。心得で覚えるか、素材を手に入れてひらめこう。'}</p>`;
+    const cards = () => match().map(id => { const r = RECIPES[id]; return `<div class="card recipe k-${r.kind}" data-act="pick" data-arg="${id}">${img(id)}<div><b>${r.name}</b> ${star(s, id, 'favR')} ${!s.won && ch.key === id ? '<span class="tag">目標</span>' : ''}${have(id) ? `<span class="count">所持${have(id)}</span>` : ''}<br>${made2(id).map(c => `<span class="tag">${CATS[c]}</span>`).join('')}${madeTags(id)}<br><span class="sub">${r.desc}</span>${fxNames(id)}<br><span class="sub">${r.rings.filter(g => g.ess).map(g => needName(g.need)).join(' + ')}${s.made[id] ? ` ・ 最高 ${s.made[id]}` : ''}</span></div></div>`; }).join('') || `<p class="sub">${kind === 'fav' ? 'レシピの ★ を押すと、ここに並ぶ。' : 'この種類のレシピはまだない。心得で覚えるか、素材を手に入れてひらめこう。'}</p>`;
     root = keep(root, () => html(`<div class="box full mix list">${head('調合 — 何を作る?', `<input type="search" class="find" data-act="search" placeholder="品・素材の名前や分類で探す" value="${esc(query)}"><span>品質の上限 <span class="q">${G.capOf(s)}</span></span>`)}
       ${chips('kind', [['all', `すべて ${s.recipes.length}`], ['fav', '★お気に入り'], ...KINDS.filter(count).map(k => [k, `${KIND_NAME[k]} ${count(k)}`]), ...(G.bonuses(s).rebuild ? [['rebuild', `リビルド ${made.length}`]] : [])], kind)}
       ${kind === 'material' ? chips('cat', [['all', 'すべての分類'], ...Object.entries(CATS).filter(([c]) => makers(c).length).map(([c, n]) => [c, `${n} ${makers(c).length}`])], cat) : ''}
