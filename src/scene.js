@@ -1,5 +1,6 @@
 // scene.js — 戦闘の背景。地方ごとに遠景・中景・足もと・舞うものを描く。
 import { fill, line, grad, oval, star, glow, clear0, sin, cos, abs, PI, TAU } from './draw.js';
+import { drawMeadow } from './meadow.js';
 
 const P = {
   meadow: { sky: ['#8fd0ff', '#fff2d0'], far: '#a8cfd8', mid: '#7fb86a', ground: '#93c862', edge: '#6fa84a', prop: 'tree', leaf: '#4d9a4c', air: '#fff6b0' },
@@ -15,6 +16,7 @@ const P = {
 };
 
 export function drawScene(g, theme, f, W, H) {
+  if (theme === 'meadow') return drawMeadow(g, f, W, H);
   const p = P[theme] || P.meadow;
   g.fillStyle = grad(g, 0, 0, 0, 360, 0, p.sky[0], 1, p.sky[1]); g.fillRect(0, 0, W, H);
   const night = theme === 'tower' || theme === 'volcano' || theme === 'mine';
