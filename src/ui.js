@@ -158,12 +158,20 @@ export function openMenu(ctx, tab = 'bag') {
 }
 
 // ---------- 調合 ----------
+/** 素材を選ぶ画面の並び。[ボタンの名前, 環を受けて比べる関数を返す] */
+const topRank = it => Math.max(0, ...(it.traits || []).map(t => TRAITS[t].rank));
+const PICK_SORTS = {
+  ring: ['属性値順', ring => (a, b) => pointsOf(ring, b.id) - pointsOf(ring, a.id) || b.q - a.q],
+  q: ['品質順', () => (a, b) => b.q - a.q],
+  name: ['名前順', () => (a, b) => G.nameOf(a.id).localeCompare(G.nameOf(b.id), 'ja') || b.q - a.q],
+  trait: ['特性順', () => (a, b) => topRank(b) - topRank(a) || (b.traits || []).length - (a.traits || []).length || b.q - a.q],
+};
 /** 環に出す効果の文字。長い名前は略す */
 const ringText = (r, tier) => (r.k === 'idea' ? 'ひらめき' : effText(r.k, r.v[Math.max(0, tier - 1)]));
 
 export function openMix(ctx, recipeId = null, rebuild = null) {
   const s = ctx.state();
-  let rec = null, rid = null, placements = [], traits = [], sel = 0, kept = 0, kind = 'all', query = '', root = panel();
+  let rec = null, rid = null, placements = [], traits = [], sel = 0, kept = 0, kind = 'all', query = '', pq = '', pqRing = 0, psort = 'ring', root = panel();
   const opts = () => ({ ...G.mixOpts(s, traits), keep: rebuild?.traits, keepTl: rebuild?.tl });
   const have = id => s.inv.filter(i => i.id === id).length;
 
@@ -193,6 +201,7 @@ export function openMix(ctx, recipeId = null, rebuild = null) {
   const start = (id, item = null) => {
     rid = id; rec = RECIPES[id]; rebuild = item; traits = item ? item.traits.slice() : [];
     placements = item ? item.mix.placements.map(p => ({ ring: p.ring, item: p.item })) : [];
+    pq = ''; pqRing = 0;
     kept = placements.length; sel = 0; render();
   };
 
@@ -212,10 +221,19 @@ export function openMix(ctx, recipeId = null, rebuild = null) {
     const ev = evaluate(rid, placements, opts());
     const ring = rec.rings[sel];
     const usedIds = new Set(placements.map(p => p.item.uid));
-    const cands = G.ingredients(s).filter(i => !usedIds.has(i.uid) && fits(ring, i.id) && (!rebuild || i.uid !== rebuild.uid)).sort((a, b) => pointsOf(ring, b.id) - pointsOf(ring, a.id) || b.q - a.q);
+    const cands = G.ingredients(s).filter(i => !usedIds.has(i.uid) && fits(ring, i.id) && (!rebuild || i.uid !== rebuild.uid)).sort(PICK_SORTS[psort][1](ring));
+    if (pqRing !== sel) { pqRing = sel; pq = ''; } // 環を移ったら探す言葉は消す
     const why = !ev.unlocked[sel] ? `この環は、ひとつ前の環の属性値が ${ring.link[1]} になるとつながる。` : ev.uses >= ev.usesMax ? (ev.ready ? '投入回数を使い切った。' : '投入回数を使い切った。★の環が空いているので、どれかを ✕ で外そう。') : '';
     const inRing = placements.map((p, i) => ({ p, i })).filter(x => x.p.ring === sel);
     const count = !rebuild ? G.makeCount(s, rid, ev) : 1;
+    // 名前・分類・属性・特性・素材効果のどれかで探す
+    const textOf = it => fold([G.nameOf(it.id), catText(it.id), ...Object.keys(itemElems(it)).map(e => ELEMS.find(x => x.id === e).name), ...(it.traits || []).map(t => TRAITS[t].name), ...grantList(it).map(([k, v]) => effText(k, v))].join(' '));
+    const pickCards = () => {
+      if (!cands.length) return why ? '' : `<p class="sub">入れられる素材がない(${needName(ring.need)})。${RECIPES[ring.need] || CATS[ring.need] ? '採取するか、中間素材を調合しよう。' : '採取しよう。'}</p>`;
+      const words = fold(pq).split(/\s+/).filter(Boolean);
+      const hit = words.length ? cands.filter(i => { const t = textOf(i); return words.every(w => t.includes(w)); }) : cands;
+      return stacks(hit).map(g => itemCard(s, g[0], `data-act="put" data-arg="${g[0].uid}"`, why ? 'off' : '', g.length)).join('') || '<p class="sub">その言葉に合う素材はない。</p>';
+    };
     root = keep(root, () => html(`<div class="box full mix pot">${head(`${rec.name}${rebuild ? '(リビルド)' : ''}`, `<span>投入 <b>${ev.uses}</b>/${ev.usesMax}</span>${count > 1 ? `<span>できる数 <b>${count}</b></span>` : ''}`)}
       <div class="row grow" style="align-items:stretch">
         <div class="col" style="width:400px"><div class="grow rings">${ringSVG(rec, ev, sel, { need: needName, text: ringText, icons: k => placements.filter(p => p.ring === k).map(p => { const d = defOf(p.item.id); return iconURL(d.icon, d.color); }) })}</div>
@@ -225,7 +243,8 @@ export function openMix(ctx, recipeId = null, rebuild = null) {
           <div class="steps">${ring.th.map((t, i) => `<span class="${ev.tiers[sel] > i ? 'on' : ''}">${t}で ${ringText(ring, i + 1)}</span>`).join('')}</div>
           ${inRing.length ? `<div class="row wrap">${inRing.map(x => `<button class="quiet small" data-act="unput" data-arg="${x.i}" ${x.i < kept ? 'disabled' : ''}>${G.nameOf(x.p.item.id)} ${x.p.item.q} ${x.i < kept ? '' : '✕'}</button>`).join('')}</div>` : ''}
           ${why ? `<p class="warn">${why}</p>` : ''}
-          <div class="grow scroll grid two">${cands.length ? stacks(cands).map(g => itemCard(s, g[0], `data-act="put" data-arg="${g[0].uid}"`, why ? 'off' : '', g.length)).join('') : why ? '' : `<p class="sub">入れられる素材がない(${needName(ring.need)})。${RECIPES[ring.need] || CATS[ring.need] ? '採取するか、中間素材を調合しよう。' : '採取しよう。'}</p>`}</div>
+          <div class="row wrap picktools"><input type="search" class="find pickfind" data-act="search" placeholder="名前・属性・特性で探す" value="${esc(pq)}">${Object.entries(PICK_SORTS).map(([k, [n]]) => `<button class="small ${psort === k ? 'main' : 'quiet'}" data-act="psort" data-arg="${k}">${n}</button>`).join('')}</div>
+          <div class="grow scroll grid two picks">${pickCards()}</div>
           <div class="traits"><h3>引き継ぐ特性 ${ev.traits.length}/${ev.slots}</h3>${ev.pool.length ? [...ev.pool].sort((a, b) => ev.traits.includes(b) - ev.traits.includes(a) || TRAITS[b].rank - TRAITS[a].rank).map(t => `<button class="small ${ev.traits.includes(t) ? 'main' : 'quiet'} ${TRAITS[t].rank >= 4 ? 'fused' : ''}" data-act="trait" data-arg="${t}">${TRAITS[t].from ? '◆' : ''}${TRAITS[t].name}${lvText(ev.tl[t] || 1, t)} <small>${traitDesc(t, ev.tl[t] || 1)}</small></button>`).join('') : '<span class="sub">投入した素材の特性がここに並ぶ</span>'}${fuseHints(ev.pool)}</div>
           ${Object.keys(ev.grants).length ? `<div class="traits"><h3>素材効果(中間素材から)</h3>${grantTags({ id: rid, grants: ev.grants })}</div>` : ''}
         </div>
@@ -233,7 +252,10 @@ export function openMix(ctx, recipeId = null, rebuild = null) {
       <div class="row foot"><button class="quiet" data-act="back">← レシピ一覧</button><div class="grow"></div>
         <button data-act="auto" data-arg="balance">おまかせ投入</button><button data-act="auto" data-arg="quality">品質重視</button><button class="quiet" data-act="clear">入れ直す</button>
         <button class="big main" data-act="done" ${ev.ready && placements.length > kept ? '' : 'disabled'}>調合する</button></div></div>`));
+    const pick = root.querySelector('.pickfind');
+    pick.oninput = () => { pq = pick.value; const g = root.querySelector('.picks'); g.innerHTML = pickCards(); g.scrollTop = 0; };
     actions(root, {
+      search: (_, el) => el.focus(), psort: k => { psort = k; render(); root.querySelector('.picks').scrollTop = 0; },
       close: () => ctx.close(), back: list, ring: i => { sel = +i; render(); if (document.body.classList.contains('keys')) focusOn(root, '[data-act="put"]'); },
       put: uid => {
         const it = G.find(s, +uid), reason = whyNot(rid, placements, sel, it, opts());
