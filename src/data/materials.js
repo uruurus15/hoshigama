@@ -1,6 +1,6 @@
 // materials.js — 採れる素材。行 = 'id 名 分類 属性 形 色'。属性は f火 i氷 b雷 w風 と数
 export const CATS = { water: '水', plant: '草花', nut: '木の実', wood: '木材', stone: '石材', ore: '鉱石', fiber: '繊維', powder: '火種', fish: '水の幸', bug: '虫', gem: '輝石', part: '魔物の素材',
-  neutral: '中和剤', cloth: '布', ingot: '合金', lumber: '板材', paper: '紙', glass: '硝子', oil: '油', medic: '薬種', spice: '香料', cord: '糸束', leather: '革', brick: '石細工', core: '核', essence: '精髄' };
+  neutral: '中和剤', cloth: '布', ingot: '合金', lumber: '板材', paper: '紙', glass: '硝子', oil: '油', medic: '薬種', spice: '香料', cord: '糸束', leather: '革', brick: '石細工', core: '核', essence: '精髄', glue: '糊' };
 
 import { GATHER, RARE, SIDE } from './extra_materials.js';
 

@@ -171,9 +171,12 @@ const ringText = (r, tier) => (r.k === 'idea' ? 'ひらめき' : effText(r.k, r.
 
 export function openMix(ctx, recipeId = null, rebuild = null) {
   const s = ctx.state();
-  let rec = null, rid = null, placements = [], traits = [], sel = 0, kept = 0, kind = 'all', query = '', pq = '', pqRing = 0, psort = 'ring', root = panel();
+  let rec = null, rid = null, placements = [], traits = [], sel = 0, kept = 0, kind = 'all', cat = 'all', query = '', pq = '', pqRing = 0, psort = 'ring', root = panel();
   const opts = () => ({ ...G.mixOpts(s, traits), keep: rebuild?.traits, keepTl: rebuild?.tl });
   const have = id => s.inv.filter(i => i.id === id).length;
+  /** そのレシピで作れる品の分類(中和剤・合金など) */
+  const made2 = id => catsOf(RECIPES[id].out);
+  const makers = c => s.recipes.filter(id => made2(id).includes(c));
 
   const list = () => {
     const made = s.inv.filter(i => i.mix && !G.isUsed(s, i.uid) && G.bonuses(s).rebuild && G.kindOf(i.id) !== 'material' && i.mix.placements.length < evaluate(i.mix.recipe, i.mix.placements, G.mixOpts(s)).usesMax);
@@ -183,16 +186,19 @@ export function openMix(ctx, recipeId = null, rebuild = null) {
     const first = !list.seen; list.seen = true;
     const match = () => {
       const q = fold(query);
-      // 探す言葉があるときは全部の分類から、品の名前か要る素材の名前で引く
-      return s.recipes.filter(id => (q ? fold([RECIPES[id].name, ...RECIPES[id].rings.map(g => needName(g.need))].join(' ')).includes(q) : inKind(id))).sort((a, b) => !!s.favR[b] - !!s.favR[a] || RECIPES[b].tier - RECIPES[a].tier);
+      // 探す言葉があるときは全部の分類から、品の名前・できる品の分類・要る素材の名前で引く。その分類を作るレシピを先に並べる
+      const byCat = id => (q && made2(id).some(c => fold(CATS[c]).includes(q)) ? 1 : 0);
+      return s.recipes.filter(id => (q ? byCat(id) || fold([RECIPES[id].name, ...RECIPES[id].rings.map(g => needName(g.need))].join(' ')).includes(q) : inKind(id) && (kind !== 'material' || cat === 'all' || made2(id).includes(cat))))
+        .sort((a, b) => byCat(b) - byCat(a) || !!s.favR[b] - !!s.favR[a] || RECIPES[b].tier - RECIPES[a].tier);
     };
     const count = k => s.recipes.filter(id => RECIPES[id].kind === k).length;
-    const cards = () => match().map(id => { const r = RECIPES[id]; return `<div class="card recipe k-${r.kind}" data-act="pick" data-arg="${id}">${img(id)}<div><b>${r.name}</b> ${star(s, id, 'favR')} ${!s.won && ch.key === id ? '<span class="tag">目標</span>' : ''}${have(id) ? `<span class="count">所持${have(id)}</span>` : ''}<br><span class="sub">${r.desc}</span>${fxNames(id)}<br><span class="sub">${r.rings.filter(g => g.ess).map(g => needName(g.need)).join(' + ')}${s.made[id] ? ` ・ 最高 ${s.made[id]}` : ''}</span></div></div>`; }).join('') || `<p class="sub">${kind === 'fav' ? 'レシピの ★ を押すと、ここに並ぶ。' : 'この種類のレシピはまだない。心得で覚えるか、素材を手に入れてひらめこう。'}</p>`;
-    root = keep(root, () => html(`<div class="box full mix list">${head('調合 — 何を作る?', `<input type="search" class="find" data-act="search" placeholder="品や素材の名前で探す" value="${esc(query)}"><span>品質の上限 <span class="q">${G.capOf(s)}</span></span>`)}
+    const cards = () => match().map(id => { const r = RECIPES[id]; return `<div class="card recipe k-${r.kind}" data-act="pick" data-arg="${id}">${img(id)}<div><b>${r.name}</b> ${star(s, id, 'favR')} ${!s.won && ch.key === id ? '<span class="tag">目標</span>' : ''}${have(id) ? `<span class="count">所持${have(id)}</span>` : ''}<br>${made2(id).map(c => `<span class="tag">${CATS[c]}</span>`).join('')}<span class="sub">${r.desc}</span>${fxNames(id)}<br><span class="sub">${r.rings.filter(g => g.ess).map(g => needName(g.need)).join(' + ')}${s.made[id] ? ` ・ 最高 ${s.made[id]}` : ''}</span></div></div>`; }).join('') || `<p class="sub">${kind === 'fav' ? 'レシピの ★ を押すと、ここに並ぶ。' : 'この種類のレシピはまだない。心得で覚えるか、素材を手に入れてひらめこう。'}</p>`;
+    root = keep(root, () => html(`<div class="box full mix list">${head('調合 — 何を作る?', `<input type="search" class="find" data-act="search" placeholder="品・素材の名前や分類で探す" value="${esc(query)}"><span>品質の上限 <span class="q">${G.capOf(s)}</span></span>`)}
       ${chips('kind', [['all', `すべて ${s.recipes.length}`], ['fav', '★お気に入り'], ...KINDS.filter(count).map(k => [k, `${KIND_NAME[k]} ${count(k)}`]), ...(G.bonuses(s).rebuild ? [['rebuild', `リビルド ${made.length}`]] : [])], kind)}
+      ${kind === 'material' ? chips('cat', [['all', 'すべての分類'], ...Object.entries(CATS).filter(([c]) => makers(c).length).map(([c, n]) => [c, `${n} ${makers(c).length}`])], cat) : ''}
       <div class="grow scroll"><div class="grid">${kind === 'rebuild' ? made.map(i => itemCard(s, i, `data-act="rebuild" data-arg="${i.uid}"`)).join('') || '<p class="sub">回数の残っている品がない。</p>'
         : cards()}</div></div></div>`));
-    actions(root, { search: (_, el) => el.focus(), close: () => ctx.close(), favR: id => { G.toggleFav(s, id, 'favR'); ctx.save(); list(); }, kind: k => { kind = k; query = ''; root.querySelector('.find').value = ''; root.querySelector('.scroll').scrollTop = 0; list(); }, pick: id => start(id), rebuild: uid => start(G.find(s, +uid).mix.recipe, G.find(s, +uid)) });
+    actions(root, { search: (_, el) => el.focus(), close: () => ctx.close(), favR: id => { G.toggleFav(s, id, 'favR'); ctx.save(); list(); }, cat: c => { cat = c; query = ''; root.querySelector('.find').value = ''; root.querySelector('.scroll').scrollTop = 0; list(); }, kind: k => { kind = k; cat = 'all'; query = ''; root.querySelector('.find').value = ''; root.querySelector('.scroll').scrollTop = 0; list(); }, pick: id => start(id), rebuild: uid => start(G.find(s, +uid).mix.recipe, G.find(s, +uid)) });
     const find = root.querySelector('.find');
     find.oninput = () => { query = find.value; root.querySelector('.grid').innerHTML = cards(); };
     if (first) focusOn(root, '.card'); // 開いた直後は決定を押すだけで作り始められるように
@@ -244,6 +250,7 @@ export function openMix(ctx, recipeId = null, rebuild = null) {
           ${inRing.length ? `<div class="row wrap">${inRing.map(x => `<button class="quiet small" data-act="unput" data-arg="${x.i}" ${x.i < kept ? 'disabled' : ''}>${G.nameOf(x.p.item.id)} ${x.p.item.q} ${x.i < kept ? '' : '✕'}</button>`).join('')}</div>` : ''}
           ${why ? `<p class="warn">${why}</p>` : ''}
           <div class="row wrap picktools"><input type="search" class="find pickfind" data-act="search" placeholder="名前・属性・特性で探す" value="${esc(pq)}">${Object.entries(PICK_SORTS).map(([k, [n]]) => `<button class="small ${psort === k ? 'main' : 'quiet'}" data-act="psort" data-arg="${k}">${n}</button>`).join('')}</div>
+          ${makers(ring.need).length ? `<div class="row"><button class="quiet small" data-act="recipes">「${CATS[ring.need]}」を作るレシピを見る(${makers(ring.need).length})</button></div>` : ''}
           <div class="grow scroll grid two picks">${pickCards()}</div>
           <div class="traits"><h3>引き継ぐ特性 ${ev.traits.length}/${ev.slots}</h3>${ev.pool.length ? [...ev.pool].sort((a, b) => ev.traits.includes(b) - ev.traits.includes(a) || TRAITS[b].rank - TRAITS[a].rank).map(t => `<button class="small ${ev.traits.includes(t) ? 'main' : 'quiet'} ${TRAITS[t].rank >= 4 ? 'fused' : ''}" data-act="trait" data-arg="${t}">${TRAITS[t].from ? '◆' : ''}${TRAITS[t].name}${lvText(ev.tl[t] || 1, t)} <small>${traitDesc(t, ev.tl[t] || 1)}</small></button>`).join('') : '<span class="sub">投入した素材の特性がここに並ぶ</span>'}${fuseHints(ev.pool)}</div>
           ${Object.keys(ev.grants).length ? `<div class="traits"><h3>素材効果(中間素材から)</h3>${grantTags({ id: rid, grants: ev.grants })}</div>` : ''}
@@ -256,7 +263,7 @@ export function openMix(ctx, recipeId = null, rebuild = null) {
     pick.oninput = () => { pq = pick.value; const g = root.querySelector('.picks'); g.innerHTML = pickCards(); g.scrollTop = 0; };
     actions(root, {
       search: (_, el) => el.focus(), psort: k => { psort = k; render(); root.querySelector('.picks').scrollTop = 0; },
-      close: () => ctx.close(), back: list, ring: i => { sel = +i; render(); if (document.body.classList.contains('keys')) focusOn(root, '[data-act="put"]'); },
+      close: () => ctx.close(), back: list, recipes: () => { list.seen = true; kind = 'material'; cat = ring.need; query = ''; list(); }, ring: i => { sel = +i; render(); if (document.body.classList.contains('keys')) focusOn(root, '[data-act="put"]'); },
       put: uid => {
         const it = G.find(s, +uid), reason = whyNot(rid, placements, sel, it, opts());
         if (reason) return toast(reason);
