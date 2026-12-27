@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><title>ユノの絵の確認</title>
+<body style="margin:0;background:#6d8a7a">
+<canvas id="c" width="1500" height="980"></canvas>
+<script type="module">
+import { newHero, drawHero, poseLen } from '../src/hero.js';
+const g = document.getElementById('c').getContext('2d');
+g.fillStyle = '#6d8a7a'; g.fillRect(0, 0, 1500, 980);
+const label = (t, x, y) => { g.fillStyle = '#fff'; g.font = '14px sans-serif'; g.textAlign = 'center'; g.fillText(t, x, y); };
+['down', 'right', 'up', 'left'].forEach((dir, i) => { drawHero(g, newHero(), 190 + i * 330, 390, { dir, scale: 9, f: 20 }); label(dir, 190 + i * 330, 420); });
+const poses = ['walk', 'pick', 'sickle', 'axe', 'net', 'stir', 'attack', 'cast', 'guard', 'hurt', 'win', 'down'];
+poses.forEach((pose, i) => {
+  const x = 90 + (i % 6) * 250, y = 600 + Math.floor(i / 6) * 170, len = poseLen(pose) || 40;
+  for (let n = 0; n < 2; n++) drawHero(g, newHero(), x + n * 110, y, { dir: ['walk', 'attack', 'cast', 'axe'].includes(pose) ? 'right' : 'down', pose, k: n ? 0.75 : 0.3, f: Math.round(len * (n ? 0.75 : 0.3)) + 20, scale: 4 });
+  label(pose, x + 55, y + 26);
+});
+drawHero(g, newHero(), 1400, 960, { scale: 1.6, f: 20 });
+</script>

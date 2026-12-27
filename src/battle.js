@@ -1,0 +1,252 @@
+// battle.js — タイムライン式の戦闘(画面に依存しない)。道具は使っても減らず、CC(結晶)を払って使う。
+import { ENEMIES, RECIPES, TRAITS, traitEff, lvOf } from './data.js';
+import { heroStats, find, pouchSize, allyStats } from './game.js';
+
+export const CC_MAX = 10;
+export const SKILL_COST = 3;
+export const STATUS_NAME = { burn: 'やけど', poison: '毒', freeze: '凍結', para: 'しびれ', sleep: '眠り' };
+const ELEM_KEY = { fire: 'Fire', ice: 'Ice', bolt: 'Bolt', wind: 'Wind' };
+
+export function startBattle(s, ids) {
+  const hero = heroStats(s), p = hero.p;
+  const allies = s.party.filter(Boolean).map(uid => allyStats(s, uid, p)).filter(Boolean)
+    .map((a, i) => ({ ...a, key: 'a' + i, hp: a.maxhp, t: 100 / a.spd * 0.6 + i * 0.2, turns: 0 }));
+  return {
+    allies,
+    hero: { ...hero, hp: Math.max(1, Math.min(hero.maxhp, s.hp)), t: 100 / hero.spd * 0.5, guard: false, regen: 0, regenN: 0,
+      st: {}, barrier: 0, atkUp: 0, atkN: 0, defUp: 0, defN: 0, critUp: 0, critN: 0, shield: 0, revive: 0, echo: 0, counter: 0, counterN: 0 },
+    enemies: ids.map((id, i) => { const e = ENEMIES[id]; return { key: i, id, ...e, maxhp: e.hp, br: 0, brMax: Math.round(e.hp * 0.3) + 20, broken: false, t: 100 / e.spd + i * 0.3, turns: 0, st: {}, weaken: 0, sunder: 0 }; }),
+    cc: Math.min(CC_MAX, 3 + (p.ccStart || 0) + allies.reduce((n, a) => n + (a.p.ccStart || 0), 0)), turns: 0, over: null,
+    pouch: s.pouch.slice(0, pouchSize(s)).map(uid => (uid ? find(s, uid) : null)),
+  };
+}
+
+const alive = b => b.enemies.filter(e => e.hp > 0);
+export const standing = b => b.allies.filter(a => a.hp > 0);
+function healAlly(a, v, events) {
+  const n = Math.min(a.maxhp - a.hp, Math.round(v));
+  if (n > 0) { a.hp += n; events.push({ type: 'aheal', who: a.key, value: n }); }
+}
+const vary = rnd => 0.92 + rnd() * 0.16;
+export const itemCost = (b, it) => Math.max(1, RECIPES[it.id].cost - (b.hero.p.costDown || 0));
+
+/** 敵に傷を入れる。o: {elem, brk, crit, pierceDone, weakUp} */
+function hit(b, e, amount, events, o = {}) {
+  const weak = !!o.elem && e.weak === o.elem;
+  let mul = (weak ? 1.5 + (o.weakUp || 0) / 100 : 1) * (e.broken ? 1.5 : 1);
+  if (o.crit) mul *= 1.6 + (o.critDmg || 0) / 100;
+  const dmg = Math.max(1, Math.round(amount * mul));
+  e.hp = Math.max(0, e.hp - dmg);
+  if (e.st.sleep) delete e.st.sleep;
+  events.push({ type: 'dmg', to: e.key, value: dmg, weak, crit: !!o.crit });
+  if (!e.broken && e.hp > 0) {
+    e.br += Math.round(dmg * (weak ? 0.6 : 0.25)) + (o.brk || 0);
+    if (e.br >= (e.brNeed || e.brMax)) { e.broken = true; e.br = 0; if (e.boss) e.brNeed = (e.brNeed || e.brMax) * 2; e.t += 100 / e.spd; events.push({ type: 'break', to: e.key }); }
+  }
+  if (e.hp === 0) events.push({ type: 'down', to: e.key });
+  return dmg;
+}
+const defOfEnemy = (e, pierce = 0) => e.def * (1 - e.sunder / 100) * (1 - Math.min(100, pierce) / 100);
+
+function heal(b, v, events) {
+  const h = b.hero, n = Math.min(h.maxhp - h.hp, Math.round(v));
+  if (n <= 0) return;
+  h.hp += n; events.push({ type: 'heal', value: n });
+}
+const inflict = (e, st, value, events) => { e.st[st] = value; events.push({ type: 'status', to: e.key, st }); };
+
+function checkEnd(b, events) {
+  const h = b.hero;
+  if (h.hp <= 0 && h.revive) { h.hp = Math.round(h.maxhp * h.revive / 100); h.revive = 0; events.push({ type: 'revive', value: h.hp }); }
+  if (!alive(b).length) b.over = 'win';
+  else if (h.hp <= 0) b.over = 'lose';
+}
+
+/** action: {type:'attack'|'skill'|'guard'|'item'|'run', target, slot} */
+export function canAct(b, a) {
+  if (b.over) return false;
+  if (a.type === 'skill') return b.cc >= SKILL_COST;
+  if (a.type === 'item') { const it = b.pouch[a.slot]; return !!it && b.cc >= itemCost(b, it); }
+  if (a.type === 'run') return !b.enemies.some(e => e.boss);
+  return true;
+}
+
+function useItem(b, it, target, events, rnd) {
+  const rec = RECIPES[it.id], x = it.stats || {}, h = b.hero, p = h.p;
+  const tr = {}; for (const t of it.traits) for (const [k, v] of Object.entries(traitEff(t, lvOf(it, t)))) tr[k] = (tr[k] || 0) + v;
+  const sum = k => (p[k] || 0) + (tr[k] || 0);
+  const power = 1 + (sum('itemUp') + (rec.elem ? sum('up' + ELEM_KEY[rec.elem]) : 0) + h.echo) / 100;
+  const mend = 1 + (sum('healUp') + h.echo) / 100;
+  if (x.dmg || x.burn || x.poison) h.echo = 0;
+  const targets = rec.target === 'all' ? alive(b) : rec.target === 'one' ? [target] : [];
+  let dealt = 0;
+  for (const e of targets) {
+    if (x.sunder) { e.sunder = Math.max(e.sunder, x.sunder); }
+    if (x.weaken) e.weaken = Math.max(e.weaken, x.weaken);
+    if (x.dmg) {
+      let amount = x.dmg * power;
+      if (x.execute && e.hp < e.maxhp * 0.4) amount *= 1 + x.execute / 100;
+      if (e.boss) amount *= 1 + ((x.bossDmg || 0) + sum('bossE')) / 100;
+      if (e.broken) amount *= 1 + ((x.brokenDmg || 0) + sum('brokenE')) / 100;
+      const times = 1 + (x.multi || 0);
+      for (let i = 0; i < times && e.hp > 0; i++) {
+        const crit = rnd() * 100 < (x.crit || 0) + sum('critE') + h.critUp;
+        dealt += hit(b, e, Math.max(amount * 0.1, (amount * (i ? 0.5 : 1) - defOfEnemy(e, x.pierce) * 0.35)) * vary(rnd), events, { elem: rec.elem, crit, critDmg: sum('critDmg'), weakUp: x.weakDmg, brk: i ? 0 : Math.round(e.brMax * (x.brk || 0) / 100) });
+      }
+    } else if (x.brk && e.hp > 0) { e.br += Math.round(e.brMax * x.brk / 100); }
+    if (e.hp <= 0) continue;
+    if (x.burn) inflict(e, 'burn', { n: 3, v: Math.round(x.burn * power) }, events);
+    if (x.poison) inflict(e, 'poison', { n: 5, v: Math.round(x.poison * power) }, events);
+    const resist = e.boss ? 0.5 : 1;
+    for (const k of ['freeze', 'para', 'sleep']) if (x[k] && rnd() * 100 < x[k] * resist) inflict(e, k, { n: 1 }, events);
+    if (x.slow) e.t += (100 / e.spd) * 0.35 * x.slow;
+    if (x.push) e.t += (100 / e.spd) * (x.push / 100) * resist;
+  }
+  if (x.drain) heal(b, dealt * x.drain / 100, events);
+  if (x.cure) { h.st = {}; events.push({ type: 'cure' }); }
+  if (x.heal) heal(b, x.heal * mend, events);
+  if (x.healPct) heal(b, h.maxhp * x.healPct / 100 * mend, events);
+  // 回復の道具は仲間にも少し届く
+  if (x.heal || x.healPct) for (const a of standing(b)) healAlly(a, (x.heal || 0) * 0.6 * mend + a.maxhp * (x.healPct || 0) / 100, events);
+  if (x.regen) { h.regen = Math.round(x.regen * mend); h.regenN = 3; }
+  if (x.guardS) h.shield = x.guardS + 1;
+  if (x.barrier) h.barrier = Math.max(h.barrier, Math.round(x.barrier * mend));
+  if (x.atkUp) { h.atkUp = x.atkUp; h.atkN = 4; }
+  if (x.defUp) { h.defUp = x.defUp; h.defN = 4; }
+  if (x.critUp) { h.critUp = x.critUp; h.critN = 4; }
+  if (x.ccGain) b.cc = Math.min(CC_MAX, b.cc + x.ccGain);
+  if (x.revive) h.revive = x.revive;
+  if (x.echo) h.echo = x.echo;
+  if (x.counter) { h.counter = x.counter; h.counterN = 3; }
+  if (rec.target === 'ally') events.push({ type: 'buff' });
+}
+
+export function act(b, a, rnd = Math.random) {
+  if (!canAct(b, a)) return null;
+  const events = [], h = b.hero, p = h.p;
+  const target = b.enemies.find(e => e.key === a.target && e.hp > 0) || alive(b)[0];
+  let cost = 1;
+  h.guard = false;
+  b.turns++;
+  if (a.type === 'run') { b.over = 'run'; return events; }
+  // 自分の状態異常
+  for (const k of ['burn', 'poison']) if (h.st[k]) {
+    const v = Math.max(1, Math.round(h.maxhp * (k === 'burn' ? 0.05 : 0.04)));
+    h.hp = Math.max(0, h.hp - v); events.push({ type: 'dot', st: k, value: v });
+    if (--h.st[k] <= 0) delete h.st[k];
+  }
+  checkEnd(b, events);
+  if (b.over) return events;
+  if (p.regenE) heal(b, h.maxhp * p.regenE / 100, events);
+  const atk = h.atk * (1 + (h.atkN ? h.atkUp : 0) / 100);
+  const strike = (amount, o = {}) => {
+    const crit = rnd() * 100 < (p.critE || 0) + (h.critN ? h.critUp : 0);
+    const boost = 1 + ((target.boss ? p.bossE || 0 : 0) + (target.broken ? p.brokenE || 0 : 0)) / 100;
+    const dealt = hit(b, target, amount * boost, events, { ...o, crit, critDmg: p.critDmg });
+    if (p.leech) heal(b, dealt * p.leech / 100, events);
+  };
+  const def = defOfEnemy(target, p.pierceE || 0);
+  if (a.type === 'attack') { strike(Math.max(atk * 0.3, (atk * 1.5 - def) * vary(rnd) + atk * 0.15), { brk: Math.round(target.brMax * (p.brkE || 0) / 1000) }); b.cc = Math.min(CC_MAX, b.cc + 2 + (p.ccHit || 0)); }
+  if (a.type === 'skill') { b.cc -= SKILL_COST; strike(Math.max(atk * 0.8, (atk * 3.2 - def) * vary(rnd) + atk * 0.3) * (1 + (p.skillUp || 0) / 100), { brk: Math.round(target.brMax * 0.3 * (1 + (p.brkE || 0) / 100)) }); }
+  if (a.type === 'guard') { h.guard = true; b.cc = Math.min(CC_MAX, b.cc + 3); cost = 0.7; events.push({ type: 'guard' }); }
+  if (a.type === 'item') {
+    const it = b.pouch[a.slot];
+    b.cc -= itemCost(b, it);
+    events.push({ type: 'use', item: it.id });
+    useItem(b, it, target, events, rnd);
+    if (it.stats.haste) cost = Math.max(0.2, 1 - 0.35 * it.stats.haste);
+  }
+  for (const k of ['atk', 'def', 'crit', 'counter']) if (h[k + 'N'] > 0) h[k + 'N']--;
+  if (h.shield > 0) h.shield--;
+  h.t += (100 / h.spd) * cost;
+  checkEnd(b, events);
+  if (!b.over) enemyTurns(b, events, rnd);
+  return events;
+}
+
+/** 仲間の手番。役割に合わせて自分で動く */
+function allyTurn(b, a, events, rnd) {
+  a.turns++;
+  a.t += 100 / a.spd;
+  if (a.p.regenE) healAlly(a, a.maxhp * a.p.regenE / 100, events);
+  const h = b.hero, foe = () => alive(b).sort((x, y) => (y.broken - x.broken) || x.hp - y.hp)[0];
+  const strike = (e, mul, o = {}) => {
+    const crit = rnd() * 100 < (a.p.critE || 0);
+    const amount = Math.max(a.atk * 0.3, (a.atk * 1.5 - defOfEnemy(e, a.p.pierceE || 0)) * vary(rnd) + a.atk * 0.15) * mul * (1 + ((e.boss ? a.p.bossE || 0 : 0) + (e.broken ? a.p.brokenE || 0 : 0)) / 100) * (o.elem ? 1 + (a.p['up' + ELEM_KEY[o.elem]] || 0) / 100 : 1);
+    const dealt = hit(b, e, amount, events, { ...o, crit, critDmg: a.p.critDmg });
+    if (a.p.leech) healAlly(a, dealt * a.p.leech / 100, events);
+  };
+  const say = act => events.push({ type: 'ally', from: a.key, act });
+  const third = a.turns % 3 === 0;
+  if (a.role === 'nurse') {
+    const hurt = [{ hp: h.hp, max: h.maxhp, hero: true }, ...standing(b).map(x => ({ hp: x.hp, max: x.maxhp, ally: x }))].sort((x, y) => x.hp / x.max - y.hp / y.max)[0];
+    if (hurt.hp / hurt.max < 0.7) { say('heal'); const v = a.maxhp * 0.22 * (1 + (a.p.healUp || 0) / 100) + hurt.max * 0.06; if (hurt.hero) heal(b, v, events); else healAlly(hurt.ally, v, events); return; }
+  }
+  if (a.role === 'guard' && third) { say('guard'); h.barrier = Math.max(h.barrier, Math.round(a.def * 1.6 + a.maxhp * 0.06)); events.push({ type: 'buff' }); return; }
+  if (a.role === 'furnace' && third) { say('skill'); for (const e of alive(b)) { strike(e, 0.9, { elem: 'fire' }); if (e.hp > 0) inflict(e, 'burn', { n: 2, v: Math.round(a.atk * 0.25 * (1 + (a.p.upFire || 0) / 100)) }, events); } return; }
+  const e = foe(); if (!e) return;
+  if (a.role === 'hammer') { say(third ? 'skill' : 'attack'); strike(e, third ? 1.6 : 1, { brk: Math.round(e.brMax * (third ? 0.4 : 0.12) * (1 + (a.p.brkE || 0) / 100)) }); }
+  else if (a.role === 'frost') { say(third ? 'skill' : 'attack'); strike(e, third ? 1.4 : 1, { elem: 'ice' }); if (third && e.hp > 0 && rnd() < (e.boss ? 0.25 : 0.55)) inflict(e, 'freeze', { n: 1 }, events); }
+  else { say('attack'); strike(e, 1, a.role === 'furnace' ? { elem: 'fire' } : a.role === 'wind' ? { elem: 'wind' } : {}); if (a.role === 'wind' && a.turns % 2 === 0) b.cc = Math.min(CC_MAX, b.cc + 1); }
+  if (a.p.ccHit && a.turns % 3 === 0) b.cc = Math.min(CC_MAX, b.cc + a.p.ccHit);
+}
+
+/** 敵の一撃。仲間には「かばう」と属性の備えだけが効く */
+function hitAlly(b, foe, a, atk, el, events, rnd) {
+  let dmg = Math.max(Math.ceil(atk * 0.12), Math.round((atk - a.def * 0.7) * vary(rnd)));
+  if (el) dmg = Math.ceil(dmg * (1 - Math.min(80, a.p['res' + ELEM_KEY[el]] || 0) / 100));
+  dmg = Math.ceil(dmg * (1 - Math.min(50, (a.p.guardUp || 0) + (a.role === 'guard' ? 20 : 0)) / 100));
+  a.hp = Math.max(0, a.hp - dmg);
+  events.push({ type: 'ahurt', from: foe.key, who: a.key, value: dmg });
+  if (a.p.thorns && dmg) hit(b, foe, dmg * a.p.thorns / 100, events);
+  if (!a.hp) events.push({ type: 'adown', who: a.key });
+}
+
+function enemyTurns(b, events, rnd) {
+  const h = b.hero, p = h.p;
+  for (let guard = 0; guard < 60; guard++) {
+    const next = alive(b).sort((x, y) => x.t - y.t)[0], mate = standing(b).sort((x, y) => x.t - y.t)[0];
+    if (mate && mate.t <= h.t && (!next || mate.t <= next.t)) { allyTurn(b, mate, events, rnd); checkEnd(b, events); if (b.over) return; continue; }
+    if (!next || next.t > h.t) break;
+    next.turns++;
+    next.t += 100 / next.spd;
+    let skip = next.broken;
+    next.broken = false;
+    for (const k of ['burn', 'poison']) if (next.st[k]) {
+      const v = Math.max(1, Math.round(next.st[k].v * (next.weak === 'fire' && k === 'burn' ? 1.5 : 1)));
+      next.hp = Math.max(0, next.hp - v); events.push({ type: 'dmg', to: next.key, value: v, dot: k });
+      if (--next.st[k].n <= 0) delete next.st[k];
+    }
+    if (next.hp === 0) { events.push({ type: 'down', to: next.key }); checkEnd(b, events); if (b.over) return; continue; }
+    for (const k of ['freeze', 'para', 'sleep']) if (next.st[k]) { skip = true; if (--next.st[k].n <= 0) delete next.st[k]; events.push({ type: 'skip', from: next.key, st: k }); }
+    if (!skip) {
+      const big = next.boss && next.turns % 3 === 0;
+      const atk = next.atk * (1 - next.weaken / 100) * (big ? 1.7 : 1);
+      // 狙う相手: ユノ 2、守りの仲間 4、ほかの仲間 1.5。主の大技は全員に届く
+      const el0 = big || next.turns % 2 === 0 ? next.elem : null;
+      const mates = standing(b), weights = mates.map(m => (m.role === 'guard' ? 4 : 1.5)), total = 2 + weights.reduce((x, y) => x + y, 0);
+      let aim = null;
+      if (mates.length && !big) { let r = rnd() * total - 2; for (let i = 0; i < mates.length && r >= 0; i++) { r -= weights[i]; if (r < 0) aim = mates[i]; } }
+      if (big) for (const m of mates) hitAlly(b, next, m, atk * 0.6, el0, events, rnd);
+      if (aim) { hitAlly(b, next, aim, atk, el0, events, rnd); checkEnd(b, events); if (b.over) return; continue; }
+      const def = h.def * (1 + (h.defN ? h.defUp : 0) / 100);
+      let dmg = Math.max(Math.ceil(atk * 0.12), Math.round((atk - def * 0.7) * vary(rnd)));
+      const el = big || next.turns % 2 === 0 ? next.elem : null;
+      if (el) dmg = Math.ceil(dmg * (1 - Math.min(80, p['res' + ELEM_KEY[el]] || 0) / 100));
+      if (h.guard) dmg = Math.ceil(dmg * Math.max(0.2, 0.5 - (p.guardUp || 0) / 200));
+      if (h.barrier > 0) { const used = Math.min(h.barrier, dmg); h.barrier -= used; dmg -= used; events.push({ type: 'barrier', value: used }); }
+      h.hp = Math.max(0, h.hp - dmg);
+      events.push({ type: 'hurt', from: next.key, value: dmg, big });
+      const back = (p.thorns || 0) + (h.counterN ? h.counter : 0);
+      if (back && dmg) hit(b, next, dmg * back / 100, events);
+      const st = next.inflict;
+      if (st && !h.st[st] && !h.shield && rnd() < (big ? 0.6 : 0.22) && rnd() * 100 >= (p['no' + st[0].toUpperCase() + st.slice(1)] || 0)) {
+        if (st === 'freeze' || st === 'para') { h.t += (100 / h.spd) * (st === 'freeze' ? 0.8 : 0.6); events.push({ type: 'hstatus', st }); }
+        else { h.st[st] = 3; events.push({ type: 'hstatus', st }); }
+      }
+    }
+    checkEnd(b, events);
+    if (b.over) return;
+  }
+  if (h.regenN > 0 && h.hp > 0) { h.regenN--; heal(b, h.regen, events); }
+}
