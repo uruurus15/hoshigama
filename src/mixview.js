@@ -70,9 +70,9 @@ export function ringSVG(rec, ev, sel, info) {
   return out + '</svg>';
 }
 
-/** 品質の内訳を一本の目盛りにする(平均・環・特性) */
+/** 品質の内訳を一本の目盛りにする(平均・最高の上乗せ・環・特性) */
 export function gauge(ev) {
   const cap = Math.max(1, ev.cap), part = v => Math.max(0, Math.min(100, v / cap * 100));
-  const a = part(ev.avg), b = Math.min(100 - a, part(ev.ringQual)), c = Math.min(100 - a - b, part(ev.traitQual));
-  return `<div class="gauge"><i class="avg" style="width:${a}%"></i><i class="rq" style="width:${b}%"></i><i class="tq" style="width:${c}%"></i></div>`;
+  const a = part(ev.avg), bb = Math.min(100 - a, part(ev.bestBonus || 0)), b = Math.min(100 - a - bb, part(ev.ringQual)), c = Math.min(100 - a - bb - b, part(ev.traitQual));
+  return `<div class="gauge"><i class="avg" style="width:${a}%"></i><i class="best" style="width:${bb}%"></i><i class="rq" style="width:${b}%"></i><i class="tq" style="width:${c}%"></i></div>`;
 }

@@ -2,9 +2,18 @@
 import { addRare } from './materials.js';
 
 const EL = { f: 'fire', i: 'ice', b: 'bolt', w: 'wind', '-': null };
-// 章ごとの基準: 体力, 攻撃, 防御, 素早さ
+// 章ごとの基準: 体力, 攻撃, 防御, 素早さ[, ブレイク中の被ダメージ倍率(主のみ、省略時1.5)]
 const BASE = [[40, 10, 3, 9], [130, 30, 12, 10], [260, 52, 22, 10], [470, 85, 40, 10], [680, 112, 55, 11], [920, 138, 70, 11], [1200, 162, 84, 12], [1500, 185, 100, 12], [1800, 205, 115, 13]];
-const BOSS = [[560, 21, 8, 9], [440, 40, 22, 10], [1500, 72, 34, 11], [3000, 124, 58, 10], [7600, 230, 70, 11], [14500, 300, 80, 12], [23000, 400, 95, 12], [28000, 500, 105, 13], [36000, 500, 118, 13]];
+// 砂の王(第5章)のみブレイク中の倍率1.0: 高品質の道具(弱点×ブレイク×特効)が重なり5手で倒れてしまうため。
+// 体力だけでは2倍超の強化が必要になるので、ブレイク中の倍率をなくして戦いを延ばす
+// 星喰い(第9章)の体力は54000: 育った英雄(攻撃2387・主への傷+58%)と仲間の総力で4手で倒れてしまったため、
+// 36000から1.5倍にして最終決戦らしく長くした。他の章の主は7〜11手なので、1.5倍でもバンド内に入る
+// バッチ30: 砂の王の体力 14500→9500。陽鏡なしだと潮汐爆弾＋殴りだけで34〜37手かかっていたため、
+// なしでも20手台前半で終わる長さにした。陽鏡ありは13〜24手→9〜16手の見込みで、下限6手を割らない。
+// 陽鏡の連鎖が崩れる仕組みも実測済み: lens は作れるが、仲間・部品の作り直し(formParty)が
+// lens を輝石の分類の代用品として消費してしまい、陽鏡が作れなくなる。体力を下げることで、
+// 連鎖が崩れた種でもほどよい長さで戦えるようにした。
+const BOSS = [[560, 21, 8, 9], [500, 40, 22, 10], [1500, 72, 34, 11], [3000, 124, 58, 10], [9500, 230, 70, 11, 1.0], [14500, 300, 80, 12], [23000, 400, 95, 12], [28000, 500, 105, 13], [54000, 500, 118, 13]];
 
 const ROWS = [
   `puyo つゆぷよ puyo #6fd0e8 b - - 0.9/0.9/0.6/0.9 dew,puyojelly
@@ -76,7 +85,7 @@ ROWS.forEach((block, tier) => {
 BOSSES.forEach((line, tier) => {
   const [id, name, sprite, color, weak, atkElem, status, drops] = line.split(/\s+/), b = BOSS[tier];
   BOSS_IDS[tier] = id;
-  ENEMIES[id] = { name, sprite, color, tier, weak: EL[weak], elem: EL[atkElem], inflict: status === '-' ? null : status, hp: b[0], atk: b[1], def: b[2], spd: b[3], drops: drops.split(','), boss: true, final: tier === 8 };
+  ENEMIES[id] = { name, sprite, color, tier, weak: EL[weak], elem: EL[atkElem], inflict: status === '-' ? null : status, hp: b[0], atk: b[1], def: b[2], spd: b[3], brokenMul: b[4] || 1.5, drops: drops.split(','), boss: true, final: tier === 8 };
 });
 ELITES.forEach((line, k) => {
   const [id, name, sprite, color, weak, atkElem, status] = line.split(/\s+/), tier = k + 1, b = BASE[tier];

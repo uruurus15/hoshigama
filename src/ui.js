@@ -1,5 +1,5 @@
 // ui.js — 画面の部品と、持ち物・装備・心得・調合・地図・設定の画面
-import { MATERIALS, RECIPES, TRAITS, levelable, lvOf, traitDesc, SKILLS, ELEMS, CATS, CAPS, FUSIONS, meets, effText } from './data.js';
+import { MATERIALS, RECIPES, TRAITS, ENEMIES, levelable, lvOf, traitDesc, SKILLS, ELEMS, CATS, CAPS, FUSIONS, meets, effText } from './data.js';
 import { evaluate, toolStats, autoPlace, whyNot, fits, pointsOf, defOf, elemsOf, itemElems, grantOf, catsOf, qScale } from './alchemy.js';
 import { CHAPTERS, REGIONS, AREAS } from './world.js';
 import * as G from './game.js';
@@ -15,6 +15,8 @@ export const $ = s => document.querySelector(s);
 export const panel = () => $('#panel');
 export const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export function toast(text) { const d = document.createElement('div'); d.textContent = text; $('#toast').append(d); setTimeout(() => d.remove(), 3200); }
+/** 相場倍率の表示。計算は小数第2位までなので、末尾の0だけ落として表示と計算を一致させる(×1.2 / ×1.17 / ×0.96) */
+export const rateText = r => { const s = r.toFixed(2); return s.endsWith('0') ? s.slice(0, -1) : s; };
 export function html(h) { panel().innerHTML = h; return panel(); }
 /** data-act を持つ要素のクリックをまとめて受ける */
 export function actions(root, map) {
@@ -46,7 +48,7 @@ const madeTags = id => {
   return `<br>${els}<span class="tag later" title="調合した品の品質が高いと、属性値が増える">品質150で属性+1</span>${g ? `<span class="tag later" title="この素材を装備などに練りこむと付く">素材効果: ${EFFECTS[g.k].name}</span>` : ''}`;
 };
 const lvText = (lv, t) => (lv > 1 && levelable(t) ? ` Lv${lv}` : '');
-const traitTags = it => (it.traits || []).map(t => `<span class="tag ${TRAITS[t].rank >= 4 ? 'fused' : ''}" title="${traitDesc(t, lvOf(it, t))}">${TRAITS[t].name}${lvText(lvOf(it, t), t)}</span>`).join('');
+const traitTags = it => (it.traits || []).filter(t => TRAITS[t]).map(t => `<span class="tag ${TRAITS[t].rank >= 4 ? 'fused' : ''}" title="${traitDesc(t, lvOf(it, t))}">${TRAITS[t].name}${lvText(lvOf(it, t), t)}</span>`).join('');
 /** 品の数値。採取道具は品質で伸びた値を出す */
 const statsOf = it => (G.kindOf(it.id) === 'tool' ? toolStats(it) : it.stats);
 /** 素材効果: 中間素材は自分の分、装備などは練りこまれた分 */
@@ -75,7 +77,7 @@ export function itemCard(s, it, extra = '', cls = '', count = 1) {
 
 const head = (title, extra = '') => `<div class="row head"><h2>${title}</h2><div class="grow"></div>${extra}<button class="quiet" data-act="close">閉じる</button></div>`;
 const chips = (act, list, cur) => `<div class="row wrap chips">${list.map(([id, n]) => `<button class="${cur === id ? 'main' : 'quiet'}" data-act="${act}" data-arg="${id}">${n}</button>`).join('')}</div>`;
-const tabs = (cur, party) => `<div class="row tabs">${[['bag', '持ち物'], ['equip', '装備'], ...(party ? [['party', '仲間']] : []), ['skill', '錬金の心得'], ['book', '図鑑'], ['goal', '目標']].map(([id, n]) => `<button class="${cur === id ? 'main' : 'quiet'}" data-act="tab" data-arg="${id}">${n}</button>`).join('')}</div>`;
+const tabs = (cur, party) => `<div class="row tabs">${[['bag', '持ち物'], ['equip', '装備'], ...(party ? [['party', '仲間']] : []), ['skill', '錬金の心得'], ['request', '依頼'], ['market', '相場'], ['book', '図鑑'], ['goal', '目標']].map(([id, n]) => `<button class="${cur === id ? 'main' : 'quiet'}" data-act="tab" data-arg="${id}">${n}</button>`).join('')}</div>`;
 
 // ---------- 持ち物・装備・心得・目標 ----------
 export function openMenu(ctx, tab = 'bag') {
@@ -123,12 +125,63 @@ export function openMenu(ctx, tab = 'bag') {
       ${chips('group', groups.map(([id, n]) => { const can = SKILLS.filter(k => inGroup(k, id) && G.skillState(s, k) === 'can').length; return [id, can ? `${n} <span class="badge">${can}</span>` : n]; }), view.group)}
       <div class="scroll grow grid">${list.filter(k => G.skillState(s, k) !== 'locked').map(skillCard).join('')}</div>`;
   };
+  const request = () => {
+    const rewardText = r => {
+      const rate = G.marketRate(s, G.marketCatOf(r.item));
+      return [`SP+${Math.round((r.reward.sp || 0) * rate)}`, r.reward.gem ? `ジェム+${Math.round(r.reward.gem * rate)}` : '', r.reward.recipe ? `レシピ「${RECIPES[r.reward.recipe].name}」のひらめき` : '', ...(r.reward.give || []).map(([id, n, q]) => `${G.nameOf(id)}×${n}(品質${q})`)].filter(Boolean).join(' / ');
+    };
+    const card = r => {
+      const st = G.requestState(s, r), have = G.deliverableCount(s, r), giver = G.REQUEST_CHAINS.find(c => c.id === r.chain);
+      const rate = G.marketRate(s, G.marketCatOf(r.item));
+      const stateTag = { done: '<span class="tag">終えた</span>', open: '<span class="tag">受付中</span>', wait: '<span class="tag">前の依頼が残っている</span>', locked: `<span class="tag">第${r.ch + 1}章から</span>`, cycle: '<span class="tag">2周目から</span>' }[st];
+      const rateTag = rate === 1 ? '' : `<span class="tag">${rate >= 1.2 ? '高騰中 ' : ''}相場 ×${rateText(rate)}</span>`;
+      return `<div class="card ${st === 'done' ? 'on' : st === 'open' ? '' : 'off'}"><div><b>${r.title}</b> ${stateTag} ${rateTag}<br><span class="sub">${giver.giver}(${giver.title}) — ${r.text}</span><br><span>納める品: <b>${G.nameOf(r.item)}</b> 品質${r.q}以上 ×${r.n}${r.trait ? ` 特性「${TRAITS[r.trait].name}」付き` : ''} <span class="sub">(手持ちで納められるのは ${have} 個)</span></span><br><span class="sub">報酬: ${rewardText(r)}</span><br>${st === 'open' ? (have >= r.n ? `<button class="main" data-act="deliver" data-arg="${r.id}">納品する</button>` : '<span class="sub">まだ数が足りない。調合するか集めてこよう。</span>') : ''}</div></div>`;
+    };
+    const open = G.availableRequests(s);
+    const done = G.REQUESTS.filter(r => G.requestState(s, r) === 'done');
+    const rest = G.REQUESTS.filter(r => !open.includes(r) && !done.includes(r));
+    const reps = G.repeatRequests(s);
+    const repeatCard = r => {
+      const have = G.deliverableCount(s, r);
+      const rate = G.marketRate(s, G.marketCatOf(r.item));
+      const rateTag = rate === 1 ? '' : `<span class="tag">${rate >= 1.2 ? '高騰中 ' : ''}相場 ×${rateText(rate)}</span>`;
+      return `<div class="card"><div><b>${r.title}</b> <span class="tag">受付中</span> ${rateTag}<br><span class="sub">${r.giver} — ${r.text}</span><br><span>納める品: <b>${G.nameOf(r.item)}</b> 品質${r.q}以上 ×${r.n} <span class="sub">(手持ちで納められるのは ${have} 個)</span></span><br><span class="sub">報酬: ${rewardText(r)}</span><br>${have >= r.n ? `<button class="main" data-act="deliverRepeat" data-arg="${r.id}">納品する</button>` : '<span class="sub">まだ数が足りない。調合するか集めてこよう。</span>'}</div></div>`;
+    };
+    return `<p>村の人たちからの頼みごと。品を納めると SP やジェムがもらえ、終えるたびに次の頼みが届く。繰り返しの依頼は、旬の分類の品を何度でも納められる。<span class="sub">お気に入りや使用中の品は納められない。</span></p>
+      ${G.REQUEST_CHAINS.map(c => `<p class="sub">${c.giver}(${c.title}) — ${c.desc}</p>`).join('')}
+      <div class="scroll grow"><h3>受付中 (${open.length})</h3><div class="col">${open.map(card).join('') || '<p class="sub">いま受けられる依頼はない。物語を進めるか、前の依頼を終えよう。</p>'}</div>
+      <h3>繰り返しの依頼 (${reps.length})</h3><div class="col">${reps.map(repeatCard).join('') || '<p class="sub">第1章は旬の分類がないので、繰り返しの依頼はまだない。第2章から出る。</p>'}</div>
+      ${rest.length ? `<h3>まだ先の依頼 (${rest.length})</h3><div class="col">${rest.map(card).join('')}</div>` : ''}
+      ${done.length ? `<h3>終えた依頼 (${done.length})</h3><div class="col">${done.map(card).join('')}</div>` : ''}</div>`;
+  };
+  const market = () => {
+    const rows = G.MARKET_CATS.map(c => {
+      const rate = G.marketRate(s, c);
+      const arrow = rate >= 1.2 ? '↑' : rate > 1 ? '↗' : rate <= 0.8 ? '↓' : rate < 1 ? '↘' : '→';
+      return `<tr><td>${CATS[c]}</td><td><b>×${rateText(rate)}</b></td><td>${arrow}</td><td class="sub">${G.marketReason(s, c)}</td></tr>`;
+    }).join('');
+    return `<p>いまの相場。第${s.chapter + 1}章の旬と${G.weatherName(s.weather)}の天気で決まる。同じ分類を納めたり還したりすると、この章のあいだ少し下がる。</p>
+      <p class="sub">相場が高い分類の品を依頼で納めると、SP・ジェムの報酬が増える。相場が高い分類の品をジェムに還すと、少し多くもらえる。星降りの夜は、特性付きの品の還元がさらに増える。複製のコストと図鑑のごほうび、心得の価格は相場では変わらない。</p>
+      <div class="scroll grow"><table class="keys"><tr><th>分類</th><th>倍率</th><th></th><th>理由</th></tr>${rows}</table></div>`;
+  };
   const goal = () => {
     const ch = CHAPTERS[s.chapter], next = SKILLS.find(k => k.group === 'cap' && !s.skills.includes(k.id) && k.ch <= s.chapter);
-    return `<h3>${s.won ? 'すべての章を終えた' : ch.title}</h3><p>${s.won ? '品質999の道を、心ゆくまで極めよう。' : `${ch.goal} — 品質 ${RECIPES[ch.key].need} 以上の「${RECIPES[ch.key].name}」を作る`}</p><p>いまの品質の上限: <b class="q">${G.capOf(s)}</b></p>
+    return `<div class="scroll grow"><h3>${s.won ? 'すべての章を終えた' : ch.title}</h3><p>${s.won ? '品質999の道を、心ゆくまで極めよう。' : `${ch.goal} — 品質 ${RECIPES[ch.key].need} 以上の「${RECIPES[ch.key].name}」を作る`}</p><p>いまの品質の上限: <b class="q">${G.capOf(s)}</b>${(s.ngp || 0) ? ` ・ いまは<b>${G.cycleLabel(s)}</b>。敵は周回ごとに少し強くなる(体力+25%/周回、攻撃・防御+10%/周回)。` : ''}</p>
       ${next ? `<p class="good">心得で上限 ${next.eff.cap} を取れる(SP ${next.cost})。</p>` : ''}
-      <h3>品質のしくみ</h3><p>品質 = 投入した品の品質の<b>平均</b> + 調合の環の加算 + 引き継いだ特性の加算。上限を超えた分は切り捨て。<br>作った中間素材をもう一度入れると、平均そのものが上がる。</p>
-      <h3>操作</h3><table class="keys"><tr><td>歩く</td><td>矢印 / WASD / 左スティック(クリックでも歩ける)</td></tr><tr><td>走る</td><td>${keyName('run')} を押しながら</td></tr><tr><td>調べる・決定</td><td>${keyName('ok')}</td></tr><tr><td>全体地図</td><td>${keyName('map')}</td></tr><tr><td>ノート</td><td>${keyName('note')}</td></tr><tr><td>設定・戻る</td><td>${keyName('pause')} / ${keyName('back')}</td></tr></table>`;
+      ${['suncharm', 'sunstaff', 'sunmirror'].some(id => s.recipes.includes(id)) ? '<h3>第5章の看板の3品</h3><p>琥珀の耳飾り・陽炎の杖・陽鏡は、どれも砂金の延べを必須の環で使う。陽鏡は磨き硝子、陽炎の杖は琥珀油も要る。1品に砂金の延べをたくさん使うと、残りの品の段が上がらなくなる。陽鏡は戦いの道具で主との戦いで要るので、陽鏡を先に作るのがおすすめ。砂金の延べは1回の調合で2個できる。調合画面では、まだの看板の品に要る数と手持ちの数が見られる。</p>' : ''}
+      <h3>品質のしくみ</h3><p>品質 = 投入した品の品質の<b>平均</b> + 調合の環の加算 + 引き継いだ特性の加算。上限を超えた分は切り捨て。<br>作った中間素材をもう一度入れると、平均そのものが上がる。<br>品質が上限を30以上あふれると「<b>大成功</b>」になる。中間素材はもう1個でき、ほかの品はSPが1.5倍になる。心得「仕上げの技」を取ると、大成功に要るあふれが10ずつ(最大20)少なくなる。</p>
+      <h3>戦いの心得</h3><p>心得には戦いのものもある。「研いだ技」はユノの攻撃を、「鍛えた体」はユノの体力と防御を上げる。装備や仲間とは別に、ユノそのものが強くなる。</p>
+      <h3>依頼ボード</h3><p>ノートの「依頼」には、村の人たちからの頼みごとが並ぶ。品を納めると SP やジェムがもらえ、頼みを終えるたびに次の頼みが届く。第2章からは森の薬師セラからの頼みも届く。第2章からは露の森の木こりヒノから、森の素材でできた中間素材を納める頼みも届く。第2章からは風見の丘の狩人ハルから、攻撃の道具を納める頼みも届く。第2章からは風見の丘の風車守フウタから、丘の暮らしに要る中間素材を納める頼みも届く。第2章からはアトリエの村の木工職人タケから、木でできた品を納める頼みも届く。第2章からは星降り草原の機織り職人ツムギから、繊維でできた品を納める頼みも届く。第2章からは化石の谷の化石掘りガクから、石や鉱石でできた品を納める頼みも届く。第3章からは鏡ヶ湖の漁師ナギから、湖の素材でできた中間素材を納める頼みも届く。第3章からは特性の鑑定士リンから、特定の特性を持つ品を納める頼みも届く。第6章からは特性の目利きゲンから、さらに上の特性を持つ品を納める頼みも届く。第7章からは手数の研究家コウから、残りの強い特性を持つ品を納める頼みも届く。第3章からは朽ち船の入り江の漂着物集めシズクから、魔物の素材でできた品を納める頼みも届く。第4章からは灯らずの鉱山の坑夫ドウから、鉱山の素材でできた中間素材と坑道の道具を納める頼みも届く。第4章からは湯けむりの隠れ里の湯守ユラから、湯治に要る品を納める頼みも届く。第5章からは地底の大樹の樹守ネムから、地底の仕事に要る品を納める頼みも届く。第7章からは見習いの採取人カイからの頼みも届く。第8章からは街道の護衛バルからの頼みと、天気読みソラからの頼み、蜃気楼の骨董商リラからの頼みも届く。白雪の峰の山小屋の主人ユキからは、峰の素材でできた品を納める頼みも届く。からくれ砂丘の隊商の頭ザムからは、砂丘の素材でできた品を納める頼みも届く。硝子の庭の硝子職人エマからは、庭の硝子と音にまつわる品を納める頼みも届く。赤火の山の竜飼いカガリからは、山の素材でできた品と竜の訓練の品を納める頼みも届く。星の塔の番人テルからは、塔の素材でできた品を納める頼みも届く。星の塔への道を案内するミチルからは、塔への道のりに要る品と、塔のてっぺんにふさわしい品を納める頼みも届く。2周目以降は、巡りの行商人ルウから「めぐり」の素材を納める頼みも届く。第8章からは、巡りの品の収集家セイから、めぐりの素材で作った品を納める頼みも届く。第2章からは、旬の分類の品を納める繰り返しの依頼も並ぶ。何度でも納められるが、同じ分類を納め続けると、その章のあいだ相場が下がって報酬も減る。</p>
+      <h3>相場</h3><p>分類ごとに相場があり、第何章かと天気で変わる。相場が高い分類の品を依頼で納めると SP・ジェムが増え、ジェムに還すときも少し多くもらえる。同じ分類を納めたり還したりし続けると、この章のあいだ少し下がる。周回を重ねると、相場の基準が少しずつ上がる。ノートの「相場」でいまの倍率が見られる。</p>
+      <h3>よろず屋</h3><p>アトリエの休憩メニューから「よろず屋」に入れる。SPで素材を買える。価格は相場で変わる。売ることはできない。心得「値切り上手」を取ると、値段が10%ずつ(最大20%)安くなる。中間素材も並ぶ(手間賃で2倍)。看板の品に要る中間素材(砂金の延べ・琥珀油・磨き硝子)は第6章から並ぶ。</p>
+      <h3>天気</h3><p>地図に入るたびに天気が変わる。雨の日は水場で多く採れて品質も上がり、霧の日は珍しい素材が出やすく、星降りの夜は特性が付きやすい。天気は画面の上に表示される。</p>
+      <h3>仲間との絆</h3><p>仲間をパーティに入れて戦いに勝つと、その種類の仲間との絆が深まる。絆レベルが上がると体力・攻撃・防御が少しずつ上がる(レベル1ごとに+2%、最大レベル5で+10%)。レベル5になると役割ごとの特典が付く(守りは開幕に障壁、崩しは崩し値アップ、火の全体は火の威力アップ、回復は一度だけの復活、CC支援は開幕のCCアップ、氷の攻めは氷の威力アップ)。同じ系列(樫の・鋼の・星銀の・天の)のパーツを3つ付けると、さらに体力・攻撃・防御が+5%になる。仲間を作り直しても絆は消えない。周回を始めると、絆ははじめから育て直す。</p>
+      <h3>寄り道の主</h3><p>${G.ELITE_TIER_TEXT}</p>
+      <h3>討伐の報奨</h3><p>同じ敵を3回倒すと SP+20・ジェム+1、10回倒すとさらに SP+60・ジェム+2がもらえる。図鑑の「敵」で、戦ったことのある敵を選ぶと受け取れる。${G.foeBountyClaimedCount(s)}/${G.foeBountyTotal()}段階受け取り済み。周回を始めると、倒した回数も受け取りも数え直しになる。</p>
+      <h3>周回限定の素材</h3><p>2周目以降は、訪れた地方で「めぐり」の素材が採れることがある。雨の日だけ、霧の日だけ、星降りの夜だけ採れるものもある。めぐりの素材には、2周目以降にしか付かない特性が付くことがあり、それを使うレシピもひらめく。</p>
+      <h3>旅の功績</h3><p>調合や採取、戦い、依頼の納品、よろず屋での買い物、複製などを重ねると、功績がたまる。達成した功績はここで受け取ると SP がもらえる。${G.FEATS.filter(f => (s.featClaim || {})[f.id]).length}/${G.FEATS.length}件受け取り済み。</p>
+      ${G.FEATS.map(f => { const cur = f.cur(s), done = cur >= f.goal, got = !!(s.featClaim || {})[f.id]; return `<p>${got ? '★' : done ? '☆' : '・'} ${f.title} — ${f.text} (${Math.min(cur, f.goal)}/${f.goal})${got ? ' 受け取り済み' : done ? ` <button data-act="claimFeat" data-arg="${f.id}">受け取る(SP ${f.sp})</button>` : ''}</p>`; }).join('')}
+      <h3>操作</h3><table class="keys"><tr><td>歩く</td><td>矢印 / WASD / 左スティック(クリックでも歩ける)</td></tr><tr><td>走る</td><td>${keyName('run')} を押しながら</td></tr><tr><td>調べる・決定</td><td>${keyName('ok')}</td></tr><tr><td>全体地図</td><td>${keyName('map')}</td></tr><tr><td>ノート</td><td>${keyName('note')}</td></tr><tr><td>設定・戻る</td><td>${keyName('pause')} / ${keyName('back')}</td></tr></table></div>`;
   };
   const party = () => {
     const mine = s.inv.filter(i => G.kindOf(i.id) === 'companion').sort((a, b) => s.party.includes(b.uid) - s.party.includes(a.uid) || b.q - a.q);
@@ -138,22 +191,42 @@ export function openMenu(ctx, tab = 'bag') {
     const effects = st ? Object.entries(st.p).filter(([k]) => !['atk', 'def', 'hp', 'spd'].includes(k) && EFFECTS[k]).map(([k, v]) => effText(k, v)) : [];
     const detail = it ? `<h3>${G.nameOf(it.id)} <span class="q">品質${it.q}</span></h3><p class="sub">${RECIPES[it.id].desc}</p>
       <p>体力 <b>${st.maxhp}</b> ・ 攻撃 <b>${st.atk}</b> ・ 防御 <b>${st.def}</b> ・ 素早さ <b>${Math.round(st.spd)}</b></p><p class="sub">${effects.join(' / ') || '特別な効果はまだない'}</p>
+      <p>絆 ${G.bondStars(s, it.id)} レベル<b>${G.bondLevel(s, it.id)}</b> <span class="sub">(${G.bondPts(s, it.id)}戦いっしょに戦った${G.bondToNext(s, it.id) === null ? '・最高レベル' : `・次のレベルまであと${G.bondToNext(s, it.id)}戦`})</span></p>
+      ${st.perk ? `<p class="good">絆の特典(レベル5): ${G.BOND_PERK_TEXT[st.perk]}</p>` : ''}
+      ${st.set ? `<p class="good">同じ系列のパーツ3つ: 体力・攻撃・防御+5%</p>` : ''}
       <button class="main" data-act="member" data-arg="${it.uid}">${s.party.includes(it.uid) ? 'パーティから外す' : 'パーティに入れる'}</button>
       ${G.PART_SLOTS.map(([slot, label]) => { const own = G.find(s, s.parts[it.uid]?.[slot]); const list = parts.filter(i => RECIPES[i.id].slot === slot); return `<h4>${label} — ${own ? `${G.nameOf(own.id)} ${own.q}` : '未装着'}</h4><div class="col">${list.map(i => { const by = Object.entries(s.parts).find(([, m]) => Object.values(m).includes(i.uid))?.[0]; return itemCard(s, i, `data-act="part" data-arg="${i.uid}"`, own?.uid === i.uid ? 'on' : by ? 'off' : ''); }).join('') || '<p class="sub">まだ持っていない。</p>'}</div>`; }).join('')}` : '<p class="sub">調合で「仲間」を作ると、ここで編成できる。</p>';
     return `<p>パーティ ユノ + ${s.party.filter(Boolean).length}/${G.PARTY_SIZE} <span class="sub">仲間は役割に合わせて自分で動く。</span></p>
-      <div class="row grow" style="align-items:stretch"><div class="col scroll" style="width:340px">${mine.map(i => itemCard(s, i, `data-act="ally" data-arg="${i.uid}"`, i.uid === view.ally ? 'on' : '')).join('') || '<p class="sub">まだ仲間はいない。</p>'}</div><div class="col scroll grow detail">${detail}</div></div>`;
+      <div class="row grow" style="align-items:stretch"><div class="col scroll" style="width:340px">${mine.map(i => `<div>${itemCard(s, i, `data-act="ally" data-arg="${i.uid}"`, i.uid === view.ally ? 'on' : '')}<p class="sub" style="margin:2px 4px 8px">絆 ${G.bondStars(s, i.id)} Lv${G.bondLevel(s, i.id)}${G.bondToNext(s, i.id) === null ? '' : ` ・ あと${G.bondToNext(s, i.id)}戦`}</p></div>`).join('') || '<p class="sub">まだ仲間はいない。</p>'}</div><div class="col scroll grow detail">${detail}</div></div>`;
   };
   let codex = null;
   const book = () => { codex = codexView(s, view); return codex.html; };
   const render = () => {
-    const body = { bag, equip, party, skill, book, goal }[tab]();
+    const body = { bag, equip, party, skill, request, market, book, goal }[tab]();
     root = keep(root, () => html(`<div class="box full">${head('ノート', tabs(tab, hasParty()))}${body}</div>`));
     actions(root, {
-      search: (_, el) => el.focus(), cat: id => { view.cat = id; render(); }, book: id => { view.pick = id; render(); },
+      search: (_, el) => el.focus(), cat: id => { view.cat = id; render(); }, tmode: id => { view.tmode = id; view.pick = null; render(); }, tcat: id => { view.tcat = id; render(); }, trank: id => { view.trank = id; render(); }, ecat: id => { view.ecat = id; render(); }, book: id => { view.pick = id; render(); },
       close: () => ctx.close(), tab: id => { tab = id; view.sel = null; render(); }, filter: id => { view.filter = id; render(); }, sort: () => { view.sort = view.sort === 'q' ? 'name' : 'q'; render(); }, sel: uid => { view.sel = +uid; render(); }, slot: id => { view.slot = id; render(); }, group: id => { view.group = id; render(); },
       equip: uid => { if (!G.equip(s, +uid)) toast(`戦いの道具は${G.pouchSize(s)}個まで。どれかを外そう`); ctx.save(); render(); },
       learn: id => { const k = SKILLS.find(x => x.id === id), st = G.skillState(s, k); if (G.learn(s, id)) { toast(k.eff.cap ? `品質の上限が ${k.eff.cap} になった` : `心得「${k.name}」を習得した`); if (k.eff.cap) sound('cap'); ctx.save(); } else if (st !== 'got') toast({ poor: 'SPが足りない', need: '前の心得が先に要る', locked: '物語を進めると取れる' }[st]); render(); },
       fav: id => { G.toggleFav(s, id); ctx.save(); render(); },
+      deliver: id => {
+        const r = G.deliver(s, id);
+        if (!r.ok) { toast(r.why); return render(); }
+        const rw = r.reward;
+        toast(`「${r.req.title}」を納めた! SP+${rw.sp}${rw.gem ? ` ジェム+${rw.gem}` : ''}${rw.rate && rw.rate !== 1 ? ` 相場 ×${rateText(rw.rate)}` : ''}${rw.recipe ? ` レシピ「${RECIPES[rw.recipe].name}」をひらめいた!` : ''}${r.next ? ` 新しい依頼「${r.next.title}」が届いた` : ''}`);
+        ctx.save(); render();
+      },
+      deliverRepeat: id => {
+        const r = G.deliverRepeat(s, id);
+        if (!r.ok) { toast(r.why); return render(); }
+        const rw = r.reward;
+        toast(`「${r.req.title}」を納めた! SP+${rw.sp}${rw.gem ? ` ジェム+${rw.gem}` : ''}${rw.rate && rw.rate !== 1 ? ` 相場 ×${rateText(rw.rate)}` : ''}`);
+        ctx.save(); render();
+      },
+      claim: id => { const m = G.CODEX_MILESTONES.find(x => x.id === id); if (G.claimCodex(s, id)) { toast(`図鑑のごほうび: SP+${m.sp}を受け取った`); ctx.save(); } render(); },
+      claimFeat: id => { const f = G.FEATS.find(x => x.id === id); if (G.claimFeat(s, id)) { toast(`功績「${f.title}」: SP+${f.sp}を受け取った`); ctx.save(); } render(); },
+      claimBounty: id => { const t = G.claimFoeBounty(s, id); if (t) { toast(`「${ENEMIES[id].name}」の討伐の報奨: SP+${t.sp}・ジェム+${t.gem}を受け取った`); ctx.save(); } render(); },
       ally: uid => { view.ally = +uid; render(); },
       member: uid => { if (!G.toggleMember(s, +uid)) toast('仲間は二人まで。誰かを外そう'); ctx.save(); render(); },
       part: uid => { G.setPart(s, view.ally, +uid); ctx.save(); render(); },
@@ -176,6 +249,16 @@ const PICK_SORTS = {
 };
 /** 環に出す効果の文字。長い名前は略す */
 const ringText = (r, tier) => (r.k === 'idea' ? 'ひらめき' : effText(r.k, r.v[Math.max(0, tier - 1)]));
+/** 看板の3品の連鎖の案内。まだ作っていない看板の品に要る中間素材と手持ちの数を出す(表示だけ)。
+    この調合で使う分を引いた残りも出し、足りなければ調合で補えることを添える */
+const chainNote = (s, rid, placements, kept) => {
+  const using = {};
+  for (const p of placements.slice(kept)) using[p.item.id] = (using[p.item.id] || 0) + 1;
+  const t = G.chainGuideText(s, rid, using);
+  if (!t) return '';
+  // 品質の内訳と同じ濃い箱に入れる(調合画面は地色がなく、裸の <p> だとフィールドの絵の上に直接出て読みにくいため)
+  return `<div class="breakdown chainnote"><p class="${t.short ? 'warn' : 'sub'}">${t.main}</p>${t.order ? '<p class="sub">陽鏡は戦いの道具で、主との戦いで要る。先に装備を作ると砂金の延べを使い切って陽鏡の段が上がらなくなることがあるので、陽鏡を先に作るのがおすすめ。</p>' : ''}</div>`;
+};
 
 export function openMix(ctx, recipeId = null, rebuild = null) {
   const s = ctx.state();
@@ -251,7 +334,8 @@ export function openMix(ctx, recipeId = null, rebuild = null) {
     root = keep(root, () => html(`<div class="box full mix pot">${head(`${rec.name}${rebuild ? '(リビルド)' : ''}`, `<span>投入 <b>${ev.uses}</b>/${ev.usesMax}</span>${count > 1 ? `<span>できる数 <b>${count}</b></span>` : ''}`)}
       <div class="row grow" style="align-items:stretch">
         <div class="col" style="width:400px"><div class="grow rings">${ringSVG(rec, ev, sel, { need: needName, text: ringText, icons: k => placements.filter(p => p.ring === k).map(p => { const d = defOf(p.item.id); return iconURL(d.icon, d.color); }) })}</div>
-          <div class="breakdown">品質 <span class="total">${ev.quality}</span> / 上限 ${ev.cap}${gauge(ev)}<span class="key avg">平均 ${ev.avg}</span> + <span class="key rq">環 ${ev.ringQual}</span> + <span class="key tq">特性 ${ev.traitQual}</span>${ev.cut ? ` <span class="warn">(上限で ${ev.cut} 切り捨て)</span>` : ''}${rec.kind === 'key' ? ` <span class="${ev.quality >= rec.need ? 'good' : 'warn'}">必要 ${rec.need}</span>` : ''}${rec.kind === 'material' ? '' : `<br><span class="sub">${previewStats(ev)}</span>`}</div></div>
+          <div class="breakdown">品質 <span class="total">${ev.quality}</span> / 上限 ${ev.cap}${gauge(ev)}<span class="key avg">平均 ${ev.avg}</span>${ev.bestBonus ? ` + <span class="key best">最高 +${ev.bestBonus}</span>` : ''} + <span class="key rq">環 ${ev.ringQual}</span> + <span class="key tq">特性 ${ev.traitQual}</span>${ev.cut ? ` <span class="warn">(上限で ${ev.cut} 切り捨て)</span>` : ''}${ev.great ? ' <span class="good">大成功!</span>' : ''}${rec.kind === 'key' ? ` <span class="${ev.quality >= rec.need ? 'good' : 'warn'}">必要 ${rec.need}</span>` : ''}${rec.kind === 'material' ? '' : `<br><span class="sub">${previewStats(ev)}</span>`}</div>
+          ${chainNote(s, rid, placements, kept)}</div>
         <div class="col grow parch">
           <h3>${needName(ring.need)} の環 ${ring.ess ? '(★必須)' : ''} ・ ${ELEMS.find(e => e.id === ring.elem).name}属性</h3>
           <div class="steps">${ring.th.map((t, i) => `<span class="${ev.tiers[sel] > i ? 'on' : ''}">${t}で ${ringText(ring, i + 1)}</span>`).join('')}</div>
@@ -318,8 +402,8 @@ export function openMix(ctx, recipeId = null, rebuild = null) {
     const gate = k === 'key' ? (it.q >= def.need ? `<p class="good">品質 ${def.need} 以上! これで道が開ける。</p>` : `<p class="warn">品質が ${def.need} に届いていない。もっと良い素材で作り直そう。</p>`) : '';
     const canEquip = WORN.includes(k) || (k === 'companion' && s.party.includes(null));
     const on = G.isUsed(s, it.uid);
-    root = html(`<div class="box center result mix done" style="width:460px"><div class="burst"><i></i>${img(it.id)}</div><h2>${it.q >= cap ? '上限品質!' : '調合成功'}</h2>
-      <div class="qline"><span class="total">${it.q}</span> / 上限 ${cap}<div class="gauge"><i class="avg" style="width:${Math.min(100, it.q / cap * 100)}%"></i></div></div><div style="margin:8px 0">${itemCard(s, it, '', '', r.count)}</div><p>SP +${r.sp}</p>${gate}
+    root = html(`<div class="box center result mix done" style="width:460px"><div class="burst"><i></i>${img(it.id)}</div><h2>${r.great ? '大成功!' : it.q >= cap ? '上限品質!' : '調合成功'}</h2>
+      <div class="qline"><span class="total">${it.q}</span> / 上限 ${cap}<div class="gauge"><i class="avg" style="width:${Math.min(100, it.q / cap * 100)}%"></i></div></div><div style="margin:8px 0">${itemCard(s, it, '', '', r.count)}</div><p>SP +${r.sp}</p>${r.great ? `<p class="good">大成功! ${k === 'material' ? '中間素材がもう1個できた' : 'SPが1.5倍になった'}</p>` : ''}${gate}
       ${r.ideas.map(id => `<p class="good">ひらめいた! 新しいレシピ「${RECIPES[id].name}」</p>`).join('')}
       <div class="row wrap" style="justify-content:center;margin-top:10px">${canEquip && !on ? `<button class="main" data-act="equip">${k === 'companion' ? 'パーティに入れる' : '身につける'}</button>` : ''}<button class="${canEquip && !on ? '' : 'main'}" data-act="again">もう一度作る</button><button data-act="back">レシピ一覧へ</button><button class="quiet" data-act="close">閉じる</button></div></div>`);
     actions(root, {
@@ -368,8 +452,8 @@ export function openMap(ctx) {
     const maps = reg.maps.map(id => {
       const a = AREAS[id], seen = s.visited[id];
       if (!seen) return `<div class="card off"><div><b>まだ行っていない場所</b></div></div>`;
-      const mats = [...new Set(Object.values(a.nodes).flatMap(t => Object.values(t).flat()))];
-      const boss = a.boss ? (s.cleared[a.boss] ? '主はもういない' : '主がいる') : '';
+      const mats = [...new Set(Object.values(a.nodes).flatMap(t => Object.values(t).flat()))].filter(m => (s.ngp || 0) >= 1 || MATERIALS[m].source !== 'cycle');
+      const boss = a.boss ? (s.cleared[a.boss] ? ((s.won || CHAPTERS.findIndex(c => c.boss === a.boss) < s.chapter) ? '主の再戦ができる' : '主はもういない') : '主がいる') : '';
       return `<div class="card ${id === s.area ? 'on' : ''}" data-act="go" data-arg="${id}"><div><b>${a.name}</b> ${id === s.area ? '<span class="tag">いまここ</span>' : ''}${boss ? `<span class="tag">${boss}</span>` : ''}<br><span class="sub">品質 ${a.q[0]}〜${Math.min(G.capOf(s), a.q[1])}</span><br><span class="mats">${mats.slice(0, 10).map(m => `<img alt="${MATERIALS[m].name}" title="${MATERIALS[m].name}" src="${iconURL(MATERIALS[m].icon, MATERIALS[m].color)}">`).join('')}</span></div></div>`;
     }).join('');
     root = keep(root, () => html(`<div class="box full">${head('全体地図 — 行き先を選ぶ')}<div class="row grow" style="align-items:stretch"><div class="col" style="width:600px;justify-content:center">${svg}</div><div class="col grow scroll"><h3>${reg.name}</h3>${maps}</div></div><p class="sub">行ったことのある場所へは、いつでも飛べる。</p></div>`));
@@ -388,12 +472,61 @@ export function openDup(ctx) {
     const it = G.find(s, view.sel);
     const detail = it ? `<h3>${G.nameOf(it.id)} <span class="q">品質${it.q}</span></h3><p>${grantTags(it)}${traitTags(it)}</p>
       <button class="main" data-act="dup" ${s.gem < G.dupCost(it) ? 'disabled' : ''}>複製する(ジェム ${G.dupCost(it)})</button>
-      <button data-act="reduce" ${G.isKept(s, it) ? 'disabled' : ''}>ジェムに還す(+${G.gemValue(it)})</button>
+      <button data-act="reduce" ${G.isKept(s, it) ? 'disabled' : ''}>ジェムに還す(+${G.gemValue(it, s)})</button>
+      ${G.gemRate(s, it) !== 1 ? `<span class="sub">相場 ×${rateText(G.gemRate(s, it))}</span>` : ''}
       ${G.isKept(s, it) ? '<p class="sub">使用中やお気に入りの品は還せない。</p>' : ''}` : '<p class="sub">品を選ぼう。品質も特性もそのまま複製できる。</p>';
     root = keep(root, () => html(`<div class="box full">${head('複製釜', `<span>ジェム <b class="q">${s.gem}</b></span>`)}
       ${chips('kind', [['all', 'すべて'], ['fav', '★お気に入り'], ...KINDS.filter(k => k !== 'key' && k !== 'explore').map(k => [k, KIND_NAME[k]])], view.kind)}
       <div class="row grow" style="align-items:stretch"><div class="grow scroll grid">${stacks(usable).map(g => itemCard(s, g.find(i => i.uid === view.sel) || g.find(i => !G.isUsed(s, i.uid)) || g[0], `data-act="sel" data-arg="${(g.find(i => !G.isUsed(s, i.uid)) || g[0]).uid}"`, g.some(i => i.uid === view.sel) ? 'on' : '', g.length)).join('') || '<p class="sub">この種類は持っていない。</p>'}</div><div class="col scroll detail">${detail}</div></div></div>`));
     actions(root, { close: () => ctx.close(), kind: k => { view.kind = k; view.sel = null; render(); }, sel: u => { view.sel = +u; render(); }, dup: () => { if (G.duplicate(s, view.sel)) toast('複製した'); ctx.save(); render(); }, reduce: () => { G.reduce(s, view.sel); view.sel = null; ctx.save(); render(); } });
+  };
+  render();
+}
+
+// ---------- よろず屋(買うだけの店。売る側はない) ----------
+export function openShop(ctx) {
+  const s = ctx.state();
+  const view = { cat: 'all', sel: null };
+  let root = panel();
+  const render = () => {
+    const stock = G.shopStock(s);
+    const list = stock.filter(x => view.cat === 'all' || G.marketCatOf(x.id) === view.cat);
+    const entry = stock.find(x => x.id === view.sel);
+    const rateOf = x => { const c = G.marketCatOf(x.id); return c ? G.marketRate(s, c) : 1; };
+    const rateTag = x => { const r = rateOf(x); return r >= 1.2 ? `<span class="tag">高騰中 相場 ×${rateText(r)}</span>` : ''; };
+    const cycleTag = x => MATERIALS[x.id]?.source === 'cycle' ? '<span class="tag">2周目以降</span>' : '';
+    const midTag = x => x.mid ? '<span class="tag">中間素材</span>' : '';
+    const card = x => {
+      const it = { id: x.id, q: x.q, traits: [] };
+      const base = itemCard(s, it, `data-act="sel" data-arg="${x.id}"`, x.id === view.sel ? 'on' : '');
+      return base.replace('</div></div>', `<br><span>SP <b>${x.price}</b></span> ${rateTag(x)}${cycleTag(x)}${midTag(x)}</div></div>`);
+    };
+    const detail = entry ? (() => {
+      const cat = G.marketCatOf(entry.id), rate = rateOf(entry);
+      return `<h3>${esc(G.nameOf(entry.id))} <span class="q">品質${entry.q}</span></h3><p class="sub">${cat ? `${CATS[cat]} ・ ${G.marketReason(s, cat)}` : ''}</p>
+      <p>${itemCard(s, { id: entry.id, q: entry.q, traits: [] })}</p>
+      ${cat && rate !== 1 ? `<p>相場 <b>×${rateText(rate)}</b>${rate >= 1.2 ? ' <span class="tag">高騰中</span>' : ''}</p>` : ''}
+      ${G.bonuses(s).shop ? `<p>値切り上手で <b>${Math.round(G.bonuses(s).shop * 100)}%引き</b></p>` : ''}
+      ${entry.mid ? '<p>中間素材は手間賃で2倍の値段になる。</p>' : ''}
+      <button class="main" data-act="buy" data-arg="${entry.id}" ${s.sp < entry.price ? 'disabled' : ''}>買う(SP ${entry.price})</button>
+      ${s.sp < entry.price ? '<p class="sub">SPが足りない。</p>' : ''}
+      <p class="sub">買った品に特性は付かない。図鑑に記録される。</p>`;
+    })() : '<p class="sub">品を選ぼう。SPで素材を買える。</p>';
+    root = keep(root, () => html(`<div class="box full">${head('よろず屋', `<span>SP <b class="q">${s.sp}</b></span>`)}
+      <p class="sub">SPで素材を買える。価格は相場で変わる。売ることはできない。中間素材も並ぶ(手間賃で2倍)。品揃えは第${s.chapter + 1}章までに採れる素材と、その章までに作れる中間素材(${stock.length}品)。${(s.ngp || 0) >= 1 ? '2周目以降は、めぐりの素材も並ぶ。' : ''}${G.bonuses(s).shop ? `値切り上手で${Math.round(G.bonuses(s).shop * 100)}%引き。` : ''}</p>
+      ${chips('cat', [['all', `すべて ${stock.length}`], ...G.MARKET_CATS.map(c => [c, `${CATS[c]} ${stock.filter(x => G.marketCatOf(x.id) === c).length}`])], view.cat)}
+      <div class="row grow" style="align-items:stretch"><div class="grow scroll grid">${list.map(card).join('') || '<p class="sub">この分類の品はまだ並んでいない。</p>'}</div><div class="col scroll detail">${detail}</div></div></div>`));
+    actions(root, {
+      close: () => ctx.close(), cat: c => { view.cat = c; view.sel = null; render(); }, sel: id => { view.sel = id; render(); },
+      buy: id => {
+        const before = s.recipes.length;
+        const r = G.buyFromShop(s, id);
+        if (!r.ok) { toast(r.why); return render(); }
+        const ideas = s.recipes.slice(before);
+        toast(`「${G.nameOf(id)}」を買った(SP ${r.price})${ideas.map(x => ` ひらめいた!「${RECIPES[x].name}」`).join('')}`);
+        ctx.save(); render();
+      },
+    });
   };
   render();
 }

@@ -3,6 +3,8 @@ export const CATS = { water: '水', plant: '草花', nut: '木の実', wood: '�
   neutral: '中和剤', cloth: '布', ingot: '合金', lumber: '板材', paper: '紙', glass: '硝子', oil: '油', medic: '薬種', spice: '香料', cord: '糸束', leather: '革', brick: '石細工', core: '核', essence: '精髄', glue: '糊' };
 
 import { GATHER, RARE, SIDE } from './extra_materials.js';
+import { CYCLE, cycleId } from './cycle_materials.js';
+import { HIDDEN, hiddenId } from './hidden_materials.js';
 
 const EL = { f: 'fire', i: 'ice', b: 'bolt', w: 'wind' };
 const parse = (tier, text) => text.trim().split('\n').map(line => {
@@ -124,6 +126,11 @@ export const MATERIALS = Object.fromEntries([
   ...BY_TIER.flatMap((t, i) => parse(i, t)),
   ...GATHER.flatMap((t, i) => lines(t).map((l, n) => row(`g${i}_${n}`, i, l, 'gather'))),
   ...SIDE.flatMap((t, k) => lines(t).map((l, n) => row(`s${k}_${n}`, SIDE_TIER[k], l, 'side'))),
+  // 2周目以降にしか採れない素材。採取表の cycle の欄に入り、1周目には出ない
+  ...CYCLE.map(c => { const [k, m] = row(cycleId(c.tier), c.tier, c.line, 'cycle'); return [k, { ...m, node: c.node, weather: c.weather }]; }),
+  // 寄り道の奥の地図の隠し採取ポイントでだけ採れる素材。条件は hidden に持つ。
+  // いちばん後ろに足す(同じ章の素材の特性の並びがずれないように)
+  ...HIDDEN.map(c => { const [k, m] = row(hiddenId(c.side), SIDE_TIER[c.side], c.line, 'hidden'); return [k, { ...m, node: c.node, weather: c.weather, hidden: { weather: c.weather, chapter: c.chapter, tool: c.tool } }]; }),
 ]);
 // 敵だけが落とす素材。章は敵の側で決める(enemies.js)
 export const RARE_LINES = Object.fromEntries(lines(RARE).map(l => { const [enemy, ...rest] = l.trim().split(/\s+/); return [enemy, rest.join(' ')]; }));

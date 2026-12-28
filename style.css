@@ -173,10 +173,11 @@ body.keys .mix .ring.focus .face { stroke: #ff5a8a; stroke-width: 5; }
 .mix .breakdown { background: linear-gradient(#2c1c52ee, #170e30ee); color: #e8dcff; border: 2px solid #e8b860; box-shadow: inset 0 0 0 2px #170a2e, 0 4px 12px #0009; border-radius: 12px; padding: 7px 12px; }
 .mix .breakdown .total { font-family: "Yu Mincho", "Hiragino Mincho ProN", serif; font-size: 32px; color: #ffd878; text-shadow: 0 2px 0 #170a2e, 0 0 14px #ffb04088; }
 .mix .breakdown .sub { color: #c8f4e8; }
+.mix .chainnote p + p { margin-top: 6px; }
 .gauge { display: flex; height: 10px; margin: 2px 0 4px; border-radius: 6px; overflow: hidden; background: #0c0620; border: 1px solid #c89a4a; }
 .gauge i { display: block; height: 100%; }
-.gauge .avg { background: linear-gradient(#9ad8ff, #2f7ac8); } .gauge .rq { background: linear-gradient(#ffe890, #d89a20); } .gauge .tq { background: linear-gradient(#e0a8ff, #8a3ac8); }
-.key.avg { color: #9ad8ff; } .key.rq { color: #ffe27a; } .key.tq { color: #e8b8ff; }
+.gauge .avg { background: linear-gradient(#9ad8ff, #2f7ac8); } .gauge .best { background: linear-gradient(#ffb08a, #d8503a); } .gauge .rq { background: linear-gradient(#ffe890, #d89a20); } .gauge .tq { background: linear-gradient(#e0a8ff, #8a3ac8); }
+.key.avg { color: #9ad8ff; } .key.best { color: #ffb08a; } .key.rq { color: #ffe27a; } .key.tq { color: #e8b8ff; }
 .mix .card { position: relative; border: 2px solid #c8a060; border-radius: 10px; background: linear-gradient(#fffdf6, #f8ecd0); box-shadow: inset 0 0 0 1px #fff, 0 2px 4px #6a40101f; gap: 10px; }
 .mix .card:hover { border-color: #8a3ac8; background: linear-gradient(#fff, #f4e6ff); box-shadow: 0 0 10px #c890ff88; }
 .mix .card img { width: 44px; height: 44px; padding: 3px; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #6a58a8, #24184a 75%); border: 2px solid #d8a848; box-shadow: 0 2px 4px #0006; }

@@ -69,6 +69,17 @@ SIDE_ONLY.forEach(([id, name, eff], i) => {
 });
 export const SIDE_TRAITS = Array.from({ length: 8 }, (_, k) => SIDE_ONLY.slice(k * 2, k * 2 + 2).map(x => 'x_' + x[0]));
 
+// ---- 2周目以降にしか付かない特性(周回限定の素材に付く)。値は寄り道の特性と同じくらい ----
+const CYCLE_ONLY = [
+  ['star', '巡り星の導き', { expUp: 30, rare: 25 }],
+  ['edge', '巡りの切れ味', { atkP: 20, critDmg: 25 }],
+  ['guard', '巡りの守り', { defP: 20, guardUp: 25 }],
+  ['life', '巡りの命', { hpP: 25, regenE: 3 }],
+  ['flow', '巡りの恵み', { healUp: 30, gq: 20 }],
+];
+CYCLE_ONLY.forEach(([id, name, eff]) => special('y_' + id, name, 3, eff, { cycle: 1 }));
+export const CYCLE_TRAITS = CYCLE_ONLY.map(x => 'y_' + x[0]);
+
 // ---- 合成特性: 投入した素材に二つがそろうと、選べるようになる。[id, 親1, 親2, 名前, 効き目] ----
 const FUSION = [
   ['f01', 'p1', 'd1', '攻防の心得', { atkP: 12, defP: 12 }], ['f02', 'h1', 'c1', '癒し手の体', { hpP: 18, healUp: 25 }],
@@ -85,6 +96,10 @@ const FUSION = [
   ['f23', 'n1', 'ra1', '黄金の鼻', { dropUp: 32, rare: 35 }], ['f24', 'q2', 'gq2', '名工の手', { qual: 38, gq: 22 }],
   ['f25', 'pe1', 'g2', '一点突破', { pierceE: 20, skillUp: 40 }], ['f26', 'gu1', 'df2', '城塞', { guardUp: 35, def: 18 }],
   ['f27', 'st1', 'cs1', '段取り上手', { ccStart: 2, costDown: 1 }], ['f28', 'c2', 're2', '聖なる手当て', { healUp: 45, regenE: 4 }],
+  ['f29', 'e1', 'n1', '宝の探求', { expUp: 24, dropUp: 30 }], ['f30', 'gu1', 'af1', '守りの一撃', { guardUp: 25, atk: 12 }],
+  ['f31', 'q2', 'x_star', '学究の眼', { qual: 38, expUp: 30 }], ['f32', 'af2', 'df2', '攻防一体', { atk: 14, def: 12 }],
+  ['f33', 'r2', 'x_ape', '大岩の轟き', { brkE: 55, brokenE: 30 }], ['f34', 'k2', 'x_fang', '王獣の一閃', { critE: 15, critDmg: 32 }],
+  ['f35', 'h2', 'x_root', '大樹の息吹', { hp: 70, leech: 8 }],
   // 合成どうし、合成と寄り道の特性から生まれる上位
   ['u01', 'f01', 'f12', '勇者の器', { atkP: 24, defP: 24, hpP: 20 }], ['u02', 'f13', 'f21', '星喰らいの刃', { atkP: 28, critDmg: 45, bossE: 30 }],
   ['u03', 'f14', 'f15', '相克の大釜', { itemUp: 50, upFire: 40, upIce: 40 }], ['u04', 'f16', 'f17', '天変地異', { itemUp: 50, upBolt: 40, upWind: 40 }],
@@ -92,7 +107,12 @@ const FUSION = [
   ['u07', 'f22', 'x_sap', '家族の絆', { allyUp: 50, allyHp: 50, healUp: 25 }], ['u08', 'f20', 'x_haze', '時を追い越す', { spdP: 45, ccHit: 2, ccStart: 2 }],
   ['u09', 'f24', 'x_gold', '伝説の調合師', { qual: 70, rare: 40, gq: 30 }], ['u10', 'f27', 'f03', '無限の手数', { costDown: 2, ccStart: 3, critE: 18 }],
   ['u11', 'f25', 'x_fang', '天穿ち', { pierceE: 35, skillUp: 60, critE: 15 }], ['u12', 'f11', 'x_ape', '山崩し', { brkE: 90, atk: 30, brokenE: 40 }],
+  ['u13', 'f24', 'y_star', '巡りの名工', { qual: 50, rare: 30, gq: 25 }],
+  ['u14', 'f05', 'x_wish', '星降りの学び', { expUp: 40, dropUp: 40, qual: 35 }],
+  ['u15', 'f31', 'x_gold', '黄金の学究', { qual: 55, expUp: 35, rare: 35 }],
   ['z01', 'u01', 'x_sky', '星の大釜の加護', { atkP: 35, defP: 35, hpP: 35, qual: 50 }], ['z02', 'u03', 'u04', '四元の王', { itemUp: 80, upFire: 45, upIce: 45, upBolt: 45, upWind: 45 }],
+  ['z03', 'u02', 'u05', '不滅の刃', { atkP: 30, defP: 30, critDmg: 40, guardUp: 30 }],
+  ['z04', 'u14', 'u15', '星降りの宝庫', { qual: 70, expUp: 55, dropUp: 55, rare: 40 }],
 ];
 export const FUSIONS = FUSION.map(f => [f[0], f[1], f[2]]);
 // 合成はこのゲーム独自の要素。章が進むと解ける: 段1どうし=2、段2を含む=4、上位=6、最上位=8

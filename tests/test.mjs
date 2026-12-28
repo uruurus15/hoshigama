@@ -1,7 +1,7 @@
 import { levelsFrom, traitEff, MAX_LV } from '../src/data.js';
 import { toolStats } from '../src/alchemy.js';
 import { itemElems, pointsOf, grantsFrom } from '../src/alchemy.js';
-import { fuse, TRAITS, TRAIT_POOLS, SIDE_TRAITS } from '../src/data.js';
+import { fuse, TRAITS, TRAIT_POOLS, SIDE_TRAITS, CYCLE_TRAITS } from '../src/data.js';
 import { ELITE_IDS } from '../src/data/enemies.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -10,16 +10,48 @@ import * as G from '../src/game.js';
 import { RECIPES, SKILLS, MATERIALS, ENEMIES, CAPS, START_RECIPES } from '../src/data.js';
 import { AREAS, CHAPTERS } from '../src/world.js';
 import { startBattle, act, canAct } from '../src/battle.js';
+import { sources } from '../src/codex.js';
+import { bossReady } from './playthrough.mjs';
 
 let n = 0;
 const test = (name, fn) => { fn(); n++; };
 const it = (uid, id, q, traits = []) => ({ uid, id, q, traits });
 
-test('品質は投入した品の品質の平均', () => {
+test('品質が上限を30以上あふれると大成功になる', () => {
+  const hi = [{ ring: 0, item: it(1, 'dew', 999) }, { ring: 1, item: it(2, 'sunleaf', 999) }];
+  assert.equal(evaluate('neutral', hi, { cap: 100 }).great, true);
+  const mid = [{ ring: 0, item: it(1, 'dew', 500) }, { ring: 1, item: it(2, 'sunleaf', 500) }];
+  assert.equal(evaluate('neutral', mid, { cap: 999 }).great, false);
+  const lo = [{ ring: 0, item: it(1, 'dew', 10) }];
+  assert.equal(evaluate('neutral', lo, { cap: 999 }).great, false);
+  assert.equal(evaluate('neutral', [], { cap: 100 }).great, false);
+});
+test('大成功の調合は中間素材がもう1個、ほかの品はSPが1.5倍', () => {
+  const s = G.newGame();
+  for (const id of ['dew', 'sunleaf', 'redberry']) s.inv.push({ uid: s.uid++, id, q: 999, traits: [] });
+  const a = autoPlace('neutral', G.ingredients(s), G.mixOpts(s));
+  const ev = evaluate('neutral', a.placements, G.mixOpts(s, a.traits));
+  assert.ok(ev.great);
+  const r = G.craft(s, 'neutral', a.placements, a.traits);
+  assert.ok(r.ok && r.great, r.why);
+  assert.equal(r.count, G.makeCount(s, 'neutral', ev) + 1);
+  s.recipes.push('salve');
+  for (const id of ['dew', 'sunleaf', 'redberry']) s.inv.push({ uid: s.uid++, id, q: 999, traits: [] });
+  const b = autoPlace('salve', G.ingredients(s), G.mixOpts(s));
+  assert.ok(evaluate('salve', b.placements, G.mixOpts(s, b.traits)).great);
+  const exp = Math.round(G.spFor(s, 'salve', 100) * 1.5);
+  const r2 = G.craft(s, 'salve', b.placements, b.traits);
+  assert.ok(r2.ok && r2.great, r2.why);
+  assert.equal(r2.sp, exp);
+});
+test('品質は投入した品の品質の平均 + 最高の品の上乗せ', () => {
   const pl = [{ ring: 0, item: it(1, 'dew', 40) }, { ring: 1, item: it(2, 'sunleaf', 61) }];
   const ev = evaluate('neutral', pl, { cap: 999 });
   assert.equal(ev.avg, 51); // (40+61)/2 = 50.5
-  assert.equal(ev.quality, ev.avg + ev.ringQual);
+  // 仕様変更(バッチ59): 最高の品(61)をもう半個分数えるので上乗せは (61-51)/3/2=1.67→2。
+  assert.equal(ev.best, 61);
+  assert.equal(ev.bestBonus, 2);
+  assert.equal(ev.quality, ev.avg + ev.bestBonus + ev.ringQual);
 });
 test('加算は環と特性。上限で切る', () => {
   const pl = [{ ring: 0, item: it(1, 'dew', 90, ['q2']) }, { ring: 1, item: it(2, 'sunleaf', 90) }];
@@ -81,6 +113,260 @@ test('主を倒すと上限の心得が現れ、SPで取ると上限が上がる
   assert.ok(G.learn(s, 'cap1')); assert.equal(G.capOf(s), 200);
   for (const [i, c] of CHAPTERS.entries()) { if (i) { const r = G.victory(s, [c.boss], () => 0.5); assert.ok(r.advanced); } s.sp = 9999; G.learn(s, 'cap' + s.chapter); assert.equal(G.capOf(s), CAPS[s.chapter]); }
   assert.ok(s.won);
+});
+test('主は倒したあと再戦でき、勝つたびに強くなる', () => {
+  const s = G.newGame();
+  const boss = CHAPTERS[0].boss;
+  const r1 = G.victory(s, [boss], () => 0.5);
+  assert.ok(r1.advanced);
+  assert.equal(s.chapter, 1);
+  assert.equal(s.rematch[boss] || 0, 0);
+  const before = startBattle(s, [boss]).enemies[0];
+  const r2 = G.victory(s, [boss], () => 0.5);
+  assert.equal(r2.advanced, null, '再戦で章は進まない');
+  assert.equal(s.rematch[boss], 1);
+  const after = startBattle(s, [boss]).enemies[0];
+  assert.ok(after.hp > before.hp && after.atk > before.atk && after.def > before.def);
+  assert.equal(after.hp, Math.round(before.hp * 1.5));
+  const s2 = G.newGame(); delete s2.rematch;
+  assert.deepEqual(G.load(JSON.stringify(s2)).rematch, {});
+});
+test('仲間との絆: 勝利で参加した仲間だけ絆が増え、レベルが上がる', () => {
+  const s = G.newGame();
+  const a = { uid: s.uid++, id: 'c_hammer', q: 100, traits: [] };
+  const b = { uid: s.uid++, id: 'c_nurse', q: 100, traits: [] };
+  s.inv.push(a, b);
+  s.party = [a.uid, null];
+  assert.equal(G.bondLevel(s, 'c_hammer'), 0);
+  assert.equal(G.bondToNext(s, 'c_hammer'), 3);
+  const r1 = G.victory(s, ['toad'], () => 0.5);
+  assert.equal(s.bond.c_hammer, 1);
+  assert.equal(s.bond.c_nurse || 0, 0, 'パーティ外の仲間は増えない');
+  assert.deepEqual(r1.bondUps, [], '1戦ではまだレベルが上がらない');
+  const r2 = G.victory(s, ['toad'], () => 0.5);
+  const r3 = G.victory(s, ['toad'], () => 0.5);
+  assert.equal(G.bondLevel(s, 'c_hammer'), 1);
+  assert.equal(G.bondToNext(s, 'c_hammer'), 5);
+  assert.equal(r3.bondUps.length, 1);
+  assert.equal(r3.bondUps[0].id, 'c_hammer');
+  assert.equal(r3.bondUps[0].level, 1);
+});
+test('仲間との絆: レベルとしきい値(0/3/8/15/25/40戦)', () => {
+  const s = G.newGame();
+  const cases = [[0, 0, 3], [2, 0, 1], [3, 1, 5], [7, 1, 1], [8, 2, 7], [14, 2, 1], [15, 3, 10], [24, 3, 1], [25, 4, 15], [39, 4, 1], [40, 5, null], [99, 5, null]];
+  for (const [pts, lv, next] of cases) {
+    s.bond = { c_hammer: pts };
+    assert.equal(G.bondLevel(s, 'c_hammer'), lv, `${pts}戦でレベル${lv}`);
+    assert.equal(G.bondToNext(s, 'c_hammer'), next, `${pts}戦で次まで${next}戦`);
+  }
+  assert.equal(G.bondStars(s, 'c_hammer'), '♥♥♥♥♥');
+  s.bond = { c_hammer: 3 };
+  assert.equal(G.bondStars(s, 'c_hammer'), '♥♡♡♡♡');
+});
+test('仲間との絆: レベルが上がると体力・攻撃・防御が上がり、素早さは変わらない', () => {
+  const s = G.newGame();
+  s.lv = 30; // 数値が大きい状態で測る(低レベルだと丸めで差が出ない)
+  const a = { uid: s.uid++, id: 'c_hammer', q: 300, traits: [] };
+  s.inv.push(a);
+  const base = G.allyStats(s, a.uid);
+  s.bond = { c_hammer: 40 }; // レベル5(+10%)
+  const up = G.allyStats(s, a.uid);
+  // 丸めがあるので比率で見る(±2%の許容範囲)
+  for (const k of ['maxhp', 'atk', 'def']) assert.ok(Math.abs(up[k] / base[k] - 1.1) < 0.02, `${k} が約+10%: ${base[k]} -> ${up[k]}`);
+  assert.ok(up.maxhp > base.maxhp && up.def > base.def);
+  assert.equal(up.spd, base.spd, '素早さは絆で変わらない');
+  s.bond = { c_hammer: 3 }; // レベル1(+2%)
+  const lv1 = G.allyStats(s, a.uid);
+  assert.ok(lv1.maxhp > base.maxhp && lv1.maxhp < up.maxhp);
+});
+test('仲間との絆: 種類に紐づくので作り直しても残り、旧セーブでも動き、NG+では引き継がない', () => {
+  const s = G.newGame();
+  const a = { uid: s.uid++, id: 'c_hammer', q: 100, traits: [] };
+  s.inv.push(a);
+  s.party = [a.uid, null];
+  for (let i = 0; i < 3; i++) G.victory(s, ['toad'], () => 0.5);
+  assert.equal(G.bondLevel(s, 'c_hammer'), 1);
+  // 仲間を作り直す(別の品・別のuid、同じ種類)。絆は消えない
+  const fresh = { uid: s.uid++, id: 'c_hammer', q: 120, traits: [] };
+  s.inv = s.inv.filter(i => i.uid !== a.uid);
+  s.inv.push(fresh);
+  assert.equal(G.bondLevel(s, 'c_hammer'), 1);
+  assert.ok(G.allyStats(s, fresh.uid).maxhp > G.allyStats({ ...s, bond: {} }, fresh.uid).maxhp, '作り直した仲間にも絆ボーナスが付く');
+  // 旧セーブ相当(bond がない)でも victory・allyStats・load が動く
+  const old = G.newGame();
+  old.inv.push({ uid: old.uid++, id: 'c_hammer', q: 100, traits: [] });
+  old.party = [old.inv.at(-1).uid, null];
+  delete old.bond;
+  assert.equal(G.allyStats(old, old.party[0]).maxhp > 0, true);
+  G.victory(old, ['toad'], () => 0.5);
+  assert.equal(old.bond.c_hammer, 1);
+  const s2 = G.newGame(); delete s2.bond;
+  assert.deepEqual(G.load(JSON.stringify(s2)).bond, {});
+  // NG+ では絆は引き継がない
+  s.bond = { c_hammer: 40 };
+  const next = G.startCycle(s);
+  assert.deepEqual(next.bond, {});
+  assert.equal(next.ngp, 1);
+});
+test('仲間との絆: レベル5の特典は役割ごとに付く(レベル4では付かない)', () => {
+  const s = G.newGame();
+  s.lv = 30;
+  const mk = id => { const a = { uid: s.uid++, id, q: 300, traits: [] }; s.inv.push(a); return a; };
+  const cases = [
+    ['c_hammer', 'brkE', 30], ['c_furnace', 'upFire', 15], ['c_frost', 'upIce', 15], ['c_wind', 'ccStart', 2],
+  ];
+  for (const [id, key, want] of cases) {
+    const a = mk(id);
+    s.bond = { [id]: 25 }; // レベル4
+    assert.equal(G.bondPerk(s, id), null, `${id} はレベル4では特典なし`);
+    assert.equal(G.allyStats(s, a.uid).p[key] || 0, 0, `${id} はレベル4では ${key} が付かない`);
+    s.bond = { [id]: 40 }; // レベル5
+    assert.equal(G.bondPerk(s, id), RECIPES[id].role);
+    assert.equal(G.allyStats(s, a.uid).p[key], want, `${id} はレベル5で ${key}+${want}`);
+    assert.equal(G.BOND_PERK_TEXT[RECIPES[id].role].length > 0, true);
+  }
+  // 守り・回復の特典は戦闘の始まりに働く
+  const g = mk('c_guard'), n = mk('c_nurse');
+  s.bond = { c_guard: 25, c_nurse: 25 };
+  s.party = [g.uid, n.uid];
+  let b = startBattle(s, ['toad']);
+  assert.equal(b.hero.barrier, 0, 'レベル4の守りは開幕の障壁なし');
+  assert.equal(b.hero.revive, 0, 'レベル4の回復は復活なし');
+  s.bond = { c_guard: 40, c_nurse: 40 };
+  b = startBattle(s, ['toad']);
+  assert.ok(b.hero.barrier > 0, 'レベル5の守りは開幕に障壁');
+  assert.equal(b.hero.revive, 30, 'レベル5の回復は一度だけ復活(体力30%)');
+  assert.equal(b.hero.barrier, Math.round(G.allyStats(s, g.uid).def * 1.6 + G.allyStats(s, g.uid).maxhp * 0.06));
+});
+test('仲間のパーツ: 同じ系列を3つ付けると体力・攻撃・防御が+5%になる', () => {
+  const s = G.newGame();
+  s.lv = 30;
+  const a = { uid: s.uid++, id: 'c_hammer', q: 300, traits: [] };
+  s.inv.push(a);
+  const mk = id => { const p = { uid: s.uid++, id, q: 300, traits: [] }; s.inv.push(p); return p; };
+  const base = G.allyStats(s, a.uid);
+  assert.equal(G.partSet(s, a.uid), false, 'パーツなしではセットにならない');
+  // 樫の系列(3段)の腕・外殻・心核
+  const p1 = mk('p_arm1'), p2 = mk('p_shell1'), p3 = mk('p_heart1');
+  G.setPart(s, a.uid, p1.uid); G.setPart(s, a.uid, p2.uid);
+  assert.equal(G.partSet(s, a.uid), false, '2つだけではセットにならない');
+  G.setPart(s, a.uid, p3.uid);
+  assert.equal(G.partSet(s, a.uid), true, '同じ系列3つでセットになる');
+  const up = G.allyStats(s, a.uid);
+  assert.equal(up.set, true);
+  for (const k of ['maxhp', 'atk', 'def']) assert.ok(Math.abs(up[k] / base[k] - 1.05) < 0.02, `${k} が約+5%: ${base[k]} -> ${up[k]}`);
+  // 違う系列を混ぜるとセットにならない
+  G.setPart(s, a.uid, mk('p_arm2').uid); // 鋼の腕(5段)に替える
+  assert.equal(G.partSet(s, a.uid), false, '系列が違うとセットにならない');
+  assert.equal(G.allyStats(s, a.uid).set, false);
+  const down = G.allyStats(s, a.uid);
+  for (const k of ['maxhp', 'atk', 'def']) assert.ok(Math.abs(down[k] / base[k] - 1) < 0.02, `${k} はセットなしでは変わらない`);
+});
+test('寄り道の主: 初回勝利だけ SP・ジェムと専用素材がもう1個もらえる', () => {
+  const s = G.newGame();
+  const elite = ELITE_IDS[0]; // 星呑み狼。専用素材は s0_4
+  const sp0 = s.sp, gem0 = s.gem;
+  const r1 = G.victory(s, [elite], () => 0.5);
+  assert.equal(r1.eliteFirst.length, 1, '初回は初回報酬が出る');
+  assert.equal(r1.eliteFirst[0].id, elite);
+  assert.equal(r1.eliteFirst[0].sp, G.ELITE_FIRST_SP);
+  assert.equal(r1.eliteFirst[0].gem, G.ELITE_FIRST_GEM);
+  assert.equal(s.sp, sp0 + G.ELITE_FIRST_SP);
+  assert.equal(s.gem, gem0 + G.ELITE_FIRST_GEM);
+  assert.equal(s.eliteFirst[elite], true);
+  // ふつうの落とし物2個 + 専用素材1個 + 初回のおまけ1個
+  assert.equal(r1.drops.length, 4);
+  assert.equal(r1.drops.filter(i => i.id === ENEMIES[elite].rare).length, 2, '専用素材が2個');
+  assert.equal(r1.eliteFirst[0].item.id, ENEMIES[elite].rare);
+  // 再戦では初回報酬は出ないが、段階1「手練れ」の再戦報酬が出る(落とし物は3個のまま)
+  const sp1 = s.sp, gem1 = s.gem;
+  const r2 = G.victory(s, [elite], () => 0.5);
+  assert.deepEqual(r2.eliteFirst, [], '再戦では初回報酬なし');
+  assert.equal(r2.eliteRematch.length, 1, '再戦1回目は段階1の報酬が出る');
+  assert.equal(r2.eliteRematch[0].tierName, '手練れ');
+  assert.equal(s.sp, sp1 + 20);
+  assert.equal(s.gem, gem1 + 1);
+  assert.equal(r2.drops.length, 3);
+  // 雑魚・主の勝利では初回報酬は出ない
+  assert.deepEqual(G.victory(s, ['toad'], () => 0.5).eliteFirst, []);
+  assert.deepEqual(G.victory(s, [CHAPTERS[0].boss], () => 0.5).eliteFirst, []);
+  // 旧セーブ相当(eliteFirst がない)でも動き、NG+ ではまたもらえる
+  const old = G.newGame(); delete old.eliteFirst;
+  assert.deepEqual(G.load(JSON.stringify(old)).eliteFirst, {});
+  const r3 = G.victory(old, [elite], () => 0.5);
+  assert.equal(r3.eliteFirst.length, 1);
+  const next = G.startCycle(s);
+  assert.deepEqual(next.eliteFirst, {});
+  assert.equal(G.victory(next, [elite], () => 0.5).eliteFirst.length, 1, '新しい周回ではまた初回報酬が出る');
+});
+test('図鑑: めぐりの素材は天候条件が、敵の専用素材は地方名が出る', () => {
+  const allVisited = Object.fromEntries(Object.keys(AREAS).map(a => [a, true]));
+  const s = G.newGame();
+  // めぐりの露(雨の日だけ)。行った地図では天候条件まで出る
+  s.visited = allVisited;
+  const rain = sources(s, 'y1_0').find(x => x.kind === '採取');
+  assert.ok(rain, 'めぐりの露の採取の行がある');
+  assert.ok(rain.how.includes('(2周目以降)'), '2周目以降と出る');
+  assert.ok(rain.how.includes('雨のときだけ'), `雨の条件が出る: ${rain.how}`);
+  // めぐり草(天候の条件なし)は条件が出ない
+  const plain = sources(s, 'y0_0').find(x => x.kind === '採取');
+  assert.ok(plain.how.includes('(2周目以降)'));
+  assert.equal(plain.how.includes('のときだけ'), false, '天候の条件がない素材には出ない');
+  // めぐり砂(霧の日だけ)・めぐり硝子(星降りのときだけ)
+  assert.ok(sources(s, 'y4_0').find(x => x.kind === '採取').how.includes('霧のときだけ'));
+  assert.ok(sources(s, 'y5_0').find(x => x.kind === '採取').how.includes('星降りのときだけ'));
+  // ふつうの素材には天候条件が出ない
+  assert.equal(sources(s, 'dew').find(x => x.kind === '採取').how.includes('のときだけ'), false);
+  // 寄り道の主の専用素材。まだ行っていない地方でも地方名が出る(敵の名前は ???)
+  const fresh = G.newGame(); // visited は atelier だけ
+  const side = sources(fresh, 's0_4').find(x => x.kind === '専用の落とし物');
+  assert.ok(side, '行っていなくても専用の落とし物の行がある');
+  assert.equal(side.who, '???', '敵の名前はまだ ???');
+  assert.ok(side.where.includes('の地方'), `地方名が出る: ${side.where}`);
+  assert.equal(side.how, '倒すと必ず');
+  // その地方に行けば、敵の名前と地図の名前が出る
+  fresh.visited = { ...fresh.visited, s0m1: true };
+  const met = sources(fresh, 's0_4').find(x => x.kind === '専用の落とし物');
+  assert.equal(met.who, '星呑み狼');
+  assert.ok(met.where.includes('流れ星の丘'), `地図の名前が出る: ${met.where}`);
+  // 図鑑の分母は変わらない(表示だけの変更)
+  assert.equal(G.codexTotal(), Object.keys(MATERIALS).length + Object.keys(RECIPES).length);
+});
+test('図鑑のごほうびは、見た品の数でSPがもらえる', () => {
+  const s = G.newGame();
+  assert.equal(G.claimCodex(s, 'c100'), false, 'まだ100品見ていない');
+  assert.equal(G.claimCodex(s, 'nope'), false);
+  s.seen = Object.fromEntries(Array.from({ length: 120 }, (_, i) => ['x' + i, true]));
+  assert.equal(G.claimCodex(s, 'c100'), true);
+  assert.equal(s.sp, 30 + 50);
+  assert.equal(G.claimCodex(s, 'c100'), false, '二度目はもらえない');
+  assert.equal(G.claimCodex(s, 'c250'), false, '250品には足りない');
+  assert.equal(G.CODEX_MILESTONES.at(-1).need, G.codexTotal());
+  assert.ok(G.CODEX_MILESTONES.every((m, i, l) => i === 0 || m.need > l[i - 1].need));
+  const s2 = G.newGame(); delete s2.codexClaim;
+  assert.deepEqual(G.load(JSON.stringify(s2)).codexClaim, {});
+});
+test('天気で採取が変わる', () => {
+  const s = G.newGame();
+  const sun = G.gather(s, 'r0m0', 'water', false, () => 0.5);
+  s.weather = 'rain';
+  const rain = G.gather(s, 'r0m0', 'water', false, () => 0.5);
+  assert.ok(rain.length > sun.length, '雨の日の水場は多く採れる');
+  s.weather = 'stars';
+  const star = G.gather(s, 'r0m0', 'bush', false, () => 0.4);
+  assert.ok(star.some(i => i.traits.length), '星降りの夜は特性が付きやすい');
+  s.weather = 'sun';
+  const plain = G.gather(s, 'r0m0', 'bush', false, () => 0.4);
+  assert.ok(plain.every(i => !i.traits.length));
+  assert.equal(G.rollWeather(() => 0.1), 'sun');
+  assert.equal(G.rollWeather(() => 0.65), 'rain');
+  assert.equal(G.rollWeather(() => 0.85), 'fog');
+  assert.equal(G.rollWeather(() => 0.95), 'stars');
+  assert.equal(G.weatherName('rain'), '雨');
+  const s2 = G.newGame(); delete s2.weather; delete s2.weatherArea;
+  const loaded = G.load(JSON.stringify(s2));
+  assert.equal(loaded.weather, 'sun');
+  assert.equal(loaded.weatherArea, '');
 });
 test('各章の品の必要品質は、その章で取れる上限の内', () => {
   CHAPTERS.forEach((c, i) => assert.ok(RECIPES[c.key].need <= CAPS[i], c.key));
@@ -220,6 +506,77 @@ test('仲間は二人まで。部品で強くなる', () => {
   for (let i = 0; i < 40 && !battle.over; i++) act(battle, { type: 'guard' }, () => 0.5);
   assert.equal(battle.over, 'win', '仲間だけでも敵は減る');
 });
+test('装備の特性による道具の威力の伸びは+50%まで', () => {
+  // 陽鏡(q500・威力768)の一撃が、装備の出目で seed 4 は約1000・seed 7 は約5000と5倍に振れ、
+  // 主との戦いの手数が 27手〜5手にばらついたため、特性ぶんの伸びに上限を設けた
+  const dmgOf = (weaponStats, first) => {
+    const s = G.newGame();
+    s.inv.push({ uid: 900, id: 'stoneshot', q: 100, traits: [], stats: { dmg: 100 } });
+    s.pouch[0] = 900;
+    if (weaponStats) { s.inv.push({ uid: 901, id: 'staff1', q: 100, traits: [], stats: weaponStats }); s.equip.weapon = 901; }
+    if (first) { s.inv.push({ uid: 902, id: 'stoneshot', q: 100, traits: [], stats: first }); s.pouch[1] = 902; }
+    const b = startBattle(s, ['treant']);
+    b.cc = 10; const e = b.enemies[0]; e.def = 0; e.atk = 0; e.hp = e.maxhp = 900;
+    const rnd = () => 0.5;
+    if (first) { act(b, { type: 'item', slot: 1 }, rnd); b.cc = 10; }
+    act(b, { type: 'item', slot: 0 }, rnd);
+    return 900 - e.hp;
+  };
+  assert.equal(dmgOf(null), 100);
+  assert.equal(dmgOf({ itemUp: 30 }), 130);
+  assert.equal(dmgOf({ itemUp: 90 }), 150, 'itemUp 90でも+50%まで');
+  assert.equal(dmgOf({ itemUp: 30, upBolt: 40 }), 150, '属性の伸びも合算して+50%まで');
+  assert.equal(dmgOf({ itemUp: 90 }, { echo: 60 }), 210, 'echoは上限の別枠');
+});
+test('主への一撃は体力の2割まで', () => {
+  // 弱点・崩れ・会心が重なった陽鏡の一撃(約8500)が主の体力の3分の1超を削り、手数が4手まで縮んだため
+  const dmgOf = (id, hp) => {
+    const s = G.newGame();
+    s.inv.push({ uid: 900, id: 'stoneshot', q: 100, traits: [], stats: { dmg: 500 } });
+    s.pouch[0] = 900;
+    const b = startBattle(s, [id]);
+    b.cc = 10; const e = b.enemies[0]; e.def = 0; e.atk = 0; e.hp = e.maxhp = hp;
+    act(b, { type: 'item', slot: 0 }, () => 0.5);
+    return hp - e.hp;
+  };
+  assert.equal(dmgOf(CHAPTERS[0].boss, 560), 112, '主は2割で止まる');
+  assert.equal(dmgOf('treant', 900), 500, '道中の敵には上限なし');
+});
+test('崩しゲージは与えた傷の4割(弱点なら8割)溜まる', () => {
+  // seed 4 章5では27手のあいだ主が一度も崩れず、崩れ特効が一度も働かなかったため
+  const brOf = (id, stats) => {
+    const s = G.newGame();
+    s.inv.push({ uid: 900, id, q: 100, traits: [], stats });
+    s.pouch[0] = 900;
+    // 主(体力560・崩し上限188)で測る。道中の treant だと体力208・崩し上限82で
+    // 一撃で崩れてゲージが0に戻ってしまうため。体力900にしても崩し上限は188のまま
+    const b = startBattle(s, [CHAPTERS[0].boss]);
+    b.cc = 10; const e = b.enemies[0]; e.def = 0; e.atk = 0; e.hp = e.maxhp = 900;
+    act(b, { type: 'item', slot: 0 }, () => 0.5);
+    return e.br;
+  };
+  assert.equal(brOf('stoneshot', { dmg: 100 }), 40, '弱点でない傷の4割');
+  assert.equal(brOf('bomb', { dmg: 100 }), 120, '弱点の傷は150になり、その8割');
+});
+test('ユノの殴り・突きでは敵の防御は半分だけ効く', () => {
+  // 序盤は攻撃14〜30に防御8〜22が重く、主との戦いが28〜30手まで延びていたため
+  const dmgOf = (type) => {
+    const s = G.newGame();
+    s.inv.push({ uid: 901, id: 'staff1', q: 100, traits: [], stats: { atk: 90 } });
+    s.equip.weapon = 901;
+    const b = startBattle(s, ['treant']);
+    b.cc = 10; const e = b.enemies[0]; e.def = 60; e.atk = 0; e.hp = e.maxhp = 900;
+    act(b, { type }, () => 0.5);
+    return 900 - e.hp;
+  };
+  assert.equal(dmgOf('attack'), 135, '殴りは(150-30)+15');
+  assert.equal(dmgOf('skill'), 320, '突きは(320-30)+30');
+});
+test('星喰いの体力は54000', () => {
+  // 育った英雄(攻撃2387・主への傷+58%)と仲間の総力で4手で倒れてしまったため、36000から1.5倍にした
+  assert.equal(ENEMIES.eater.hp, 54000);
+  assert.equal(ENEMIES.eater.boss, true);
+});
 test('道具がないと障害物は開かず、作り方を思いつく', () => {
   const s = G.newGame();
   assert.deepEqual(G.tryObstacle(s, 'r0m1', 'bomb_key'), { opened: false, idea: true });
@@ -248,7 +605,7 @@ test('寄り道の主を倒しても落ちない。専用の素材と特性が�
 });
 test('合成は上の段階の特性でも成り立つ。どの特性もどこかで付く', () => {
   assert.ok(fuse(['p3', 'd3'], 8).includes('f01'));
-  const got = new Set([...TRAIT_POOLS.flat(), ...SIDE_TRAITS.flat()]);
+  const got = new Set([...TRAIT_POOLS.flat(), ...SIDE_TRAITS.flat(), ...CYCLE_TRAITS]);
   for (const t of fuse([...got], 8)) got.add(t);
   assert.deepEqual(Object.keys(TRAITS).filter(t => !got.has(t)), []);
 });
@@ -343,5 +700,591 @@ test('素早さが上限の目安を超えても、特性のレベルは効く',
   const eq = { uid: s.uid++, id: 'ring', q: 100, traits: ['s3'], tl: { s3: 1 }, stats: { spd: 60 } }; s.inv.push(eq); s.equip.charm = eq.uid;
   const a = G.heroStats(s).spd; assert.ok(a > G.SPD_SOFT);
   eq.tl = { s3: 5 }; assert.ok(G.heroStats(s).spd > a);
+});
+test('依頼は章と前の依頼で開き、納品で報酬と次の依頼が出る', () => {
+  const s = G.newGame();
+  assert.deepEqual(G.availableRequests(s).map(r => r.id), ['a1'], 'はじめはパン屋の最初の依頼だけ');
+  assert.equal(G.requestState(s, G.REQUESTS.find(r => r.id === 'a2')), 'wait');
+  assert.equal(G.requestState(s, G.REQUESTS.find(r => r.id === 'b1')), 'locked');
+  const a1 = G.REQUESTS.find(r => r.id === 'a1');
+  assert.equal(G.deliver(s, 'a1').ok, false, '品がないと納められない');
+  s.inv.push({ uid: s.uid++, id: 'salve', q: 20, traits: [] }); // 品質が足りない
+  assert.equal(G.deliverableCount(s, a1), 0);
+  s.inv.push({ uid: s.uid++, id: 'salve', q: 90, traits: [] });
+  s.inv.push({ uid: s.uid++, id: 'salve', q: 40, traits: [] });
+  assert.equal(G.deliverableCount(s, a1), 2);
+  const sp = s.sp, n = s.inv.length;
+  const r = G.deliver(s, 'a1');
+  assert.ok(r.ok, r.why);
+  assert.equal(s.sp, sp + 40);
+  assert.equal(s.inv.length, n - 2);
+  assert.ok(!s.inv.some(i => i.id === 'salve' && i.q === 40), '品質の低いものから消費する');
+  assert.ok(!s.inv.some(i => i.id === 'salve' && i.q === 90), '品質の高い方も二つ目として消費する');
+  assert.ok(s.inv.some(i => i.id === 'salve' && i.q === 20), '品質が足りない品は残る');
+  assert.equal(r.next?.id, 'a2');
+  assert.deepEqual(G.availableRequests(s).map(x => x.id), ['a2']);
+  assert.equal(G.deliver(s, 'a1').ok, false, '二度目は納められない');
+});
+test('依頼の定義は、その章までに手に入る品だけを要求する', () => {
+  const ids = new Set();
+  for (const r of G.REQUESTS) {
+    assert.ok(!ids.has(r.id), '重複: ' + r.id); ids.add(r.id);
+    if (r.cycle) {
+      // めぐりの素材の依頼: 採れる素材で、その地方の章までに手に入るものに限る。
+      // バッチ80からは周回限定レシピの品を納める依頼もある(巡りの品の収集家セイ)。
+      // そちらはひらめきの素材がその章のめぐり素材で、その章までに作れるものに限る
+      if (MATERIALS[r.item]) {
+        const m = MATERIALS[r.item];
+        assert.equal(m.source, 'cycle', r.id + ' はめぐりの素材ではない');
+        assert.ok(m.tier <= r.ch, r.id + ' は第' + (r.ch + 1) + '章までに採れない(tier ' + m.tier + ')');
+      } else {
+        const rec = RECIPES[r.item];
+        assert.ok(rec, r.id + ' の品がない');
+        assert.ok(!['key', 'explore'].includes(rec.kind), r.id + ' は物語の品');
+        assert.equal(rec.cycle, 1, r.id + ' の品は周回限定でない');
+        assert.ok(rec.spark, r.id + ' の品にひらめきの素材がない');
+        assert.equal(MATERIALS[rec.spark].source, 'cycle', r.id + ' のひらめきの素材はめぐり素材でない');
+        assert.ok(rec.tier <= r.ch, r.id + ' は第' + (r.ch + 1) + '章までに作れない(tier ' + rec.tier + ')');
+      }
+      assert.ok(r.cycle >= 1, r.id + ' は周回限定でない');
+    } else {
+      const rec = RECIPES[r.item];
+      assert.ok(rec, r.id + ' の品がない');
+      assert.ok(!['key', 'explore'].includes(rec.kind), r.id + ' は物語の品');
+      assert.ok(rec.tier <= r.ch, r.id + ' は第' + (r.ch + 1) + '章までに作れない(tier ' + rec.tier + ')');
+      assert.ok(START_RECIPES.includes(r.item) || SKILLS.some(k => k.id === 'r_' + r.item), r.id + ' は心得で覚えられない');
+    }
+    assert.ok(r.q <= CAPS[r.ch], r.id + ' の品質 ' + r.q + ' は第' + (r.ch + 1) + '章の上限 ' + CAPS[r.ch] + ' を超える');
+    assert.ok(r.n >= 1 && r.reward.sp > 0 && r.reward.sp <= 600, r.id + ' の数と報酬がおかしい');
+    if (r.reward.recipe) assert.ok(RECIPES[r.reward.recipe], r.id + ' の報酬レシピがない');
+    for (const [gid] of r.reward.give || []) assert.ok(MATERIALS[gid] || RECIPES[gid], r.id + ' のお礼の品がない');
+  }
+  for (const c of G.REQUEST_CHAINS) assert.ok(G.REQUESTS.some(r => r.chain === c.id), c.id + ' の依頼がない');
+  for (let i = 1; i < G.REQUESTS.length; i++) {
+    const prev = G.REQUESTS[i - 1], cur = G.REQUESTS[i];
+    if (prev.chain === cur.chain) assert.ok(cur.ch >= prev.ch, cur.id + ' は前の依頼より前の章に出る');
+  }
+});
+test('お気に入りと使用中の品は納品できない', () => {
+  const s = G.newGame();
+  const a1 = G.REQUESTS.find(r => r.id === 'a1');
+  const it = { uid: s.uid++, id: 'salve', q: 100, traits: [] }; s.inv.push(it);
+  s.fav.salve = true;
+  assert.equal(G.deliverableCount(s, a1), 0, 'お気に入りは納められない');
+  delete s.fav.salve;
+  s.pouch[0] = it.uid;
+  assert.equal(G.deliverableCount(s, a1), 0, '使用中は納められない');
+  s.pouch[0] = null;
+  assert.equal(G.deliverableCount(s, a1), 1);
+});
+test('後の章の依頼は、連鎖を進めると報酬のレシピがひらめく', () => {
+  const s = G.newGame(); s.chapter = 5;
+  for (const id of ['b1', 'b2', 'b3', 'b4']) s.requests.done[id] = true;
+  assert.deepEqual(G.availableRequests(s).map(r => r.id), ['a1', 'b5', 'c1', 'e1', 'p1', 'q1', 'r1', 's1', 't1', 'u1', 'v1', 'w1', 'x1', 'y1', 'z1', 'aa1', 'ab1', 'ad1'], '章が進んでも前の依頼が残れば次は出ない(薬師の最初の依頼も第2章から受付中。鏡ヶ湖の漁師の最初の依頼も第3章から受付中。露の森の木こりの最初の依頼も第2章から受付中。風見の丘の狩人の最初の依頼も第2章から受付中。風見の丘の風車守の最初の依頼も第2章から受付中。灯らずの鉱山の坑夫の最初の依頼も第4章から受付中。アトリエの村の木工職人の最初の依頼も第2章から受付中。星降り草原の機織り職人の最初の依頼も第2章から受付中。化石の谷の化石掘りの最初の依頼も第2章から受付中。朽ち船の入り江の漂着物集めの最初の依頼も第3章から受付中。湯けむりの隠れ里の湯守の最初の依頼も第4章から受付中。地底の大樹の樹守の最初の依頼も第5章から受付中。特性の鑑定士の最初の依頼も第3章から受付中。特性の目利きの最初の依頼も第6章から受付中。特性の語り部の最初の依頼も第6章から受付中)');
+  assert.ok(!s.recipes.includes('elixir'));
+  s.inv.push({ uid: s.uid++, id: 'mithrilplate', q: 300, traits: [] });
+  s.inv.push({ uid: s.uid++, id: 'mithrilplate', q: 260, traits: [] });
+  const gem = s.gem;
+  const r = G.deliver(s, 'b5');
+  assert.ok(r.ok, r.why);
+  assert.equal(r.reward.gem, 20); assert.equal(s.gem, gem + 20);
+  assert.equal(r.reward.recipe, 'elixir');
+  assert.ok(s.recipes.includes('elixir'));
+  assert.equal(r.next, null, '連鎖の最後に次はない');
+});
+test('旧セーブ相当の状態でも依頼ボードが動く', () => {
+  const s = G.newGame(); delete s.requests;
+  const loaded = G.load(JSON.stringify(s));
+  assert.deepEqual(loaded.requests, { done: {} });
+  assert.deepEqual(G.availableRequests(loaded).map(r => r.id), ['a1']);
+  loaded.inv.push({ uid: loaded.uid++, id: 'salve', q: 50, traits: [] });
+  loaded.inv.push({ uid: loaded.uid++, id: 'salve', q: 50, traits: [] });
+  assert.ok(G.deliver(loaded, 'a1').ok);
+});
+test('ニューゲーム＋は図鑑の知識だけ引き継ぎ、ほかははじめから', () => {
+  const s = G.newGame();
+  s.won = true; s.chapter = 8; s.lv = 20; s.sp = 500; s.gem = 40;
+  s.seen = { dew: true, neutral: true, salve: true }; s.traitSeen = { q1: true, p2: true };
+  s.made = { neutral: 500, salve: 300 }; s.codexClaim = { c100: true };
+  s.fav = { salve: true }; s.favR = { bomb: true };
+  s.inv.push({ uid: s.uid++, id: 'salve', q: 100, traits: [] });
+  s.recipes.push('salve', 'bomb'); s.skills.push('cap1', 'uses1'); s.requests.done.a1 = true; s.rematch[CHAPTERS[0].boss] = 2;
+  const n = G.startCycle(s);
+  assert.equal(n.ngp, 1);
+  assert.equal(G.cycleLabel(n), '2周目');
+  assert.equal(n.sp, 30 + 100, '周回のごほうび SP は 100 × 周回数');
+  assert.deepEqual(n.seen, s.seen); assert.deepEqual(n.traitSeen, s.traitSeen);
+  assert.deepEqual(n.made, s.made); assert.deepEqual(n.codexClaim, s.codexClaim);
+  assert.deepEqual(n.fav, s.fav); assert.deepEqual(n.favR, s.favR);
+  assert.equal(n.won, false); assert.equal(n.chapter, 0); assert.equal(n.lv, 1); assert.equal(n.gem, 0);
+  assert.deepEqual(n.recipes, G.newGame().recipes, 'レシピははじめから');
+  assert.deepEqual(n.skills, []); assert.deepEqual(n.requests, { done: {} });
+  assert.deepEqual(n.rematch, {}); assert.equal(n.inv.length, G.newGame().inv.length);
+  assert.equal(G.claimCodex(n, 'c100'), false, '受け取ったごほうびは二度もらえない');
+  const n2 = G.startCycle(n);
+  assert.equal(n2.ngp, 2); assert.equal(n2.sp, 30 + 200);
+  assert.deepEqual(n2.seen, s.seen);
+});
+test('周回で敵は強くなり、再戦の主とは掛け算で重なる。初回は変わらない', () => {
+  const boss = CHAPTERS[0].boss, base = ENEMIES[boss];
+  const s0 = G.newGame();
+  const b0 = startBattle(s0, [boss, 'puyo']).enemies;
+  assert.equal(b0[0].hp, base.hp); assert.equal(b0[0].atk, base.atk); assert.equal(b0[0].def, base.def);
+  const puyo = ENEMIES.puyo;
+  assert.equal(b0[1].hp, puyo.hp, '初回の道中の敵も変わらない');
+  const s1 = G.newGame(); s1.ngp = 1;
+  const b1 = startBattle(s1, [boss, 'puyo']).enemies;
+  assert.equal(b1[0].hp, Math.round(base.hp * 1.25));
+  assert.equal(b1[0].atk, Math.round(base.atk * 1.1));
+  assert.equal(b1[0].def, Math.round(base.def * 1.1));
+  assert.equal(b1[1].hp, Math.round(puyo.hp * 1.25), '道中の敵も周回で強くなる');
+  const s2 = G.newGame(); s2.ngp = 2; s2.rematch[boss] = 1;
+  const b2 = startBattle(s2, [boss]).enemies[0];
+  assert.equal(b2.hp, Math.round(base.hp * 1.5 * 1.5), '再戦+50% と 2周回+50% が掛け算');
+  assert.equal(b2.atk, Math.round(base.atk * 1.25 * 1.2));
+  assert.equal(b2.def, Math.round(base.def * 1.2 * 1.2));
+});
+test('旧セーブ相当の状態でも周回数は0として動き、周回中のセーブも読める', () => {
+  const s = G.newGame(); delete s.ngp;
+  const loaded = G.load(JSON.stringify(s));
+  assert.equal(loaded.ngp, 0);
+  assert.equal(G.cycleLabel(loaded), '1周目');
+  const b = startBattle(loaded, ['puyo']).enemies[0];
+  assert.equal(b.hp, ENEMIES.puyo.hp);
+  loaded.won = true;
+  const n = G.startCycle(loaded);
+  const round = G.load(JSON.stringify(n));
+  assert.equal(round.ngp, 1);
+  assert.equal(round.sp, 130);
+  assert.deepEqual(round.seen, n.seen);
+  const b2 = startBattle(round, ['puyo']).enemies[0];
+  assert.equal(b2.hp, Math.round(ENEMIES.puyo.hp * 1.25), '読み直した周回中の記録でも敵が強い');
+});
+test('2周目で「めぐり」の素材が採れ、1周目では出ない。天気が合うものだけ', () => {
+  const s = G.newGame();
+  // 1周目: 乱数を回して何度採っても周回限定の素材は出ない
+  let seed = 1; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 100; i++) assert.ok(G.gather(s, 'r0m0', 'bush', false, rnd).every(x => !x.id.startsWith('y')));
+  // 2周目: 乱数が小さいと「めぐり」の素材が出る
+  const s2 = G.newGame(); s2.ngp = 1;
+  const got = G.gather(s2, 'r0m0', 'bush', false, () => 0.05);
+  assert.ok(got.length > 0 && got.every(x => x.id === 'y0_0'), '2周目の草むらでめぐり草が出る');
+  assert.ok(got[0].traits.includes('y_star'), 'めぐり草には周回限定の特性が付く');
+  // 天気: めぐりの露は雨の日だけ
+  const s3 = G.newGame(); s3.ngp = 1; s3.weather = 'sun';
+  assert.ok(G.gather(s3, 'r1m0', 'water', false, () => 0.05).every(x => x.id !== 'y1_0'), '晴れの日はめぐりの露は出ない');
+  s3.weather = 'rain';
+  assert.ok(G.gather(s3, 'r1m0', 'water', false, () => 0.05).some(x => x.id === 'y1_0'), '雨の日はめぐりの露が出る');
+});
+test('周回限定の特性は、周回限定の素材の候補に入り、レベルも上がる', () => {
+  assert.ok(G.traitCands('y0_0').some(t => t.startsWith('y_')));
+  assert.ok(G.traitCands('y8_0').some(t => t.startsWith('y_')));
+  assert.ok(!G.traitCands('dew').some(t => t.startsWith('y_')), 'ふつうの素材には付かない');
+  assert.ok(traitEff('y_star', 3).expUp > traitEff('y_star').expUp);
+  assert.ok(traitEff('y_edge', 5).atkP > traitEff('y_edge', 3).atkP);
+});
+test('周回限定のレシピは、2周目以降に素材を手に入れて初めてひらめく', () => {
+  const s = G.newGame(); s.chapter = 8;
+  assert.ok(!G.note(s, [{ id: 'y8_0' }]).includes('cyc_charm'), '1周目ではひらめかない');
+  assert.ok(!s.recipes.includes('cyc_charm'));
+  s.ngp = 1;
+  assert.ok(G.note(s, [{ id: 'y8_0' }]).includes('cyc_charm'), '2周目ならひらめく');
+  const s2 = G.newGame(); s2.ngp = 1; s2.chapter = 3;
+  assert.ok(!G.note(s2, [{ id: 'y4_0' }]).includes('cyc_brick'), '章が足りないとひらめかない');
+  s2.chapter = 4;
+  assert.ok(G.note(s2, [{ id: 'y4_0' }]).includes('cyc_brick'));
+  const s3 = G.newGame(); s3.ngp = 1; s3.chapter = 7;
+  assert.ok(G.note(s3, [{ id: 'y7_0' }]).includes('cyc_firework'));
+});
+test('周回限定の特性から合成特性が生まれる。第6章まで解けない', () => {
+  assert.ok(fuse(['q2', 'gq2', 'y_star'], 8).includes('u13'));
+  assert.ok(!fuse(['q2', 'gq2', 'y_star'], 5).includes('u13'));
+});
+test('相場は章と天気で決定的に決まり、0.7〜1.5に収まる', () => {
+  const s = G.newGame();
+  for (const c of G.MARKET_CATS) assert.equal(G.marketRate(s, c), 1, '第1章・晴れはすべて相場1.0');
+  s.weather = 'rain';
+  assert.equal(G.marketRate(s, 'water'), 1.3);
+  assert.equal(G.marketRate(s, 'fish'), 1.3);
+  assert.equal(G.marketRate(s, 'powder'), 0.8);
+  s.weather = 'fog';
+  assert.equal(G.marketRate(s, 'gem'), 1.3);
+  assert.equal(G.marketRate(s, 'part'), 1.3);
+  s.weather = 'stars';
+  assert.equal(G.marketRate(s, 'water'), 1, '星降りの夜は相場そのものは変わらない');
+  // 章の地合い: 草花は第2〜4章が旬(×1.2)、旬を過ぎると×0.9
+  s.weather = 'sun'; s.chapter = 2;
+  assert.equal(G.marketRate(s, 'plant'), 1.2);
+  s.chapter = 4;
+  assert.equal(G.marketRate(s, 'plant'), 0.9);
+  // 乱数なし: 同じ状態なら同じ倍率。すべての章・天気・飽和で上下限に収まる
+  for (let ch = 0; ch <= 8; ch++) for (const w of ['sun', 'rain', 'fog', 'stars']) {
+    s.chapter = ch; s.weather = w; s.market = { ch, counts: Object.fromEntries(G.MARKET_CATS.map(c => [c, 10])) };
+    for (const c of G.MARKET_CATS) { const r = G.marketRate(s, c); assert.ok(r >= 0.7 && r <= 1.5, `${c} ${ch}章 ${w}: ${r}`); assert.equal(G.marketRate(s, c), r, '決定的'); }
+  }
+  assert.equal(G.marketRate(s, 'nope'), 1, '相場のない分類は1.0');
+});
+test('相場が高い章では依頼の報酬が増え、納めるとその分類の相場が少し下がる', () => {
+  const s = G.newGame(); s.chapter = 2; // 草花が旬(×1.2)
+  const a1 = G.REQUESTS.find(r => r.id === 'a1');
+  assert.equal(G.marketCatOf('salve'), 'plant');
+  assert.equal(G.marketRate(s, 'plant'), 1.2);
+  s.inv.push({ uid: s.uid++, id: 'salve', q: 90, traits: [] });
+  s.inv.push({ uid: s.uid++, id: 'salve', q: 40, traits: [] });
+  const sp = s.sp;
+  const r = G.deliver(s, 'a1');
+  assert.ok(r.ok, r.why);
+  assert.equal(r.reward.rate, 1.2);
+  assert.equal(r.reward.sp, 48, '40 × 1.2');
+  assert.equal(s.sp, sp + 48);
+  assert.equal(G.marketRate(s, 'plant'), 1.14, '1回納めたので飽和で×0.95');
+  // 違う分類の相場は変わらない
+  assert.equal(G.marketRate(s, 'water'), 1.2, '水も旬だが納めていないので下がらない');
+  // 章が進むと飽和は元に戻る
+  s.chapter = 3;
+  assert.equal(G.marketRate(s, 'plant'), 1.2);
+});
+test('めぐりの素材の依頼は2周目以降にしか出ない', () => {
+  const s = G.newGame();
+  const d1 = G.REQUESTS.find(r => r.id === 'd1');
+  assert.equal(G.requestState(s, d1), 'cycle', '1周目では出ない');
+  assert.ok(!G.availableRequests(s).some(r => r.id === 'd1'));
+  assert.equal(G.deliver(s, 'd1').ok, false, '1周目では納められない');
+  s.ngp = 1; s.chapter = 2;
+  assert.equal(G.requestState(s, d1), 'open');
+  s.inv.push({ uid: s.uid++, id: 'y0_0', q: 90, traits: [] });
+  s.inv.push({ uid: s.uid++, id: 'y0_0', q: 40, traits: [] });
+  const sp = s.sp;
+  const r = G.deliver(s, 'd1');
+  assert.ok(r.ok, r.why);
+  assert.equal(r.reward.rate, 1.26, 'めぐり草は草花で、第3章は旬(×1.2)、2周目で基準が+5%');
+  assert.equal(r.reward.sp, 101, '80 × 1.26');
+  assert.equal(s.sp, sp + 101);
+  assert.equal(r.next?.id, 'd2', '次の依頼が出る');
+  // 連鎖の最後まで進めると次はない
+  for (const id of ['d2', 'd3', 'd4', 'd5', 'd6', 'd7', 'd8']) s.requests.done[id] = true;
+  s.chapter = 8;
+  assert.equal(G.requestState(s, G.REQUESTS.find(r => r.id === 'd9')), 'open');
+  s.inv.push({ uid: s.uid++, id: 'y8_0', q: 300, traits: [] });
+  const last = G.deliver(s, 'd9');
+  assert.ok(last.ok, last.why);
+  assert.equal(last.next, null, '連鎖の最後に次はない');
+});
+test('薬師セラの依頼は第2章から開き、連鎖で進む', () => {
+  const s = G.newGame();
+  const e1 = G.REQUESTS.find(r => r.id === 'e1');
+  assert.equal(G.requestState(s, e1), 'locked', '第1章ではまだ出ない');
+  assert.deepEqual(G.availableRequests(s).map(r => r.id), ['a1'], 'はじめはパン屋の最初の依頼だけ');
+  s.chapter = 2; // e2 は第3章からなので、e1 を納めた直後に次が出るのは第3章以降
+  assert.equal(G.requestState(s, e1), 'open');
+  s.inv.push({ uid: s.uid++, id: 'herbtea', q: 90, traits: [] });
+  s.inv.push({ uid: s.uid++, id: 'herbtea', q: 70, traits: [] });
+  const sp = s.sp, gem = s.gem;
+  const r = G.deliver(s, 'e1');
+  assert.ok(r.ok, r.why);
+  // 第2章は草花が旬(×1.2)で、薬草茶は草花のため報酬が増える
+  assert.equal(r.reward.sp, 108, '90 × 1.2');
+  assert.equal(r.reward.gem, 4, '3 × 1.2 を四捨五入');
+  assert.equal(s.sp, sp + 108); assert.equal(s.gem, gem + 4);
+  assert.equal(r.next?.id, 'e2', '次の依頼が出る');
+  // 連鎖の最後まで進めると次はない
+  for (const id of ['e2', 'e3', 'e4', 'e5']) s.requests.done[id] = true;
+  s.chapter = 8;
+  assert.equal(G.requestState(s, G.REQUESTS.find(r => r.id === 'e6')), 'open');
+  s.inv.push({ uid: s.uid++, id: 'ambrosia', q: 500, traits: [] });
+  const last = G.deliver(s, 'e6');
+  assert.ok(last.ok, last.why);
+  assert.equal(last.next, null, '連鎖の最後に次はない');
+});
+test('周回を重ねると相場の基準が少しずつ上がる(上限+20%)', () => {
+  const s = G.newGame(); s.chapter = 2;
+  assert.equal(G.marketRate(s, 'plant'), 1.2, '1周目は旬の×1.2');
+  s.ngp = 1;
+  assert.equal(G.marketRate(s, 'plant'), 1.26, '2周目は+5%');
+  s.ngp = 4;
+  assert.equal(G.marketRate(s, 'plant'), 1.44, '5周目で+20%');
+  s.ngp = 10;
+  assert.equal(G.marketRate(s, 'plant'), 1.44, 'それ以上は上がらない');
+  // すべての章・周回で上下限に収まる
+  for (let ch = 0; ch <= 8; ch++) for (const ngp of [0, 1, 4]) for (const w of ['sun', 'rain', 'fog', 'stars']) {
+    s.chapter = ch; s.ngp = ngp; s.weather = w;
+    for (const c of G.MARKET_CATS) { const r = G.marketRate(s, c); assert.ok(r >= 0.7 && r <= 1.5, `${c} ${ch}章 ${ngp + 1}周目 ${w}: ${r}`); }
+  }
+});
+test('ジェム還元は相場で少し増え、複製コストは変わらない', () => {
+  const s = G.newGame();
+  const it = { uid: 1, id: 'moondew', q: 400, traits: [] }; // 還元の基準額 8+1+1=10
+  assert.equal(G.gemBaseValue(it), 10);
+  assert.equal(G.gemValue(it), 10, 'セーブを渡さないと相場なし');
+  assert.equal(G.dupCost(it), 46);
+  s.weather = 'rain'; // 水は×1.3 → 還元は半分だけ効いて×1.15
+  assert.equal(G.gemValue(it, s), 11);
+  assert.equal(G.dupCost(it), 46, '複製のコストは天気では変わらない');
+  s.weather = 'sun';
+  assert.equal(G.gemValue(it, s), 10);
+});
+test('星降りの夜は特性付きの品の還元が増える', () => {
+  const s = G.newGame(); s.weather = 'stars';
+  const plain = { uid: 1, id: 'moondew', q: 400, traits: [] };
+  const withTrait = { uid: 2, id: 'moondew', q: 400, traits: ['q1'] };
+  assert.equal(G.gemValue(plain, s), 10, '特性なしは変わらない');
+  assert.equal(G.gemValue(withTrait, s), 13, '10 × 1.3');
+});
+test('還元でも相場が下がり、旧セーブと周回でも相場が正しくなる', () => {
+  const s = G.newGame(); s.dupPot = true;
+  const it = { uid: s.uid++, id: 'moondew', q: 400, traits: [] }; s.inv.push(it);
+  const gem = s.gem;
+  assert.ok(G.reduce(s, it.uid));
+  assert.equal(s.gem, gem + 10);
+  assert.equal(G.marketRate(s, 'water'), 0.95, '1回還したので飽和で×0.95');
+  // 旧セーブ相当(相場の項目なし)でも補完されて動く
+  const s2 = G.newGame(); delete s2.market;
+  const loaded = G.load(JSON.stringify(s2));
+  assert.deepEqual(loaded.market, { ch: 0, counts: {} });
+  assert.equal(G.marketRate(loaded, 'water'), 1);
+  // 周回を始めると相場ははじめから(飽和は消えるが、2周目の基準+5%は付く)
+  const s3 = G.newGame(); s3.won = true; s3.market = { ch: 5, counts: { water: 4 } };
+  const next = G.startCycle(s3);
+  assert.deepEqual(next.market, { ch: 0, counts: {} });
+  assert.equal(G.marketRate(next, 'water'), 1.05);
+});
+test('繰り返し依頼は章と周回数から決定的に決まり、旬の分類の品だけを要求する', () => {
+  for (let ch = 0; ch <= 8; ch++) for (const ngp of [0, 1, 2]) {
+    const s = G.newGame(); s.chapter = ch; s.ngp = ngp;
+    const reps = G.repeatRequests(s);
+    // 同じ状態なら同じ依頼。乱数を使わない
+    assert.deepEqual(G.repeatRequests(s).map(r => r.id), reps.map(r => r.id), `第${ch + 1}章 ${ngp + 1}周目`);
+    const prime = G.primeCatsOf(ch);
+    if (!prime.length) { assert.deepEqual(reps, [], `第${ch + 1}章は旬の分類がない`); continue; }
+    assert.equal(reps.length, 3, `第${ch + 1}章は3件`);
+    const ids = new Set();
+    for (const [slot, r] of reps.entries()) {
+      assert.ok(!ids.has(r.item), '重複: ' + r.item); ids.add(r.item);
+      assert.equal(r.id, `rp${ch}c${ngp}s${slot}`);
+      assert.ok(r.n >= 1 && r.n <= 3, r.id + ' の個数 ' + r.n);
+      assert.ok(r.q >= 10 && r.q <= CAPS[ch], r.id + ' の品質 ' + r.q + ' は第' + (ch + 1) + '章の上限 ' + CAPS[ch] + ' を超える');
+      // 固定依頼と同じ制約: その章までに手に入る品だけ
+      const rec = RECIPES[r.item];
+      assert.ok(rec, r.id + ' の品がない');
+      assert.ok(!['key', 'explore'].includes(rec.kind), r.id + ' は物語の品');
+      assert.ok(rec.tier <= ch, r.id + ' は第' + (ch + 1) + '章までに作れない(tier ' + rec.tier + ')');
+      assert.ok(START_RECIPES.includes(r.item) || SKILLS.some(k => k.id === 'r_' + r.item), r.id + ' は心得で覚えられない');
+      // 旬の分類の品に限る
+      const cat = G.marketCatOf(r.item);
+      assert.ok(prime.includes(cat), r.id + ' の分類 ' + cat + ' は第' + (ch + 1) + '章の旬ではない');
+      // 報酬は tier に応じた SP とジェムだけ(レシピ・素材のお礼はない)
+      assert.equal(r.reward.sp, 20 + rec.tier * 20, r.id + ' の SP');
+      assert.equal(r.reward.gem, rec.tier < 2 ? 0 : rec.tier < 4 ? 1 : rec.tier < 6 ? 2 : 3, r.id + ' のジェム');
+      assert.ok(!r.reward.recipe && !r.reward.give, r.id + ' にレシピ・素材のお礼がある');
+    }
+  }
+  // 章が変わると依頼も変わり、周回が変わると選び直される
+  const a = G.newGame(); a.chapter = 2;
+  const b = G.newGame(); b.chapter = 3;
+  assert.notDeepEqual(G.repeatRequests(a).map(r => r.item), G.repeatRequests(b).map(r => r.item));
+  const c = G.newGame(); c.chapter = 2; c.ngp = 1;
+  assert.notDeepEqual(G.repeatRequests(a).map(r => r.item), G.repeatRequests(c).map(r => r.item));
+});
+test('繰り返し依頼は何度でも納められ、納めるたびに相場が下がって報酬も減る', () => {
+  const s = G.newGame(); s.chapter = 2; // 草花・水が旬(×1.2)
+  const reps = G.repeatRequests(s);
+  assert.equal(reps.length, 3);
+  const r = reps[0];
+  const cat = G.marketCatOf(r.item);
+  assert.ok(G.primeCatsOf(2).includes(cat));
+  assert.equal(G.marketRate(s, cat), 1.2);
+  assert.equal(G.deliverRepeat(s, 'ない依頼').ok, false);
+  assert.equal(G.deliverRepeat(s, r.id).ok, false, '品がないと納められない');
+  const give = n => { for (let i = 0; i < n; i++) s.inv.push({ uid: s.uid++, id: r.item, q: r.q + 10, traits: [] }); };
+  give(r.n);
+  const sp = s.sp, gem = s.gem, n0 = s.inv.length;
+  const first = G.deliverRepeat(s, r.id);
+  assert.ok(first.ok, first.why);
+  assert.equal(first.reward.rate, 1.2);
+  assert.equal(first.reward.sp, Math.round(r.reward.sp * 1.2));
+  assert.equal(first.reward.gem, Math.round(r.reward.gem * 1.2));
+  assert.equal(s.sp, sp + first.reward.sp);
+  assert.equal(s.gem, gem + first.reward.gem);
+  assert.equal(s.inv.length, n0 - r.n, '納めた分だけ減る');
+  assert.equal(G.marketRate(s, cat), 1.14, '1回納めたので飽和で×0.95');
+  // 同じ依頼がまた受けられる(連鎖の進行はない)
+  give(r.n);
+  const second = G.deliverRepeat(s, r.id);
+  assert.ok(second.ok, second.why);
+  assert.equal(second.reward.rate, 1.14);
+  assert.ok(second.reward.sp <= first.reward.sp, '相場が下がったので報酬も減る');
+  assert.equal(G.marketRate(s, cat), 1.08, '2回納めたのでさらに下がる');
+  // 品質の低いものから消費する
+  s.inv.push({ uid: s.uid++, id: r.item, q: r.q - 5, traits: [] });
+  const before = s.inv.length;
+  give(r.n);
+  assert.ok(G.deliverRepeat(s, r.id).ok);
+  assert.equal(s.inv.length, before + r.n - r.n);
+  assert.ok(s.inv.some(i => i.id === r.item && i.q === r.q - 5), '品質が足りない品は残る');
+});
+test('繰り返し依頼はセーブに追加の項目を要せず、読み直しても同じ依頼が出る', () => {
+  const s = G.newGame(); s.chapter = 3;
+  const before = G.repeatRequests(s).map(r => r.id);
+  const loaded = G.load(JSON.stringify(s));
+  assert.deepEqual(G.repeatRequests(loaded).map(r => r.id), before);
+  // 納めた回数は相場のカウンタに残る(セーブ済みの market.counts の範囲内)
+  const r = G.repeatRequests(loaded)[0];
+  for (let i = 0; i < r.n; i++) loaded.inv.push({ uid: loaded.uid++, id: r.item, q: r.q + 10, traits: [] });
+  assert.ok(G.deliverRepeat(loaded, r.id).ok);
+  const reloaded = G.load(JSON.stringify(loaded));
+  assert.deepEqual(G.repeatRequests(reloaded).map(x => x.id), before, '読み直しても依頼は同じ');
+  assert.equal(G.marketRate(reloaded, G.marketCatOf(r.item)), G.marketRate(loaded, G.marketCatOf(r.item)), '飽和もセーブに残る');
+});
+test('宝箱から1周目では「めぐり」の素材は出ない', () => {
+  const s = G.newGame();
+  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 50; i++) {
+    const out = G.openChest(s, 'r0m0:' + i, 'r0m0', rnd);
+    assert.ok(out && out.every(x => !x.id.startsWith('y')));
+  }
+  // 2周目なら出る(特別な品の2番目がめぐり草)
+  const s2 = G.newGame(); s2.ngp = 1;
+  const out = G.openChest(s2, 'r0m0:0,0', 'r0m0', () => 0.4);
+  assert.ok(out.some(x => x.id === 'y0_0'), '2周目の宝箱からめぐり草が出る');
+});
+test('主への挑戦は、その章に見合う段の攻撃道具ができてから', () => {
+  const put = (s, id, dmg) => { const it = { uid: s.uid++, id, q: 300, traits: [], stats: { dmg } }; s.inv.push(it); return it.uid; };
+  const s = G.newGame(); s.chapter = 4; // 章5: 段3以上の道具が要る
+  s.pouch[0] = put(s, 'tidebomb', 316); // 段2の道具だけ
+  assert.equal(bossReady(s), false, '前の段の道具だけでは挑まない');
+  s.pouch[1] = put(s, 'sunmirror', 768); // 段4の道具がある
+  assert.equal(bossReady(s), true);
+  const s1 = G.newGame(); s1.chapter = 0; // 章1: 段0の道具でよい
+  s1.pouch[0] = put(s1, 'bomb', 100);
+  assert.equal(bossReady(s1), true);
+  // 回復だけでは挑まない
+  const s2 = G.newGame(); s2.chapter = 4;
+  s2.pouch[0] = put(s2, 'tonic', 0);
+  assert.equal(bossReady(s2), false);
+});
+test('よろず屋の基準価格は (tier+1)×10 + floor(品質/10)', () => {
+  assert.equal(G.shopBasePrice('dew', 30), 13, 'tier 0・品質30');
+  assert.equal(G.shopBasePrice('starsand', 400), 130, 'tier 8・品質400');
+  assert.equal(G.shopBasePrice('dew', 35), 13, '端数は切り捨て(35 -> 3)');
+  assert.equal(G.shopBasePrice('dew', 39), 13);
+  assert.equal(G.shopBasePrice('dew', 40), 14);
+  assert.equal(G.shopBasePrice('moondew', 100), 30, 'tier 1・品質100');
+});
+test('よろず屋の品の品質は min(章の上限, 30+40×tier)', () => {
+  const s = G.newGame();
+  assert.equal(G.shopQuality(s, 0), 30);
+  assert.equal(G.shopQuality(s, 1), 70);
+  assert.equal(G.shopQuality(s, 8), 100, '第1章では上限100で切る');
+  s.chapter = 8;
+  assert.equal(G.shopQuality(s, 0), 30);
+  assert.equal(G.shopQuality(s, 8), 350, '第9章の tier 8 は 350');
+  s.chapter = 3;
+  assert.equal(G.shopQuality(s, 3), 150);
+});
+test('よろず屋の品揃えは章が進むと増え、周回限定・敵の専用素材は含まれず、決定的', () => {
+  const s = G.newGame();
+  const ch0 = G.shopStock(s);
+  // バッチ93で中間素材が品揃えに加わったため、第1章は 18 → 27品になった(仕様変更への追従)
+  assert.equal(ch0.length, 27, '第1章は tier 0 の素材と中間素材');
+  assert.ok(ch0.every(x => (MATERIALS[x.id]?.tier ?? RECIPES[x.id].tier) === 0));
+  assert.ok(ch0.every(x => x.q === 30 && x.price === G.shopPrice(s, x.id, x.q)));
+  // tier 順・id 順に並んでいる
+  const keys = ch0.map(x => [MATERIALS[x.id]?.tier ?? RECIPES[x.id].tier, x.id]);
+  assert.deepEqual(keys, [...keys].sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : 1)));
+  // 章が進むと増える
+  const counts = [];
+  for (let ch = 0; ch <= 8; ch++) { s.chapter = ch; counts.push(G.shopStock(s).length); }
+  assert.deepEqual(counts, [27, 57, 85, 113, 139, 169, 196, 223, 251]);
+  for (let i = 1; i < counts.length; i++) assert.ok(counts[i] > counts[i - 1]);
+  // 周回限定・敵の専用素材はどの章でも含まれない
+  for (let ch = 0; ch <= 8; ch++) {
+    s.chapter = ch;
+    assert.ok(G.shopStock(s).every(x => MATERIALS[x.id]?.source !== 'cycle' && MATERIALS[x.id]?.source !== 'rare'), '第' + (ch + 1) + '章');
+    assert.ok(!G.shopStock(s).some(x => x.id === 'y0_0'), 'めぐり草は出ない');
+  }
+  // 決定的: 同じセーブで2回呼んで同一
+  s.chapter = 5; s.weather = 'rain'; s.ngp = 2;
+  assert.deepEqual(G.shopStock(s), G.shopStock(s));
+  // 読み直しても同じ品揃え(セーブへの追加項目なし)
+  assert.deepEqual(G.shopStock(G.load(JSON.stringify(s))), G.shopStock(s));
+});
+test('よろず屋の買値は基準価格×相場で、天気で変わり、1以上', () => {
+  const s = G.newGame(); // 第1章・晴れは相場1.0
+  assert.equal(G.shopPrice(s, 'dew', 30), 13, '水は晴れで相場1.0');
+  s.weather = 'rain';
+  assert.equal(G.shopPrice(s, 'dew', 30), 17, '雨の水は×1.3で高くなる(13×1.3=16.9→17)');
+  assert.ok(G.shopPrice(s, 'dew', 30) > G.shopBasePrice('dew', 30));
+  s.chapter = 3; // 火種が旬を過ぎる前・雨で×0.8
+  assert.equal(G.shopPrice(s, 'coal', 150), 44, '雨の火種は×0.8で安くなる(55×0.8=44)');
+  assert.ok(G.shopPrice(s, 'coal', 150) < G.shopBasePrice('coal', 150));
+  s.weather = 'sun';
+  assert.equal(G.shopPrice(s, 'coal', 150), 55, '晴れなら基準価格どおり');
+  // すべての章・天気で価格は1以上
+  for (let ch = 0; ch <= 8; ch++) for (const w of ['sun', 'rain', 'fog', 'stars']) {
+    s.chapter = ch; s.weather = w;
+    for (const x of G.shopStock(s)) assert.ok(x.price >= 1, `${x.id} ${ch}章 ${w}: ${x.price}`);
+  }
+});
+test('よろず屋で買うとSPが減り、品が持ち物に入り、図鑑に記録される', () => {
+  const s = G.newGame();
+  assert.equal(s.seen.cotton, undefined, 'わたげ花はまだ見ていない');
+  const entry = G.shopStock(s).find(x => x.id === 'cotton');
+  assert.ok(entry);
+  const sp = s.sp, n = s.inv.length, uid = s.uid;
+  const r = G.buyFromShop(s, 'cotton');
+  assert.ok(r.ok, r.why);
+  assert.equal(r.price, entry.price);
+  assert.equal(r.item.id, 'cotton');
+  assert.equal(r.item.q, entry.q, '買った品の品質は品揃えの品質と一致する');
+  assert.equal(r.item.uid, uid);
+  assert.deepEqual(r.item.traits, []);
+  assert.equal(s.sp, sp - entry.price);
+  assert.equal(s.inv.length, n + 1);
+  assert.ok(s.inv.some(i => i.uid === r.item.uid && i.id === 'cotton' && i.q === entry.q));
+  assert.equal(s.seen.cotton, true, '図鑑に記録される');
+  // 在庫は無制限: もう1個買える
+  s.sp = 999;
+  const r2 = G.buyFromShop(s, 'cotton');
+  assert.ok(r2.ok, r2.why);
+  assert.equal(s.inv.filter(i => i.id === 'cotton').length, 2);
+});
+test('よろず屋でSP不足・品揃えにない品は買えず、SP・持ち物が変わらない', () => {
+  const s = G.newGame();
+  const sp = s.sp, inv = [...s.inv], uid = s.uid;
+  // SP不足
+  s.sp = 5;
+  const poor = G.buyFromShop(s, 'cotton');
+  assert.equal(poor.ok, false);
+  assert.ok(poor.why);
+  assert.equal(s.sp, 5);
+  assert.deepEqual(s.inv, inv);
+  assert.equal(s.uid, uid);
+  // 品揃えにない品: まだ章が足りない素材
+  s.sp = 999;
+  const early = G.buyFromShop(s, 'moondew');
+  assert.equal(early.ok, false);
+  assert.equal(s.sp, 999);
+  assert.deepEqual(s.inv, inv);
+  // 品揃えにない品: 周回限定の素材(第9章でも店には出ない)
+  s.chapter = 8;
+  const cyc = G.buyFromShop(s, 'y0_0');
+  assert.equal(cyc.ok, false);
+  assert.equal(s.sp, 999);
+  assert.deepEqual(s.inv, inv);
+  // 品揃えにない品: 敵の専用素材
+  const rare = G.buyFromShop(s, 'd_puyo');
+  assert.equal(rare.ok, false);
+  assert.equal(s.sp, 999);
+  assert.deepEqual(s.inv, inv);
+  // ない品
+  assert.equal(G.buyFromShop(s, 'ない品').ok, false);
+  assert.equal(s.sp, 999);
+  assert.deepEqual(s.inv, inv);
+  // SPちょうどなら買える
+  s.chapter = 0;
+  const entry = G.shopStock(s).find(x => x.id === 'cotton');
+  s.sp = entry.price;
+  assert.ok(G.buyFromShop(s, 'cotton').ok);
+  assert.equal(s.sp, 0);
 });
 console.log(n + ' tests OK');

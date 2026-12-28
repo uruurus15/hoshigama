@@ -203,7 +203,8 @@ const parseE = s => { const e = {}; for (const m of s.matchAll(/([fibw])(\d)/g))
 function candidates(need, tier) {
   if (MATERIALS[need]) return [MATERIALS[need]];
   const own = !CATS[need] && RECIPES[need]; if (own) return [own]; // 分類名と同じ id の中間素材は、分類として扱う
-  return [...Object.values(MATERIALS), ...Object.values(RECIPES).filter(r => r.kind === 'material')].filter(x => x.cats.includes(need) && x.tier <= tier);
+  // 周回限定・隠し採取ポイントの素材は、分類の候補には入れない(1周目の環のしきい値が変わらないように)
+  return [...Object.values(MATERIALS), ...Object.values(RECIPES).filter(r => r.kind === 'material')].filter(x => x.cats.includes(need) && x.tier <= tier && x.source !== 'cycle' && x.source !== 'hidden');
 }
 function buildRings(id, tier, list) {
   return list.map((text, i) => {
@@ -331,6 +332,20 @@ for (const [id, name, tier, icon, color, rings, desc] of [
   ['freeze_key', '凍てつき瓶', 4, 'bottle', '#80c8f0', ['*water.qual', '*glass.qual', 'neutral.uses', 'gem.qual'], '水を凍らせて、歩いて渡れる。'],
   ['feather_key', '風渡りの羽', 6, 'feather', '#a8e8c8', ['*cloth.qual', '*plant.qual', 'bug.uses', 'gem.qual'], '風に乗って、裂け目を飛びこえる。'],
 ]) add(id, { name, kind: 'explore', tier, icon, color, uses: 5, e: { wind: 1 }, desc }, rings);
+
+// ---- 周回限定のレシピ: 2周目以降にしか採れない「めぐり」の素材を使う。cycle = 要る周回数(ngp)。ひらめきは spark の素材を手に入れたとき ----
+add('cyc_brick', { name: '巡り砂の焼き石', kind: 'material', tier: 4, make: 3, cats: ['brick', 'stone'], e: { fire: 2, bolt: 2 }, icon: 'rock', color: '#e8d8a0', uses: 5, cycle: 1, spark: 'y4_0', desc: 'ほかの調合に入れる中間素材。一度に3個できる。' },
+  ['*y4_0.qual', '*stone.slot', 'powder.uses', 'neutral.qual', 'gem.slot']);
+add('cyc_firework', { name: '巡りの花火', kind: 'item', tier: 7, cost: 7, target: 'all', elem: 'fire', e: { fire: 2 }, icon: 'bomb', color: '#ff9a60', uses: 7, cycle: 1, spark: 'y7_0', desc: '敵全体に使う。' },
+  ['*y7_0.dmg', '*powder.burn', 'oil.multi', 'gem.crit', 'core.brk']);
+add('cyc_charm', { name: '巡りの守り環', kind: 'charm', tier: 8, icon: 'charm', color: '#ffe89a', e: { bolt: 2 }, uses: 7, cycle: 1, spark: 'y8_0', desc: '身につける飾り。' },
+  ['*y8_0.def', '*gem.hp', 'core.guardUp', 'essence.qual', 'cloth.resWind']);
+add('cyc_drops', { name: '巡りの癒やし雫', kind: 'item', tier: 2, cost: 4, target: 'ally', elem: 'ice', e: { ice: 2, bolt: 1 }, icon: 'drop', color: '#e8d8f0', uses: 5, cycle: 1, spark: 'y2_0', desc: '自分に使う。' },
+  ['*y2_0.heal', '*medic.regen', 'water.healPct', 'gem.qual', 'neutral.cure']);
+add('cyc_staff', { name: '巡りの硝子杖', kind: 'weapon', tier: 5, icon: 'staff', color: '#d0e8ff', e: { ice: 2, bolt: 2 }, uses: 6, cycle: 1, spark: 'y5_0', desc: 'ユノの杖。攻撃の要。' },
+  ['*y5_0.atk', '*glass.skillUp', 'ingot.pierceE', 'core.spd', 'essence.qual']);
+add('cyc_coat', { name: '巡りの氷衣', kind: 'armor', tier: 6, icon: 'coat', color: '#c8f0ff', e: { ice: 4 }, uses: 7, cycle: 1, spark: 'y6_0', desc: '身を守る服。' },
+  ['*y6_0.def', '*frostcloth.hp', 'icecore.resIce', 'cloth.guardUp', 'essence.qual']);
 
 addGrants(RECIPES, hashOf);
 

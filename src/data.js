@@ -13,7 +13,7 @@ export const ELEMS = [
   { id: 'wind', name: '風', color: '#67d68a' },
 ];
 
-export { TRAITS, TRAIT_POOLS, SIDE_TRAITS, FUSIONS, fuse, meets, MAX_LV, levelable, lvOf, traitEff, traitDesc, levelsFrom } from './data/traits.js';
+export { TRAITS, TRAIT_POOLS, SIDE_TRAITS, CYCLE_TRAITS, FUSIONS, fuse, meets, MAX_LV, levelable, lvOf, traitEff, traitDesc, levelsFrom } from './data/traits.js';
 
 export const CAPS = [100, 200, 300, 400, 500, 600, 700, 850, 999];
 
@@ -35,6 +35,10 @@ util('gn', '手際よし', '採れる数+1', [40, 150], [1, 5], { gn: 1 });
 util('sp', '学びの心', '得るSP+20%', [40, 120, 240], [1, 3, 6], { sp: 0.2 });
 util('make', '大釜の知恵', '中間素材のできる数+1', [70, 220], [2, 6], { make: 1 });
 util('pouch', '道具袋', '戦闘に持っていける道具+1', [60, 180], [2, 5], { pouch: 1 });
+util('shop', '値切り上手', 'よろず屋の値段が10%安くなる', [80, 200], [2, 5], { shop: 0.1 });
+util('atk', '研いだ技', 'ユノの攻撃+2', [50, 150, 300], [1, 4, 7], { atk: 2 });
+util('vit', '鍛えた体', 'ユノの体力+40・防御+2', [60, 200], [2, 6], { hp: 40, def: 2 });
+util('great', '仕上げの技', '大成功に要るあふれが10少なくなる', [70, 200], [2, 5], { great: 10 });
 util('trait', '受けつぐ手', '特性の枠+1', [110, 300], [3, 7], { slot: 1 });
 S('rebuild', 'リビルド', '作った品に残りの回数ぶん足し直せる', 60, 1, { rebuild: true }, null, 'art');
 

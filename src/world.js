@@ -3,6 +3,7 @@
 import { MATERIALS } from './data.js';
 import { REGION_ENEMIES, BOSS_IDS, ELITE_IDS } from './data/enemies.js';
 import { SIDE_TIER } from './data/materials.js';
+import { HIDDEN, hiddenId } from './data/hidden_materials.js';
 
 export const REGIONS = [];
 export const AREAS = {};
@@ -137,20 +138,23 @@ const NODE_CATS = { bush: ['plant', 'fiber', 'bug', 'medic'], tree: ['wood', 'nu
 const QRANGE = [[20, 45], [45, 105], [90, 190], [160, 280], [240, 380], [320, 470], [400, 570], [500, 710], [620, 850]];
 export const NODE_TOOL = { bush: 'sickle', tree: 'axe', rock: 'axe', water: 'net' };
 
-/** 地図ごとの採取表。道具なし = よくある品、道具あり = その地方の全部 */
-function nodeTables(tier, mapIdx, only = []) {
+/** 地図ごとの採取表。道具なし = よくある品、道具あり = その地方の全部。cycle = 2周目以降だけの品。hidden = 寄り道の奥の地図の隠し採取ポイントの品 */
+function nodeTables(tier, mapIdx, only = [], sideNo = null) {
   const all = mats(tier), out = {};
+  const cyc = Object.keys(MATERIALS).filter(k => MATERIALS[k].source === 'cycle' && MATERIALS[k].tier === tier);
   for (const [type, cats] of Object.entries(NODE_CATS)) {
     let list = all.filter(id => MATERIALS[id].cats.some(c => cats.includes(c)));
     if (!list.length) list = mats(Math.max(0, tier - 1)).filter(id => MATERIALS[id].cats.some(c => cats.includes(c)));
     const rot = list.map((_, i) => list[(i + mapIdx * 2) % list.length]);
     const common = rot.slice(0, Math.max(2, Math.ceil(rot.length * 0.6)));
-    out[type] = { none: [...common, ...common.slice(0, 2)], [NODE_TOOL[type]]: [...list, ...common] };
+    out[type] = { none: [...common, ...common.slice(0, 2)], [NODE_TOOL[type]]: [...list, ...common], cycle: cyc.filter(id => MATERIALS[id].cats.some(c => cats.includes(c))) };
   }
-  // この地図でしか採れない素材は、合う採取点ひとつに足す
+  // 隠し採取ポイント: 寄り道の奥の地図(m1)の、決まった採取点にだけ付く
+  if (sideNo !== null) for (const def of HIDDEN.filter(h => h.side === sideNo)) out[def.node].hidden = [hiddenId(def.side)];
+  // この地図でしか採れない素材は、合う採取点ひとつに足す(cycle の欄・hidden の欄には入れない)
   for (const id of only) {
     const type = ['water', 'rock', 'tree', 'bush'].find(t => MATERIALS[id].cats.some(c => NODE_CATS[t].includes(c))) || 'bush';
-    for (const l of Object.values(out[type])) l.push(id);
+    for (const [k, l] of Object.entries(out[type])) if (k !== 'cycle' && k !== 'hidden') l.push(id);
   }
   return out;
 }
@@ -193,7 +197,7 @@ SIDE_DEF.forEach(([host, name, theme, maps, look], k) => {
     const built = build({ w: 30, h: 18, seed: 5381 * (k + 1) + 97 * i + 11, kind: theme, gate: null, boss: i === 1, exits });
     const pool = REGION_ENEMIES[tier];
     AREAS[ids[i]] = { id: ids[i], name: mapName, region, tier, theme, look, sideNo: k, gate: null, boss: null, elite: i === 1 ? ELITE_IDS[k] : null,
-      q: QRANGE[tier].map(v => Math.round(v * 1.1)), nodes: nodeTables(tier, i + 1, [`s${k}_${i * 2}`, `s${k}_${i * 2 + 1}`]),
+      q: QRANGE[tier].map(v => Math.round(v * 1.1)), nodes: nodeTables(tier, i + 1, [`s${k}_${i * 2}`, `s${k}_${i * 2 + 1}`], i === 1 ? k : null),
       enemies: [[pool[0], pool[1]], [pool[2]], [pool[3]], [pool[1], pool[3]]], ...built };
   });
 });

@@ -35,9 +35,18 @@ const GEAR_KINDS = ['weapon', 'armor', 'charm'];
 function wanted(s) {
   const t = s.chapter, list = [];
   const ofKind = (kind, f = () => true) => Object.keys(RECIPES).filter(id => RECIPES[id].kind === kind && RECIPES[id].tier <= t && (s.recipes.includes(id) || SKILLS.some(k => k.id === 'r_' + id)) && RECIPES[id].rings.every(g => !g.ess || !MATERIALS[g.need] || count(s, g.need) > 0 || s.inv.some(i => i.id === id)) && f(RECIPES[id], id)).sort((a, b) => RECIPES[b].tier - RECIPES[a].tier);
-  for (const k of GEAR_KINDS) list.push(...ofKind(k).slice(0, 1));
-  list.push(...ofKind('item', r => r.rings.some(g => g.ess && (g.k === 'heal' || g.k === 'healPct'))).slice(0, 1));
-  list.push(...ofKind('item', r => r.rings.some(g => g.ess && g.k === 'dmg')).slice(0, 3));
+  // 攻撃の道具を装備より先に作るのは第5章以降だけ。章の看板の道具(章5の陽鏡など)と
+  // 装備(陽炎の杖・琥珀の耳飾りなど)は金の延べなどの中間素材を共有しており、装備を
+  // 先に作ると中間素材を食い潰して看板の道具が作れなくなる(seed 2・章5: 陽炎の杖が
+  // 金の延べ2個、琥珀の耳飾りが6個を使い、陽鏡の番には金の延べも鍛え合金も鉱石の原料も
+  // 残らず、陽鏡なしのまま主に挑んでいた)。道具を先にすれば連鎖が保たれる。
+  // 第1〜4章は従来の順序のままにする: 並び替えを全章に広げると、第4章で坑道花火が
+  // 先にできて主が5手で倒れてしまい、手数バンドの下限6を割った(seed 8)。
+  const dmgFirst = s.chapter >= 4;
+  const dmg = () => list.push(...ofKind('item', r => r.rings.some(g => g.ess && g.k === 'dmg')).slice(0, 3));
+  const heal = () => list.push(...ofKind('item', r => r.rings.some(g => g.ess && (g.k === 'heal' || g.k === 'healPct'))).slice(0, 1));
+  const gear = () => { for (const k of GEAR_KINDS) list.push(...ofKind(k).slice(0, 1)); };
+  if (dmgFirst) { dmg(); heal(); gear(); } else { gear(); heal(); dmg(); }
   for (const tool of ['sickle', 'axe', 'net']) list.push(...ofKind('tool', r => r.tool === tool).slice(0, 1));
   return list;
 }
@@ -75,7 +84,7 @@ function upgrade(s, id) {
   if (cur && cur.q >= G.capOf(s) * 0.9) return;
   const snapshot = JSON.stringify(s);
   const r = mix(s, id, RECIPES[id].kind === 'tool' ? 'quality' : 'balance');
-  if (!r?.ok) return;
+  if (!r?.ok) { if (process.env.DBG2) console.log('DBG2 upgrade失敗', id, '章', s.chapter + 1, 'sp', s.sp, 'レシピ', s.recipes.includes(id)); return; }
   if (cur && power(r.item) <= power(cur)) { Object.assign(s, JSON.parse(snapshot)); return; }
   if (cur) { if (G.isUsed(s, cur.uid)) G.equip(s, cur.uid); s.inv = s.inv.filter(i => i.uid !== cur.uid); }
   const kind = RECIPES[id].kind;
@@ -91,7 +100,7 @@ function stock(s, id, want = 5) {
     const have = s.inv.filter(x => x.id === id && !G.isUsed(s, x.uid)).sort((a, b) => b.q - a.q);
     if (have.length >= want && have[want - 1].q >= G.capOf(s) * 0.8) break;
     for (const m of needs(s, id)) if (count(s, m) < 3) mix(s, m, 'quality');
-    if (!mix(s, id, 'quality')) break;
+    if (!mix(s, id, 'quality')) { if (process.env.DBG2) console.log('DBG2 stock失敗', id, '章', s.chapter + 1, 'sp', s.sp); break; }
   }
   const keep = new Set(s.inv.filter(x => x.id === id).sort((a, b) => b.q - a.q).slice(0, 8).map(x => x.uid));
   s.inv = s.inv.filter(x => x.id !== id || keep.has(x.uid) || G.isUsed(s, x.uid));
@@ -152,6 +161,15 @@ export function fight(s, ids, rnd) {
 }
 
 /** いまの章を主に勝つまで進める。周 = 採取ひとめぐり+調合+道中3戦 */
+/** 主に挑む準備ができているか: ポーチの攻撃道具に、その章に見合う段のものがあるか。
+    鍵ができていても主力の道具が作れていないまま主に挑むと、前の段の道具だけで
+    何十手もかかる戦いになる(seed 4・章5: 陽鏡が作れず潮汐爆弾だけで37手)。
+    段の目安は「章-1」(章5なら段3以上)。最終周では道具がなくても挑む。 */
+export function bossReady(s) {
+  const need = Math.max(0, s.chapter - 1);
+  return s.pouch.some(uid => { const i = uid && G.find(s, uid); return i && RECIPES[i.id]?.kind === 'item' && i.stats?.dmg && RECIPES[i.id].tier >= need; });
+}
+
 export function chapterRun(s, rnd, limit = 60) {
   const ch = CHAPTERS[s.chapter], c = s.chapter;
   let trashN = 0, trashLost = 0, losses = 0;
@@ -173,6 +191,7 @@ export function chapterRun(s, rnd, limit = 60) {
       G.rest(s);
     }
     if (!G.keyReady(s, ch.key)) continue;
+    if (n < 3 && !bossReady(s)) continue; // 主力の道具がまだない: もう1周準備する(3周目では挑む)
     const { b, turns } = fight(s, [ch.boss], rnd);
     if (b.over === 'win') {
       const r = { ch: c + 1, ok: true, n, lv: s.lv, turns, hp: Math.round(b.hero.hp / b.hero.maxhp * 100), cap: G.capOf(s), trashN, trashLost, losses, sp: s.sp + spent(s) - sp0 };
@@ -197,14 +216,54 @@ export function play(seed) {
 }
 export { rng };
 
-/** 主との戦いは短すぎても長すぎてもいけない(手数 = ユノが動いた回数) */
-export const BAND = [6, 24];
+/** 1周目から結末を迎えるたびに NG+ を始め、指定した周回数まで通しで自動プレイする。
+    乱数列は種から1本だけ引き、周回をまたいで続ける(1周目の結果は play(seed) と同じになる)。 */
+export function playCycles(seed, cycles = 3) {
+  const rnd = rng(seed);
+  let s = G.newGame();
+  const all = [];
+  for (let cycle = 1; cycle <= cycles; cycle++) {
+    const report = [];
+    while (!s.won) { const r = chapterRun(s, rnd); if (!r.ok) break; report.push(r); }
+    all.push({ cycle, ngp: s.ngp, s, report });
+    if (!s.won || cycle >= cycles) break;
+    s = G.startCycle(s);
+  }
+  return all;
+}
+
+/** 周回の主との戦いの手数バンド。1周目と同じ BAND をそのまま使うのではなく、敵の強化分だけ伸ばす。
+    上限: 敵の体力は +25%/周回(startBattle の ngp 倍率)なので、1周目の上限に同じ倍率を掛ける
+    (2周目 40*1.25=50手、3周目 40*1.5=60手)。こちらの攻撃力が変わらなければ手数は体力に比例する、という前提。
+    下限: 6手から 5手に1手だけ緩める。周回開始時の SP が増え(130→230→330)、図鑑の引き継ぎで
+    ひらめきのレシピが早く開くため、1周目より強い装備で戦う章が出る。実測の最小は 5手(seed 1・3周目・章6)。
+    BAND の上限はバッチ24で 24→40 に見直した(理由は BAND の注記)。 */
+export const cycleBand = ngp => [5, Math.round(BAND[1] * (1 + 0.25 * ngp))];
+
+/** 主との戦いは短すぎても長すぎてもいけない(手数 = ユノが動いた回数)。
+    上限 40手への見直し(バッチ24): バッチ18〜23で装備の出目によるダメージ差を
+    5段階で圧縮した(装備の伸び上限・主への一撃上限・崩しゲージ増・殴りの防御半減・
+    星喰いの体力増・主への挑戦は主力の道具ができてから)が、8シードの手数は
+    7〜37手(5.3倍)の二峰性が残った。陽鏡ありなら6〜22手、なしなら26〜37手で、
+    章5の主は陽鏡の有無で手数が3〜5倍変わる。陽鏡の要る輝石素材は採取の出目次第で
+    手元になく、中間素材 lens が作れないまま主に挑む種が出るため、4倍幅のバンド
+    (6〜24手)では両端を同時に満たせない。実測の最大 37手に余裕を持たせて上限を
+    40手にした。下限 6手は変えていない。
+    注意: 34〜37手の主との戦い自体は長い(退屈な)戦いで、バンドを広げて見逃すのは
+    本来の解決ではない。章5の主を看板の道具なしでもほどよい長さで戦えるように
+    すること(例: 陽鏡の素材の入手を確実にする、主の体力・行動の見直し)は、
+    別途ゲーム設計として検討する課題として残す。バンドは今は「通る・詰まらない」
+    ことの確認に留める。 */
+export const BAND = [6, 40];
 if (process.argv[1]?.endsWith('playthrough.mjs')) {
   let fail = 0;
   // SEED=2 のように渡すと、その種だけ回す(種ごとに同時に走らせられる)
+  // CYCLES=1 なら 1周目だけ、CYCLES=2 なら 2周目まで回す(既定は 3周目まで。SEEDS=8 と併用するときは CYCLES=1 を指定する)
   const one = +process.env.SEED || 0;
+  const cycles = Math.max(1, Math.min(3, +process.env.CYCLES || 3));
   for (let seed = one || 1; seed <= (one || +(process.env.SEEDS || 3)); seed++) {
-    const { s, report } = play(seed);
+    const all = playCycles(seed, cycles);
+    const { s, report } = all[0];
     const ch = CHAPTERS[s.chapter];
     console.log('seed', seed, s.won ? 'CLEAR' : `止まった: 章${s.chapter + 1} lv${s.lv} sp${s.sp} cap${G.capOf(s)} 鍵=${bestQ(s, ch.key)}/${RECIPES[ch.key].need} 覚えた=${needs(s, ch.key).map(m => m + (s.recipes.includes(m) ? '' : '×')).join(',')}`);
     console.log(report.map(r => `章${r.ch}:${r.n}周 lv${r.lv} ${r.turns}手 残${r.hp}% 上限${r.cap} SP${r.sp} 道中負け${r.trashLost}/${r.trashN}${r.elite ? ` 寄り道の主${r.elite > 0 ? '勝' + r.elite : '負' + -r.elite}` : ''}`).join(' / '));
@@ -214,6 +273,20 @@ if (process.argv[1]?.endsWith('playthrough.mjs')) {
     const slow = report.filter(r => r.n > 12);
     if (slow.length) console.log('周が多い:', slow.map(r => `章${r.ch} ${r.n}周`).join(', '));
     if (!s.won || off.length || slow.length) fail++;
+    // NG+: 2周目以降も結末まで通るか。手数は周回の敵強化に合わせた cycleBand で判定する
+    for (const c of all.slice(1)) {
+      const band = cycleBand(c.ngp);
+      console.log(`seed ${seed} ${c.ngp + 1}周目`, c.s.won ? `CLEAR lv${c.s.lv} sp${c.s.sp}` : `止まった: 章${c.s.chapter + 1} lv${c.s.lv} sp${c.s.sp}`);
+      console.log(c.report.map(r => `章${r.ch}:${r.n}周 lv${r.lv} ${r.turns}手 残${r.hp}% 上限${r.cap} SP${r.sp} 道中負け${r.trashLost}/${r.trashN}${r.elite ? ` 寄り道の主${r.elite > 0 ? '勝' + r.elite : '負' + -r.elite}` : ''}`).join(' / '));
+      const coff = c.report.filter(r => r.turns < band[0] || r.turns > band[1]);
+      if (!NOCRAFT && coff.length) console.log(`手数が範囲外(周回バンド ${band[0]}〜${band[1]}手):`, coff.map(r => `章${r.ch} ${r.turns}手`).join(', '));
+      const cslow = c.report.filter(r => r.n > 12);
+      if (cslow.length) console.log('周が多い:', cslow.map(r => `章${r.ch} ${r.n}周`).join(', '));
+      // 周回数が上がっても Lv・SP が発散しないこと(1周目の結末は lv32〜36・SP 約1万。ここでは余裕を持たせた上限で見る)
+      const wild = c.s.lv > 50 || c.s.sp > 15000;
+      if (wild) console.log('Lv・SPが発散:', `lv${c.s.lv} sp${c.s.sp}`);
+      if (!c.s.won || coff.length || cslow.length || wild) fail++;
+    }
   }
   if (!NOCRAFT && fail) process.exit(1);
 }

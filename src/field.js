@@ -3,7 +3,7 @@
 import { drawLandmark, landmarkSpots } from './landmark.js';
 import { AREAS, CHAPTERS, OBSTACLES } from './world.js';
 import { ENEMIES } from './data.js';
-import { TOOL_FOR } from './game.js';
+import { TOOL_FOR, rollWeather, eliteTierName, eliteTierOf } from './game.js';
 import { tileAt, isNode, isObstacle, walkable, findPath } from './path.js';
 import { drawHero, newHero, poseLen } from './hero.js';
 import { drawEnemy } from './foes.js';
@@ -57,6 +57,7 @@ export class Field {
     if (!pos) { const p = find('P'); pos = (p && beside(...p)) || (a.exits[0] && beside(a.exits[0].x, a.exits[0].y)) || [4, 5]; }
     this.cx = pos[0] + 0.5; this.cy = pos[1] + 0.5; this.dir = dir; this.pose = null; this.moving = false; this.stop(); this.bumped = false;
     s.area = areaId; s.pos = pos.slice(); s.visited[areaId] = true;
+    if (s.weatherArea !== areaId) { s.weather = rollWeather(); s.weatherArea = areaId; }
     this.used = {}; this.fx = []; this.spawn(); this.ground = null;
   }
 
@@ -66,8 +67,12 @@ export class Field {
     for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) {
       const c = a.map[y][x], base = { x: x + 0.5, y: y + 0.5, hx: x + 0.5, hy: y + 0.5, tx: x + 0.5, ty: y + 0.5, seed: x * 7 + y * 13, moving: false, lean: 0 };
       if (c === 'E' && a.enemies.length) { const ids = a.enemies[(n++ + floor(Math.random() * a.enemies.length)) % a.enemies.length]; this.enemies.push({ ...base, ids, wait: 30 + n * 23 % 120, cool: 90 }); }
-      if (c === 'B' && a.boss && !s.cleared[a.boss]) this.enemies.push({ ...base, ids: [a.boss], wait: 1e9, boss: true, cool: 30 });
-      if (c === 'B' && a.elite) this.enemies.push({ ...base, ids: [a.elite], wait: 1e9, boss: true, cool: 30 });
+      // 主は一度倒すと消えるが、章が進んだあと(または結末のあと)は再戦として現れる
+      if (c === 'B' && a.boss) {
+        const idx = CHAPTERS.findIndex(ch => ch.boss === a.boss);
+        if (!s.cleared[a.boss] || s.won || idx < s.chapter) this.enemies.push({ ...base, ids: [a.boss], wait: 1e9, boss: true, cool: 30, rematch: s.cleared[a.boss] ? (s.rematch?.[a.boss] || 0) + 1 : 0 });
+      }
+      if (c === 'B' && a.elite) this.enemies.push({ ...base, ids: [a.elite], wait: 1e9, boss: true, cool: 30, rematch: s.eliteWins?.[a.elite] || 0 });
     }
   }
 
@@ -237,7 +242,8 @@ export class Field {
         drawEnemy(g, def, 0, 0, { f: f + e.seed, act: e.moving ? 'walk' : 'idle', scale: def.boss ? 2 : def.elite ? 1.7 : 0.95, key: 'field' + e.seed });
         g.restore();
         if (e.ids.length > 1) this.label(g, '×' + e.ids.length, X + 18, Y, 13);
-        if (e.boss) this.label(g, def.name, X, Y - 100, 14, '#ffd0c0');
+        // 章の主は「再戦」、寄り道の主は「再戦○回目」と段階名を出す(勝つほど報酬も増える)
+        if (e.boss) this.label(g, def.name + (e.rematch ? (def.elite ? ` 再戦${e.rematch}回目${eliteTierOf(e.rematch) >= 2 ? '・' + eliteTierName(e.rematch) : ''}` : ' 再戦') : ''), X, Y - 100, 14, '#ffd0c0');
       } });
     }
     const HX = this.cx * T, HY = this.cy * T + 14;

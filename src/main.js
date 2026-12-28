@@ -2,14 +2,14 @@
 import * as G from './game.js';
 import { Field, T } from './field.js';
 import { AREAS, CHAPTERS } from './world.js';
-import { ENEMIES, RECIPES, CAPS } from './data.js';
+import { ENEMIES, RECIPES, CAPS, CATS } from './data.js';
 import { startBattle, act, canAct, itemCost, CC_MAX, SKILL_COST, STATUS_NAME } from './battle.js';
 import { drawHero, newHero, drawCauldron } from './hero.js';
 import { iconURL } from './art.js';
 import { drawEnemy, HEAD } from './foes.js';
 import { drawScene } from './scene.js';
 import { drawTitleBack, drawVortex, drawFloating, drawTitleFront, drawLogo, drawWorkshop } from './atelierart.js';
-import { $, html, actions, toast, openMenu, openMix, openMap, openSettings, openDup, itemCard, esc } from './ui.js';
+import { $, html, actions, toast, rateText, openMenu, openMix, openMap, openSettings, openDup, openShop, itemCard, esc } from './ui.js';
 import { OBSTACLES } from './world.js';
 import { drawAlly } from './companion.js';
 import { STORY } from './story.js';
@@ -99,7 +99,14 @@ const ctx = {
 /** 地図を移る: 暗くしてから切りかえ、名前を出す */
 function goArea(areaId, entry) {
   field.stop();
+  const before = state.weather;
   field.enter(areaId, entry); fade = 1; banner = { text: AREAS[areaId].name, t: 0 }; music(AREAS[areaId].theme); save(); hud();
+  if (state.weather && state.weather !== before) {
+    toast(`天気が${G.weatherName(state.weather)}になった`);
+    // 相場が大きく動いた分類があれば1行添える
+    const moved = G.MARKET_CATS.map(c => [c, G.marketRate(state, c, before), G.marketRate(state, c, state.weather)]).filter(([, a, b]) => Math.abs(b - a) >= 0.2).sort((x, y) => Math.abs(y[2] - y[1]) - Math.abs(x[2] - x[1]))[0];
+    if (moved) toast(`${CATS[moved[0]]}の相場が${moved[2] > moved[1] ? '上がった' : '下がった'}(×${rateText(moved[2])})`);
+  }
 }
 const toMenu = () => { mode = 'menu'; field.stop(); };
 function backToField() { mode = 'field'; field.stop(); html(''); music(AREAS[field.area].theme); hud(); }
@@ -110,7 +117,7 @@ function hud() {
   if (el.hidden) return;
   const st = G.heroStats(state), ch = CHAPTERS[state.chapter];
   const capNext = state.chapter && G.capOf(state) < CAPS[state.chapter];
-  el.innerHTML = `<span><b>${AREAS[field.area]?.name || ''}</b></span><span>Lv${state.lv}</span><span class="hpbar"><i style="width:${Math.min(100, state.hp / st.maxhp * 100)}%"></i></span><span>${Math.min(state.hp, st.maxhp)}/${st.maxhp}</span>
+  el.innerHTML = `<span><b>${AREAS[field.area]?.name || ''}</b></span><span>天気 ${G.weatherName(state.weather)}</span><span>${G.cycleLabel(state)}</span><span>Lv${state.lv}</span><span class="hpbar"><i style="width:${Math.min(100, state.hp / st.maxhp * 100)}%"></i></span><span>${Math.min(state.hp, st.maxhp)}/${st.maxhp}</span>
     <span>品質上限 <b>${G.capOf(state)}</b>${capNext ? ' <span class="badge">心得で上げられる</span>' : ''}</span><span>SP <b>${state.sp}</b></span>${G.bonuses(state).dup ? `<span>ジェム <b>${state.gem}</b></span>` : ''}<span class="grow"></span>
     <span class="goal">${state.won ? '自由に調合' : '目標: ' + G.nameOf(ch.key) + (G.keyReady(state, ch.key) || state.cleared[ch.boss] ? ' ✓' : ` 品質${RECIPES[ch.key].need}`)}</span>
     <button data-act="note">ノート</button><button data-act="map">地図</button><button class="quiet" data-act="set">設定</button>`;
@@ -154,8 +161,8 @@ function drawMemo(c, x, y, f) {
 // ---------- アトリエ ----------
 function openAtelier() {
   toMenu(); G.rest(state); save(); hud(); sound('heal');
-  const root = html(`<div class="box center"><h2>アトリエ</h2><p style="margin:6px 0 12px">ひと休みして、体力が戻った。</p><div class="col"><button class="big main" data-act="mix">調合する</button><button class="big" data-act="note">装備と心得</button>${state.dupPot ? '<button class="big" data-act="dup">複製釜</button>' : ''}<button class="big quiet" data-act="close">外に出る</button></div></div>`);
-  actions(root, { mix: () => openMix(ctx), note: () => openMenu(ctx, 'equip'), dup: () => openDup(ctx), close: () => backToField() });
+  const root = html(`<div class="box center"><h2>アトリエ</h2><p style="margin:6px 0 12px">ひと休みして、体力が戻った。</p><div class="col"><button class="big main" data-act="mix">調合する</button><button class="big" data-act="note">装備と心得</button>${state.dupPot ? '<button class="big" data-act="dup">複製釜</button>' : ''}<button class="big" data-act="shop">よろず屋</button><button class="big quiet" data-act="close">外に出る</button></div></div>`);
+  actions(root, { mix: () => openMix(ctx), note: () => openMenu(ctx, 'equip'), dup: () => openDup(ctx), shop: () => openShop(ctx), close: () => backToField() });
 }
 
 // ---------- 戦闘 ----------
@@ -279,13 +286,19 @@ function endBattle() {
   const b = battle; battle = null; finishDelay = 0;
   const ids = b.enemies.map(e => e.id);
   state.hp = b.hero.hp;
+  // 戦った敵を記録する(勝っても負けても逃げても)。次からは弱点が見える
+  G.noteFoes(state, ids);
   if (b.over === 'run') { field.stun(battleEnt); toast('うまく逃げた'); save(); backToField(); return; }
   if (b.over === 'lose') { G.rest(state); goArea('atelier', 'pillar'); talk(STORY.lose, () => backToField()); return; }
+  const wasRematch = ids.some(id => state.cleared[id] && ENEMIES[id].boss);
   const r = G.victory(state, ids);
   ideaToast(r.ideas);
+  for (const u of r.bondUps || []) toast(`「${u.name}」との絆がレベル${u.level}になった! 体力・攻撃・防御が上がった`);
+  for (const f of r.eliteFirst || []) toast(`初めて「${f.name}」に勝った! 初回報酬 SP+${f.sp}・ジェム+${f.gem}・「${G.nameOf(f.item.id)}」`);
+  for (const f of r.eliteRematch || []) toast(`「${f.name}」再戦${f.wins}回目(${f.tierName})に勝利! SP+${f.sp}・ジェム+${f.gem}${f.extraDrops ? `・落とし物+${f.extraDrops}` : ''}${f.extraRare ? '・専用素材+1' : ''}`);
   field.remove(battleEnt); save(); sound('win'); music(AREAS[field.area].theme);
   mode = 'menu'; hud();
-  const root = html(`<div class="box center" style="width:460px"><h2>勝利</h2><p>経験 +${r.exp}${r.ups ? ` <span class="good">レベルが ${state.lv} に上がった</span>` : ''}</p>
+  const root = html(`<div class="box center" style="width:460px"><h2>${wasRematch ? '再戦に勝利' : '勝利'}</h2>${wasRematch ? '<p class="sub">主はさらに強くなって、また現れる。</p>' : ''}${(r.eliteRematch || []).map(f => `<p class="sub">寄り道の主・再戦${f.wins}回目「${f.tierName}」: SP+${f.sp}・ジェム+${f.gem}${f.extraDrops ? `・落とし物+${f.extraDrops}` : ''}${f.extraRare ? '・専用素材+1' : ''}。次はさらに少し強くなる。</p>`).join('')}<p>経験 +${r.exp}${r.ups ? ` <span class="good">レベルが ${state.lv} に上がった</span>` : ''}</p>
     <div class="col scroll" style="max-height:300px;margin:8px 0">${r.drops.map(i => itemCard(state, i)).join('') || '<p class="sub">落とし物はなかった</p>'}</div><button class="big main" data-act="close">つづける</button></div>`);
   actions(root, { close: () => {
     if (!r.advanced) return backToField();
@@ -303,8 +316,16 @@ function endBattle() {
 function showEnding() {
   toMenu(); hud(); music('title');
   const best = Math.max(0, ...Object.values(state.made));
-  const root = html(`<div class="box center" style="width:460px"><h2>おしまい — ユノと星の大釜</h2><p style="margin:10px 0">遊んでくれてありがとう。<br>Lv ${state.lv} ・ いちばん高い品質 <span class="q">${best}</span></p><p class="sub">このまま続けて、すべてのレシピの品質999を目指せます。</p><p style="margin-top:10px"><button class="big main" data-act="close">アトリエへ帰る</button></p></div>`);
-  actions(root, { close: () => { goArea('atelier', 'pillar'); backToField(); } });
+  const next = (state.ngp || 0) + 2;
+  const root = html(`<div class="box center" style="width:460px"><h2>おしまい — ユノと星の大釜</h2><p style="margin:10px 0">遊んでくれてありがとう。<br>Lv ${state.lv} ・ いちばん高い品質 <span class="q">${best}</span> ・ ${G.cycleLabel(state)}</p><p class="sub">このまま続けて、すべてのレシピの品質999を目指せます。</p><p style="margin-top:10px"><button class="big main" data-act="close">アトリエへ帰る</button> <button class="big" data-act="ngp">もう一周する(${next}周目)</button></p><p class="sub">もう一周すると、図鑑の記録とお気に入りだけを引き継いで、はじめから始まります。敵は少し強くなります。2周目以降にしか採れない素材もある。</p></div>`);
+  actions(root, {
+    close: () => { goArea('atelier', 'pillar'); backToField(); },
+    ngp: (_, el) => {
+      if (el.dataset.sure !== '1') { el.dataset.sure = '1'; el.textContent = 'いまの記録は周回の引き継ぎに使われます。もう一周する?'; return; }
+      state = G.startCycle(state); field.enter('atelier'); fade = 1; music('meadow'); save();
+      talk(STORY.ngp, () => backToField());
+    },
+  });
 }
 
 function drawBattle() {
@@ -342,9 +363,9 @@ function drawBattle() {
     const v = shown.e[e.key];
     bar(x - 70, top, 140, shownEnemy[e.key] / e.maxhp, '#ff6a5a'); bar(x - 70, top + 12, 140, v.broken ? 1 : v.br / (e.brNeed || e.brMax), v.broken ? '#8ff0ff' : '#f2cf3f', 5);
     text(`${def.name}${v.broken ? '(崩れ)' : ''}`, x, top - 6, 14);
-    const weak = { fire: '火', ice: '氷', bolt: '雷', wind: '風' }[def.weak];
     const sts = v.st.map(s => STATUS_NAME[s]).join(' ');
-    text((weak ? `弱点:${weak}` : '弱点なし') + (sts ? '  ' + sts : ''), x, top + 30, 11, '#ffe8a0');
+    // 弱点は戦ったことのある敵だけ。まだの敵は ??? のまま(弱点なしの敵も、まだなら ???)
+    text(G.weakText(state, e.id) + (sts ? '  ' + sts : ''), x, top + 30, 11, '#ffe8a0');
     if (b.enemies.length > 1 && b.target === e.key && !c) { const yy = top - 36 + sin(frame * 0.15) * 4; g.beginPath(); g.moveTo(x - 10, yy); g.lineTo(x + 10, yy); g.lineTo(x, yy + 13); g.closePath(); fill(g, '#ffd35c'); line(g, '#6a3a10', 2); }
   });
   let pose = 'idle', pk = 0, ox = 0, hy = 0;

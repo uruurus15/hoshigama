@@ -1,6 +1,6 @@
 // battle.js — タイムライン式の戦闘(画面に依存しない)。道具は使っても減らず、CC(結晶)を払って使う。
 import { ENEMIES, RECIPES, TRAITS, traitEff, lvOf } from './data.js';
-import { heroStats, find, pouchSize, allyStats } from './game.js';
+import { heroStats, find, pouchSize, allyStats, bondLevel } from './game.js';
 
 export const CC_MAX = 10;
 export const SKILL_COST = 3;
@@ -11,11 +11,24 @@ export function startBattle(s, ids) {
   const hero = heroStats(s), p = hero.p;
   const allies = s.party.filter(Boolean).map(uid => allyStats(s, uid, p)).filter(Boolean)
     .map((a, i) => ({ ...a, key: 'a' + i, hp: a.maxhp, t: 100 / a.spd * 0.6 + i * 0.2, turns: 0 }));
+  // 絆レベル5の特典(戦闘の始まりに働くもの)。守りは開幕に障壁、回復は一度だけの復活
+  const guard5 = allies.filter(a => a.role === 'guard' && bondLevel(s, a.id) >= 5);
+  const openingBarrier = guard5.length ? Math.max(...guard5.map(a => Math.round(a.def * 1.6 + a.maxhp * 0.06))) : 0;
+  const openingRevive = allies.some(a => a.role === 'nurse' && bondLevel(s, a.id) >= 5) ? 30 : 0;
   return {
     allies,
     hero: { ...hero, hp: Math.max(1, Math.min(hero.maxhp, s.hp)), t: 100 / hero.spd * 0.5, guard: false, regen: 0, regenN: 0,
-      st: {}, barrier: 0, atkUp: 0, atkN: 0, defUp: 0, defN: 0, critUp: 0, critN: 0, shield: 0, revive: 0, echo: 0, counter: 0, counterN: 0 },
-    enemies: ids.map((id, i) => { const e = ENEMIES[id]; return { key: i, id, ...e, maxhp: e.hp, br: 0, brMax: Math.round(e.hp * 0.3) + 20, broken: false, t: 100 / e.spd + i * 0.3, turns: 0, st: {}, weaken: 0, sunder: 0 }; }),
+      st: {}, barrier: openingBarrier, atkUp: 0, atkN: 0, defUp: 0, defN: 0, critUp: 0, critN: 0, shield: 0, revive: openingRevive, echo: 0, counter: 0, counterN: 0 },
+    enemies: ids.map((id, i) => {
+      const e = ENEMIES[id];
+      // 再戦の主は、勝った回数だけ強くなる(体力+50%/回、攻撃+25%/回、防御+20%/回)
+      // 寄り道の主も再戦で少し強くなる(体力+25%/回、攻撃・防御+10%/回)。章の主より弱めで、
+      // 勝利回数が4回で頭打ち(+100%/+40%)にし、素材集め(farming)が重くなりすぎないようにする
+      // 周回も同じだけ強くする(体力+25%/周回、攻撃・防御+10%/回)。再戦とは掛け算で重なる。初回(ngp=0)は変わらない
+      const n = e.boss ? (s.rematch?.[id] || 0) : 0, en = e.elite ? Math.min(s.eliteWins?.[id] || 0, 4) : 0, ngp = s.ngp || 0;
+      const hp = Math.round(e.hp * (1 + 0.5 * n) * (1 + 0.25 * en) * (1 + 0.25 * ngp));
+      return { key: i, id, ...e, hp, atk: Math.round(e.atk * (1 + 0.25 * n) * (1 + 0.1 * en) * (1 + 0.1 * ngp)), def: Math.round(e.def * (1 + 0.2 * n) * (1 + 0.1 * en) * (1 + 0.1 * ngp)), maxhp: hp, br: 0, brMax: Math.round(hp * 0.3) + 20, broken: false, t: 100 / e.spd + i * 0.3, turns: 0, st: {}, weaken: 0, sunder: 0 };
+    }),
     cc: Math.min(CC_MAX, 3 + (p.ccStart || 0) + allies.reduce((n, a) => n + (a.p.ccStart || 0), 0)), turns: 0, over: null,
     pouch: s.pouch.slice(0, pouchSize(s)).map(uid => (uid ? find(s, uid) : null)),
   };
@@ -33,14 +46,19 @@ export const itemCost = (b, it) => Math.max(1, RECIPES[it.id].cost - (b.hero.p.c
 /** 敵に傷を入れる。o: {elem, brk, crit, pierceDone, weakUp} */
 function hit(b, e, amount, events, o = {}) {
   const weak = !!o.elem && e.weak === o.elem;
-  let mul = (weak ? 1.5 + (o.weakUp || 0) / 100 : 1) * (e.broken ? 1.5 : 1);
+  let mul = (weak ? 1.5 + (o.weakUp || 0) / 100 : 1) * (e.broken ? (e.brokenMul || 1.5) : 1);
   if (o.crit) mul *= 1.6 + (o.critDmg || 0) / 100;
-  const dmg = Math.max(1, Math.round(amount * mul));
+  let dmg = Math.max(1, Math.round(amount * mul));
+  // 主への一撃は体力の2割まで。弱点・崩れ・会心が重なった一撃(陽鏡で約8500)が主の体力の
+  // 3分の1超を削り、手数が運任せに4手まで縮んでいたため。道中の敵には掛けない
+  if (e.boss) dmg = Math.min(dmg, Math.max(1, Math.round(e.maxhp * 0.2)));
   e.hp = Math.max(0, e.hp - dmg);
   if (e.st.sleep) delete e.st.sleep;
   events.push({ type: 'dmg', to: e.key, value: dmg, weak, crit: !!o.crit });
   if (!e.broken && e.hp > 0) {
-    e.br += Math.round(dmg * (weak ? 0.6 : 0.25)) + (o.brk || 0);
+    // 崩しゲージは与えた傷の4割(弱点なら8割)溜まる。弱点でない道具(陽鏡は火で、砂の王の弱点は氷)だと
+    // 27手のあいだ一度も崩れず、崩れ特効(brokenDmg 112)が一度も働かない主がいたため、溜まりを増やした
+    e.br += Math.round(dmg * (weak ? 0.8 : 0.4)) + (o.brk || 0);
     if (e.br >= (e.brNeed || e.brMax)) { e.broken = true; e.br = 0; if (e.boss) e.brNeed = (e.brNeed || e.brMax) * 2; e.t += 100 / e.spd; events.push({ type: 'break', to: e.key }); }
   }
   if (e.hp === 0) events.push({ type: 'down', to: e.key });
@@ -75,7 +93,11 @@ function useItem(b, it, target, events, rnd) {
   const rec = RECIPES[it.id], x = it.stats || {}, h = b.hero, p = h.p;
   const tr = {}; for (const t of it.traits) for (const [k, v] of Object.entries(traitEff(t, lvOf(it, t)))) tr[k] = (tr[k] || 0) + v;
   const sum = k => (p[k] || 0) + (tr[k] || 0);
-  const power = 1 + (sum('itemUp') + (rec.elem ? sum('up' + ELEM_KEY[rec.elem]) : 0) + h.echo) / 100;
+  // 装備の特性による道具の威力の伸びは+50%まで。itemUp・属性の伸びは装備の出目で大きくばらつき、
+  // そのまま掛け算すると同じ道具でも一撃が数倍違い、主との戦いの手数がシードで5倍に振れたため。
+  // 上限で出目の差を圧縮し、どの装備でも道具の底上げが同じくらいになる。echo(次の道具を強める)は別枠。
+  const traitUp = Math.min(50, sum('itemUp') + (rec.elem ? sum('up' + ELEM_KEY[rec.elem]) : 0));
+  const power = 1 + (traitUp + h.echo) / 100;
   const mend = 1 + (sum('healUp') + h.echo) / 100;
   if (x.dmg || x.burn || x.poison) h.echo = 0;
   const targets = rec.target === 'all' ? alive(b) : rec.target === 'one' ? [target] : [];
@@ -145,7 +167,10 @@ export function act(b, a, rnd = Math.random) {
     const dealt = hit(b, target, amount * boost, events, { ...o, crit, critDmg: p.critDmg });
     if (p.leech) heal(b, dealt * p.leech / 100, events);
   };
-  const def = defOfEnemy(target, p.pierceE || 0);
+  // ユノの殴り・突きでは、敵の防御は半分だけ効く。序盤は攻撃(14〜30)に防御(8〜22)が重く、
+  // 殴りの大半を削られて主との戦いが28〜30手まで延びていたため。終盤は攻撃が防御を大きく
+  // 上回るので効き目は小さい。道具・仲間の傷は別計算のまま
+  const def = defOfEnemy(target, p.pierceE || 0) * 0.5;
   if (a.type === 'attack') { strike(Math.max(atk * 0.3, (atk * 1.5 - def) * vary(rnd) + atk * 0.15), { brk: Math.round(target.brMax * (p.brkE || 0) / 1000) }); b.cc = Math.min(CC_MAX, b.cc + 2 + (p.ccHit || 0)); }
   if (a.type === 'skill') { b.cc -= SKILL_COST; strike(Math.max(atk * 0.8, (atk * 3.2 - def) * vary(rnd) + atk * 0.3) * (1 + (p.skillUp || 0) / 100), { brk: Math.round(target.brMax * 0.3 * (1 + (p.brkE || 0) / 100)) }); }
   if (a.type === 'guard') { h.guard = true; b.cc = Math.min(CC_MAX, b.cc + 3); cost = 0.7; events.push({ type: 'guard' }); }
