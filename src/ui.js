@@ -269,7 +269,7 @@ const chainNote = (s, rid, placements, kept) => {
 export function openMix(ctx, recipeId = null, rebuild = null) {
   const s = ctx.state();
   let rec = null, rid = null, placements = [], traits = [], sel = 0, kept = 0, kind = 'all', cat = 'all', query = '', pq = '', pqRing = 0, psort = 'ring', root = panel();
-  const opts = () => ({ ...G.mixOpts(s, traits), keep: rebuild?.traits, keepTl: rebuild?.tl });
+  const opts = () => ({ ...G.mixOpts(s, traits), keep: rebuild?.traits, keepTl: rebuild?.tl, minQuality: rebuild?.q });
   const have = id => s.inv.filter(i => i.id === id).length;
   /** そのレシピで作れる品の分類(中和剤・合金など) */
   const made2 = id => catsOf(RECIPES[id].out);
@@ -340,7 +340,7 @@ export function openMix(ctx, recipeId = null, rebuild = null) {
     root = keep(root, () => html(`<div class="box full mix pot">${head(`${rec.name}${rebuild ? '(リビルド)' : ''}`, `<span>投入 <b>${ev.uses}</b>/${ev.usesMax}</span>${count > 1 ? `<span>できる数 <b>${count}</b></span>` : ''}`)}
       <div class="row grow" style="align-items:stretch">
         <div class="col" style="width:400px"><div class="grow rings">${ringSVG(rec, ev, sel, { need: needName, text: ringText, icons: k => placements.filter(p => p.ring === k).map(p => { const d = defOf(p.item.id); return iconURL(d.icon, d.color); }) })}</div>
-          <div class="breakdown">品質 <span class="total">${ev.quality}</span> / 上限 ${ev.cap}${gauge(ev)}<span class="key avg">平均 ${ev.avg}</span>${ev.bestBonus ? ` + <span class="key best">最高 +${ev.bestBonus}</span>` : ''} + <span class="key rq">環 ${ev.ringQual}</span> + <span class="key tq">特性 ${ev.traitQual}</span>${ev.cut ? ` <span class="warn">(上限で ${ev.cut} 切り捨て)</span>` : ''}${ev.great ? ' <span class="good">大成功!</span>' : ''}${rec.kind === 'key' ? ` <span class="${ev.quality >= rec.need ? 'good' : 'warn'}">必要 ${rec.need}</span>` : ''}${rec.kind === 'material' ? '' : GEAR_KINDS.includes(rec.kind) ? gearTable(ev) : `<br><span class="sub">${previewStats(ev)}</span>`}</div>
+          <div class="breakdown">品質 <span class="total">${Math.max(ev.quality, rebuild?.q || 0)}</span> / 上限 ${ev.cap}${rebuild && ev.quality < rebuild.q ? ' <span class="sub">(元の品質を保つ)</span>' : ''}${gauge(ev)}<span class="key avg">平均 ${ev.avg}</span>${ev.bestBonus ? ` + <span class="key best">最高 +${ev.bestBonus}</span>` : ''} + <span class="key rq">環 ${ev.ringQual}</span> + <span class="key tq">特性 ${ev.traitQual}</span>${ev.cut ? ` <span class="warn">(上限で ${ev.cut} 切り捨て)</span>` : ''}${ev.great ? ' <span class="good">大成功!</span>' : ''}${rec.kind === 'key' ? ` <span class="${ev.quality >= rec.need ? 'good' : 'warn'}">必要 ${rec.need}</span>` : ''}${rec.kind === 'material' ? '' : GEAR_KINDS.includes(rec.kind) ? gearTable(ev) : `<br><span class="sub">${previewStats(ev)}</span>`}</div>
           ${chainNote(s, rid, placements, kept)}</div>
         <div class="col grow parch">
           <h3>${needName(ring.need)} の環 ${ring.ess ? '(★必須)' : ''} ・ ${ELEMS.find(e => e.id === ring.elem).name}属性</h3>
@@ -403,20 +403,20 @@ export function openMix(ctx, recipeId = null, rebuild = null) {
   const gearTable = ev => {
     const worn = s.equip[rec.kind] && G.find(s, s.equip[rec.kind]);
     const cell = (k, v) => (v ? EFFECTS[k].fmt(v) : '—');
-    const rows = statRows(rid, ev).map(r => {
+    const made = makeItem(rid, placements, opts()), uid = -1;
+    const rows = statRows(rid, { ...ev, quality: made.q }).map(r => {
       const old = worn?.stats?.[r.k] || 0, diff = r.now - old;
       return `<tr><th>${EFFECTS[r.k].name}${r.scaled ? '<i title="品質で伸びる">*</i>' : ''}</th><td>${cell(r.k, r.base)}<small> / ${r.max}</small></td><td><b>${cell(r.k, r.now)}</b></td><td>${cell(r.k, old)}${ev.uses && diff ? ` <span class="${diff > 0 ? 'good' : 'warn'}">${diff > 0 ? '▲' : '▼'}${Math.abs(diff)}</span>` : ''}</td></tr>`;
     }).join('');
-    const made = makeItem(rid, placements, opts()), uid = -1;
     const now = G.heroStats(s), after = G.heroStats({ ...s, inv: [...s.inv.filter(i => i.uid !== rebuild?.uid), { ...made, uid }], equip: { ...s.equip, [rec.kind]: uid } });
     const hero = [['maxhp', '体力'], ['atk', '攻撃'], ['def', '防御'], ['spd', '素早さ']].map(([k, n]) => `${n} ${Math.round(now[k])}${ev.uses && Math.round(after[k]) !== Math.round(now[k]) ? `→<b class="${after[k] > now[k] ? 'good' : 'warn'}">${Math.round(after[k])}</b>` : ''}`).join(' ・ ');
     return `<table class="gearstats"><tr><th></th><th>基礎値/最大</th><th>できあがり</th><th>装備中</th></tr>${rows}</table>
-      <span class="sub">* は品質で伸びる(いま ×${ev.uses ? qScale(ev.quality).toFixed(2) : '—'}。品質100で×1.00)<br>ユノ: ${hero}</span>`;
+      <span class="sub">* は品質で伸びる(いま ×${ev.uses ? qScale(made.q).toFixed(2) : '—'}。品質100で×1.00)<br>ユノ: ${hero}</span>`;
   };
 
   const previewStats = ev => {
-    const stats = Object.fromEntries(Object.entries(ev.effects).filter(([k]) => !['qual', 'uses', 'slot', 'make'].includes(k)).map(([k, v]) => [k, EFFECTS[k].q ? Math.round(v * qScale(ev.quality)) : v]));
-    return statText(rec.kind === 'tool' ? toolStats({ q: ev.quality, stats }) : stats) || '効果はまだない';
+    const { stats, q } = makeItem(rid, placements, opts());
+    return statText(rec.kind === 'tool' ? toolStats({ q, stats }) : stats) || '効果はまだない';
   };
 
   const result = (r, cap) => {

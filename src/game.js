@@ -256,13 +256,12 @@ export function craft(s, recipeId, placements, traits, rebuildUid = null) {
     const it = find(s, p.item.uid);
     if (!it || isUsed(s, it.uid) || it.uid === rebuildUid) return { ok: false, why: '使えない素材がある' };
   }
-  const opts = { ...mixOpts(s, traits), keep: old?.traits, keepTl: old?.tl }, done = placements.slice(0, kept);
+  const opts = { ...mixOpts(s, traits), keep: old?.traits, keepTl: old?.tl, minQuality: old?.q }, done = placements.slice(0, kept);
   for (const p of added) { const why = whyNot(recipeId, done, p.ring, p.item, opts); if (why) return { ok: false, why }; done.push(p); }
   const ev = evaluate(recipeId, placements, opts);
   if (!ev.ready) return { ok: false, why: 'まだ完成しない(必須の環が空いている)' };
 
   const made = makeItem(recipeId, placements, opts);
-  if (old && made.q < old.q) made.q = old.q;
   const usedIds = new Set(added.map(p => p.item.uid));
   s.inv = s.inv.filter(i => !usedIds.has(i.uid));
   // 大成功: 中間素材はもう1個、それ以外は SP が1.5倍(リビルドは対象外)

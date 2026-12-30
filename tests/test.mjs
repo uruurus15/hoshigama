@@ -1304,3 +1304,32 @@ console.log(n + ' tests OK');
   assert2.equal(rows.find(r => r.k === 'atk').now, 30, '品質500で3倍');
   console.log('rank / statRows OK');
 }
+
+// ---- 効き目の頭打ちと、リビルドの品質 ----
+{
+  const assert2 = (await import('node:assert/strict')).default;
+  const A = await import('../src/alchemy.js');
+  assert2.equal(A.limit('noPoison', 137), 100);
+  assert2.equal(A.limit('resIce', 114), 80);
+  assert2.equal(A.limit('upFire', 96, 'weapon'), 50);
+  assert2.equal(A.limit('upFire', 96, 'companion'), 96, '仲間の属性の伸びは切らない');
+  assert2.equal(A.limit('atk', 165, 'weapon'), 165);
+  for (const [id, r] of Object.entries(RECIPES)) {
+    if (!r.grant) continue;
+    const [k, v] = A.grantOf({ id, q: 999 });
+    assert2.equal(v, A.limit(k, v), `${id} の素材効果が上限を超えない`);
+  }
+  const s = G.newGame();
+  s.recipes.push('staff1'); s.skills = ['rebuild']; s.chapter = 1;
+  const put = (id, q) => { const it = { uid: s.uid++, id, q, traits: [] }; s.inv.push(it); return it; };
+  const first = [{ ring: 0, item: put('twig', 90) }, { ring: 0, item: put('twig', 90) }, { ring: 0, item: put('twig', 90) }, { ring: 1, item: put('pebble', 90) }];
+  const a = G.craft(s, 'staff1', first, []);
+  assert2.ok(a.ok, a.why);
+  const low = put('twig', 10);
+  const b = G.craft(s, 'staff1', [...a.item.mix.placements, { ring: 0, item: low }], [], a.item.uid);
+  assert2.ok(b.ok, b.why);
+  assert2.equal(b.item.q, a.item.q, 'リビルドで品質は下がらない');
+  assert2.ok(a.item.stats.atk > 0 && b.item.stats.atk >= a.item.stats.atk, '数値も下がらない');
+  assert2.equal(b.item.stats.atk, Math.round(b.ev.effects.atk * A.qScale(b.item.q)), '数値は表示の品質で計算する');
+  console.log('limit / rebuild OK');
+}

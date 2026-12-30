@@ -20,15 +20,24 @@ export function pointsOf(ring, item) { const v = elemsOf(item.id)[ring.elem]; re
 
 // ---- 素材効果: 中間素材が持ち、装備などに練りこむと働く ----
 export const GRANT_SLOTS = 3;
+
+// ---- 効き目の頭打ち: 戦闘や採取で使い切れない分は、数値に載せない(battle.js・game.js の上限と合わせる) ----
+const LIMITS = { noBurn: 100, noPoison: 100, noFreeze: 100, noPara: 100, rare: 100, resFire: 80, resIce: 80, resBolt: 80, resWind: 80, guardUp: 50, itemUp: 50 };
+/** 属性の道具の伸びは、ユノは+50%で頭打ち。仲間は自分の属性攻撃に上限なく使うので、仲間と部品では切らない */
+const HERO_LIMITS = { upFire: 50, upIce: 50, upBolt: 50, upWind: 50 };
+export function limit(k, v, kind) {
+  const max = LIMITS[k] ?? (['weapon', 'armor', 'charm', 'tool'].includes(kind) ? HERO_LIMITS[k] : undefined);
+  return max === undefined ? v : Math.min(max, v);
+}
 /** その品そのものが持つ素材効果 [効き目, 値]。中間素材でなければ null */
 export function grantOf(item) {
   const g = RECIPES[item.id]?.grant;
-  return g ? [g.k, Math.max(1, Math.round(g.v * qScale(item.q)))] : null;
+  return g ? [g.k, limit(g.k, Math.max(1, Math.round(g.v * qScale(item.q))))] : null;
 }
 /** 投入した中間素材から引き継ぐ素材効果。同じ効き目は大きい方だけ */
-export function grantsFrom(placements) {
+export function grantsFrom(placements, kind) {
   const best = {};
-  for (const p of placements) { const g = grantOf(p.item); if (g && !(best[g[0]] >= g[1])) best[g[0]] = g[1]; }
+  for (const p of placements) { const g = grantOf(p.item); if (!g) continue; const v = limit(g[0], g[1], kind); if (!(best[g[0]] >= v)) best[g[0]] = v; }
   return Object.fromEntries(Object.entries(best).sort((a, b) => b[1] / (EFFECTS[b[0]]?.base[0] || 1) - a[1] / (EFFECTS[a[0]]?.base[0] || 1)).slice(0, GRANT_SLOTS));
 }
 const takesGrant = kind => ['weapon', 'armor', 'charm', 'tool', 'companion', 'part'].includes(kind);
@@ -77,7 +86,7 @@ export function evaluate(recipeId, placements, opts = {}) {
   const tl = levelsFrom(placements.map(p => p.item));
   // 作り直す品がもともと持つ特性は、章の制限や素材に関係なく残せる
   for (const t of opts.keep || []) { if (!pool.includes(t)) pool.push(t); tl[t] = Math.max(tl[t] || 1, opts.keepTl?.[t] || 1); }
-  const grants = takesGrant(rec.kind) ? grantsFrom(placements) : {};
+  const grants = takesGrant(rec.kind) ? grantsFrom(placements, rec.kind) : {};
   const slots = Math.min(3, 1 + (effects.slot || 0) + (opts.extraSlot || 0));
   const traits = (opts.traits || []).filter(t => pool.includes(t)).slice(0, slots);
   const ringQual = effects.qual || 0;
@@ -119,9 +128,10 @@ export function statRows(recipeId, ev) {
     row.min = Math.min(row.min, r.v[0]); row.max += r.v[r.v.length - 1];
     rows.set(r.k, row);
   }
+  const kind = RECIPES[recipeId].kind;
   return [...rows.values()].map(row => {
     const base = ev?.effects[row.k] || 0;
-    return { ...row, base, now: SCALED.includes(row.k) ? Math.round(base * qScale(ev?.quality || 0)) : base, scaled: SCALED.includes(row.k) };
+    return { ...row, min: limit(row.k, row.min, kind), max: limit(row.k, row.max, kind), base: limit(row.k, base, kind), now: limit(row.k, SCALED.includes(row.k) ? Math.round(base * qScale(ev?.quality || 0)) : base, kind), scaled: SCALED.includes(row.k) };
   });
 }
 
@@ -135,17 +145,18 @@ export function toolStats(it) {
   return out;
 }
 
-/** 出来上がりの品(uid は呼び出し側でつける) */
+/** 出来上がりの品(uid は呼び出し側でつける)。opts.minQuality はリビルド前の品質(下がらない。数値もこの品質で計算する) */
 export function makeItem(recipeId, placements, opts = {}) {
   const rec = RECIPES[recipeId];
   const ev = evaluate(recipeId, placements, opts);
+  const q = Math.max(ev.quality, opts.minQuality || 0);
   const stats = {};
   for (const [k, v] of Object.entries(ev.effects)) {
     if (k === 'qual' || k === 'uses' || k === 'slot' || k === 'make') continue;
-    stats[k] = SCALED.includes(k) ? Math.round(v * qScale(ev.quality)) : v;
+    stats[k] = limit(k, SCALED.includes(k) ? Math.round(v * qScale(q)) : v, rec.kind);
   }
   return {
-    id: rec.out, q: ev.quality, traits: ev.traits, tl: Object.fromEntries(ev.traits.filter(t => ev.tl[t] > 1).map(t => [t, ev.tl[t]])), stats, grants: ev.grants,
+    id: rec.out, q, traits: ev.traits, tl: Object.fromEntries(ev.traits.filter(t => ev.tl[t] > 1).map(t => [t, ev.tl[t]])), stats, grants: ev.grants,
     mix: { recipe: recipeId, placements: placements.map(p => ({ ring: p.ring, item: { uid: p.item.uid, id: p.item.id, q: p.item.q, traits: p.item.traits || [], tl: p.item.tl } })) },
   };
 }
