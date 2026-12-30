@@ -106,7 +106,7 @@ test('全部の環が埋まる調合でも、品質・段が極端に下がら�
   const ev = evaluate('suncharm', a.placements, opts);
   assert.ok(ev.ready, '必須の環が埋まること');
   assert.ok(ev.quality >= 300, '琥珀の耳飾りの品質が極端に下がらないこと: ' + ev.quality);
-  assert.deepEqual(ev.tiers, [3, 3, 1, 1, 0], '段が変わらないこと: ' + ev.tiers);
+  assert.deepEqual(ev.tiers, [3, 3, 2, 0, 1], '段が変わらないこと: ' + ev.tiers);
 });
 
 console.log(n + ' tests OK');

@@ -44,6 +44,9 @@ h3 { font-size: 15px; color: #6b4a8c; margin: 2px 0; }
 .q { font-weight: 800; color: #b0561a; }
 .ring { cursor: pointer; }
 .ring text { font-size: 11px; fill: #2b1c3c; pointer-events: none; font-weight: 700; }
+.gearstats { width: 100%; border-collapse: collapse; margin: 3px 0; font-size: 12px; line-height: 1.35; }
+.gearstats th, .gearstats td { padding: 0 4px; text-align: right; white-space: nowrap; }
+.gearstats th:first-child { text-align: left; }
 .breakdown { font-size: 14px; background: #f3ecdc; border-radius: 10px; padding: 6px 10px; }
 .breakdown .total { font-size: 28px; font-weight: 800; color: #b0561a; }
 .warn { color: #c0302c; font-weight: 700; }

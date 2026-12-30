@@ -480,7 +480,7 @@ test('数がそろっている', () => {
 test('品質が高いほど属性値が増える', () => {
   const low = { id: 'plank', q: 10 }, high = { id: 'plank', q: 900 };
   const elem = Object.keys(itemElems(low))[0];
-  assert.equal(pointsOf({ elem }, high) - pointsOf({ elem }, low), 4);
+  assert.equal(pointsOf({ elem }, high) - pointsOf({ elem }, low), 5);
 });
 test('中間素材の素材効果は、装備に引き継がれる', () => {
   const id = Object.keys(RECIPES).find(k => RECIPES[k].kind === 'material' && RECIPES[k].grant);
@@ -1288,3 +1288,19 @@ test('よろず屋でSP不足・品揃えにない品は買えず、SP・持ち�
   assert.equal(s.sp, 0);
 });
 console.log(n + ' tests OK');
+
+// ---- 品質ランクと装備の数値の内訳 ----
+{
+  const assert2 = (await import('node:assert/strict')).default;
+  const A = await import('../src/alchemy.js');
+  for (const [q, rank, bonus] of [[149, 'D', 0], [150, 'C', 1], [250, 'B', 2], [350, 'A', 3], [600, 'S', 4], [850, 'SS', 5], [999, 'SS', 5]]) {
+    assert2.equal(A.rankOf(q), rank, `品質${q}のランク`);
+    assert2.equal(A.elemBonus(q), bonus, `品質${q}の属性の上乗せ`);
+  }
+  const empty = A.statRows('staff1', A.evaluate('staff1', [], { cap: 999 }));
+  const atk = empty.find(r => r.k === 'atk');
+  assert2.ok(atk && atk.base === 0 && atk.now === 0 && atk.min > 0 && atk.max > atk.min, '何も入れなくても攻撃の基礎値の幅が出る');
+  const rows = A.statRows('staff1', { effects: { atk: 10 }, quality: 500 });
+  assert2.equal(rows.find(r => r.k === 'atk').now, 30, '品質500で3倍');
+  console.log('rank / statRows OK');
+}

@@ -9,8 +9,12 @@ export const elemsOf = id => (MATERIALS[id] ? MATERIALS[id].e : RECIPES[id]?.e) 
 /** 環に入れられる品か(分類名か、素材idの指定) */
 export function fits(ring, itemId) { return ring.need === itemId || catsOf(itemId).includes(ring.need); }
 
-/** 品質が高いほど属性値が増える(持っている属性だけ) */
-export const elemBonus = q => [150, 350, 600, 850].filter(t => q >= t).length;
+/** 品質ランク [下限の品質, 名前]。アトリエシリーズのように、ランクが1つ上がるごとに属性値が+1(持っている属性だけ) */
+export const RANKS = [[0, 'D'], [150, 'C'], [250, 'B'], [350, 'A'], [600, 'S'], [850, 'SS']];
+export const elemBonus = q => RANKS.filter(([min]) => q >= min).length - 1;
+export const rankOf = q => RANKS[elemBonus(q)][1];
+/** 次のランク [下限の品質, 名前]。最高ランクなら null */
+export const nextRank = q => RANKS[elemBonus(q) + 1] || null;
 export const itemElems = it => Object.fromEntries(Object.entries(elemsOf(it.id)).map(([e, v]) => [e, v + elemBonus(it.q)]));
 export function pointsOf(ring, item) { const v = elemsOf(item.id)[ring.elem]; return v ? v + elemBonus(item.q) : 0; }
 
@@ -101,6 +105,25 @@ export function whyNot(recipeId, placements, ringIdx, item, opts = {}) {
 /** 効果の値を品質で伸ばす倍率。品質100で1.0 */
 export const qScale = q => 0.5 + q / 200;
 const SCALED = Object.keys(EFFECTS).filter(k => EFFECTS[k].q);
+
+/**
+ * 装備の数値の内訳。素材がまだ足りない効果も、そのレシピで付けられるものは並べる。
+ * base = いま発動している段の基礎値(品質100のときの値)、now = できあがりの品質での値、
+ * min = 段1つの小さい方の基礎値、max = 全部の環を最大段にしたときの基礎値
+ */
+export function statRows(recipeId, ev) {
+  const rows = new Map();
+  for (const r of RECIPES[recipeId].rings) {
+    if (['qual', 'uses', 'slot', 'make', 'idea'].includes(r.k)) continue;
+    const row = rows.get(r.k) || { k: r.k, min: r.v[0], max: 0 };
+    row.min = Math.min(row.min, r.v[0]); row.max += r.v[r.v.length - 1];
+    rows.set(r.k, row);
+  }
+  return [...rows.values()].map(row => {
+    const base = ev?.effects[row.k] || 0;
+    return { ...row, base, now: SCALED.includes(row.k) ? Math.round(base * qScale(ev?.quality || 0)) : base, scaled: SCALED.includes(row.k) };
+  });
+}
 
 /** 採取道具の数値は、道具の品質で伸びる(品質100で1.0倍、999で2倍)。作った後でも効くよう、使うときに掛ける */
 export function toolStats(it) {

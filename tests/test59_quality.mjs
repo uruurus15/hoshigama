@@ -54,12 +54,12 @@ test('1個だけq500(6個投入): 平均167に上乗せ24が付き、品質191�
   assert.equal(ev.quality, 191);
 });
 
-test('5個投入の物語の品: 1個だけq900で品質327になる(平均260+上乗せ53+環14)', () => {
+test('5個投入の物語の品: 1個だけq900で品質339になる(平均260+上乗せ53+環26)', () => {
   const ev = evaluate('plank', oneHigh('plank', 900), opts);
   assert.equal(ev.avg, 260);
   assert.equal(ev.bestBonus, 53);
-  assert.equal(ev.ringQual, 14);
-  assert.equal(ev.quality, 327);
+  assert.equal(ev.ringQual, 26);
+  assert.equal(ev.quality, 339);
 });
 
 test('中間素材: 1個だけq900で品質339になる(平均260+上乗せ53+環26)', () => {
