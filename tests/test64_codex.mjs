@@ -38,9 +38,9 @@ test('看板以外・3品とも作り終えたら短い行はない', () => {
 test('看板3品の短い行は中間素材の名前とあと○個だけ', () => {
   const s = fresh();
   // mids の順は chainGuide と同じ(砂金の延べ・琥珀油・磨き硝子)
-  assert.equal(chainGuideCard(s, 'suncharm'), '看板の連鎖: 砂金の延べあと6個・琥珀油あと3個・磨き硝子あと3個');
-  assert.equal(chainGuideCard(s, 'sunstaff'), '看板の連鎖: 砂金の延べあと6個・磨き硝子あと3個');
-  assert.equal(chainGuideCard(s, 'sunmirror'), '看板の連鎖: 砂金の延べあと6個・琥珀油あと3個');
+  assert.equal(chainGuideCard(s, 'suncharm'), '看板の連鎖: 砂金の延べがあと6個・琥珀油があと3個・磨き硝子があと3個');
+  assert.equal(chainGuideCard(s, 'sunstaff'), '看板の連鎖: 砂金の延べがあと6個・磨き硝子があと3個');
+  assert.equal(chainGuideCard(s, 'sunmirror'), '看板の連鎖: 砂金の延べがあと6個・琥珀油があと3個');
   for (const id of ['suncharm', 'sunstaff', 'sunmirror']) {
     const t = chainGuideCard(s, id);
     assert.equal(t.includes('手持ち'), false, '手持ちの数は出さない');
@@ -55,8 +55,8 @@ test('看板3品の短い行は中間素材の名前とあと○個だけ', () =
 test('陽鏡を作り終えたら、磨き硝子は短い行に出ない', () => {
   const s = fresh();
   s.made.sunmirror = 300;
-  assert.equal(chainGuideCard(s, 'suncharm'), '看板の連鎖: 砂金の延べあと3個・琥珀油あと3個');
-  assert.equal(chainGuideCard(s, 'sunmirror'), '看板の連鎖: 砂金の延べあと6個・琥珀油あと3個', '作り終えた品自身も、ほかのまだの品の案内は出る(詳細と同じ)');
+  assert.equal(chainGuideCard(s, 'suncharm'), '看板の連鎖: 砂金の延べがあと3個・琥珀油があと3個');
+  assert.equal(chainGuideCard(s, 'sunmirror'), '看板の連鎖: 砂金の延べがあと6個・琥珀油があと3個', '作り終えた品自身も、ほかのまだの品の案内は出る(詳細と同じ)');
 });
 
 test('未入手一覧の ???カードに短い行が出て、看板以外には出ない', () => {
@@ -65,7 +65,7 @@ test('未入手一覧の ???カードに短い行が出て、看板以外には�
   const charm = cardFor(list, 'suncharm');
   assert.ok(charm.includes('???'), '未入手は ???');
   assert.ok(charm.includes('第5章ごろ'), '章の目安は残る');
-  assert.ok(charm.includes('看板の連鎖: 砂金の延べあと6個'), '短い行が出る');
+  assert.ok(charm.includes('看板の連鎖: 砂金の延べがあと6個'), '短い行が出る');
   assert.equal(charm.includes('手持ち'), false, 'カードに手持ちの数は出ない');
   assert.equal(charm.includes('陽炎の杖'), false, 'カードにほかの品の名前は出ない');
   assert.equal(cardFor(list, 'veil').includes('看板の連鎖'), false, '看板以外のカードには出ない');

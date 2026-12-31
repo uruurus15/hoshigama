@@ -196,7 +196,7 @@ export function chainGuideHint(s, recipeId) {
   const anon = {};
   for (const o of g.others) if (!s.recipes.includes(o.id)) { const ch = RECIPES[o.id].tier + 1; anon[ch] = (anon[ch] || 0) + 1; }
   const anonText = Object.entries(anon).map(([ch, n]) => `第${ch}章ごろにひらめく品が${n}品`).join('・');
-  const parts = g.mids.map(m => `${m.name}あと${m.need}個(手持ち${m.have}個)`).join('・');
+  const parts = g.mids.map(m => `${m.name}があと${m.need}個(手持ち${m.have}個)`).join('・');
   const short = g.mids.some(m => m.short);
   const tail = `${short ? '足りない分は中間素材を調合すれば補える。' : ''}`;
   const text = named.length === g.others.length
@@ -215,7 +215,7 @@ export const chainGuideHtml = (s, recipeId) => {
 export function chainGuideCard(s, recipeId) {
   const g = G.chainGuide(s, recipeId);
   if (!g) return null;
-  return `看板の連鎖: ${g.mids.map(m => `${m.name}あと${m.need}個`).join('・')}`;
+  return `看板の連鎖: ${g.mids.map(m => `${m.name}があと${m.need}個`).join('・')}`;
 }
 
 /** まだ見ていない品の詳細。名前と絵は出さず、ヒントだけ出す */

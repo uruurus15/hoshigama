@@ -35,9 +35,9 @@ test('未入手・レシピ未習得: 中間素材の目安が出て、ほかの
   const s = fresh();
   const t = chainGuideHint(s, 'suncharm');
   assert.ok(t, '案内がある');
-  assert.ok(t.text.includes('金の延べあと6個(手持ち0個)'), t.text);
-  assert.ok(t.text.includes('磨き硝子あと3個(手持ち0個)'), t.text);
-  assert.ok(t.text.includes('琥珀油あと3個(手持ち0個)'), t.text);
+  assert.ok(t.text.includes('金の延べがあと6個(手持ち0個)'), t.text);
+  assert.ok(t.text.includes('磨き硝子があと3個(手持ち0個)'), t.text);
+  assert.ok(t.text.includes('琥珀油があと3個(手持ち0個)'), t.text);
   assert.ok(t.text.includes('足りない分は中間素材を調合すれば補える'), t.text);
   assert.ok(t.text.includes('第5章ごろにひらめく品が2品'), `まだの品は章の目安でまとめる: ${t.text}`);
   assert.equal(t.text.includes('陽炎の杖'), false, 'レシピを知らない品の名前は出ない');
@@ -45,7 +45,7 @@ test('未入手・レシピ未習得: 中間素材の目安が出て、ほかの
   assert.equal(t.order, false, '陽鏡のレシピを知らなければ順序のすすめは出ない');
   const html = unseenDetail(s, 'suncharm');
   assert.ok(html.includes('看板の3品の連鎖'), '未入手の品のヒントに案内が出る');
-  assert.ok(html.includes('金の延べあと6個(手持ち0個)'), 'ヒントに中間素材の目安が出る');
+  assert.ok(html.includes('金の延べがあと6個(手持ち0個)'), 'ヒントに中間素材の目安が出る');
   assert.equal(html.includes('陽炎の杖'), false, 'ヒントにほかの品の名前は出ない');
   assert.equal(html.includes('陽鏡を先に'), false, 'ヒントに陽鏡の名前のすすめは出ない');
   assert.ok(html.includes('第5章ごろにひらめく品'), 'ヒントの流儀どおり章の目安が出る');
@@ -72,8 +72,8 @@ test('陽鏡を作り終えたら、磨き硝子は案内に出ない', () => {
   const s = fresh();
   s.made.sunmirror = 300;
   const t = chainGuideHint(s, 'suncharm');
-  assert.ok(t.text.includes('金の延べあと3個(手持ち0個)'), t.text);
-  assert.ok(t.text.includes('琥珀油あと3個(手持ち0個)'), t.text);
+  assert.ok(t.text.includes('金の延べがあと3個(手持ち0個)'), t.text);
+  assert.ok(t.text.includes('琥珀油があと3個(手持ち0個)'), t.text);
   assert.equal(t.text.includes('磨き硝子'), false, '作り終えた品の分は案内から外れる');
   assert.ok(unseenDetail(s, 'suncharm').includes('看板の3品の連鎖'));
 });
@@ -82,7 +82,7 @@ test('在庫が足りていれば不足の文言は出ない', () => {
   const s = fresh();
   stock(s, 'goldingot', 900, 6); stock(s, 'lens', 900, 3); stock(s, 'amberoil', 900, 3);
   const t = chainGuideHint(s, 'suncharm');
-  assert.ok(t.text.includes('金の延べあと4個(手持ち6個)'), t.text);
+  assert.ok(t.text.includes('金の延べがあと4個(手持ち6個)'), t.text);
   assert.equal(t.text.includes('足りない分は'), false, '足りていれば不足の文言は出ない');
   assert.equal(t.short, false);
 });
@@ -93,7 +93,7 @@ test('作り終えた品の詳細にも、まだの品の案内が出る', () =>
   const html = detail(s, 'suncharm');
   assert.ok(html.includes('琥珀の耳飾り'), '作った品の名前は出る');
   assert.ok(html.includes('看板の3品の連鎖'), '作った品の詳細にもまだの品の案内が出る');
-  assert.ok(html.includes('金の延べあと6個(手持ち0個)'), 'ほかの2品分の中間素材が出る');
+  assert.ok(html.includes('金の延べがあと6個(手持ち0個)'), 'ほかの2品分の中間素材が出る');
   assert.equal(html.includes('陽炎の杖'), false, 'レシピを知らない品の名前は出ない');
   learn(s, 'sunstaff', 'sunmirror');
   assert.ok(detail(s, 'suncharm').includes('まだの看板「陽炎の杖」「陽鏡」には、'), 'レシピを覚えたら名前が出る');
@@ -104,7 +104,7 @@ test('図鑑の一覧から未入手の看板の品を選ぶと、詳細に案�
   const html = codexView(s, { cat: 'unseen', q: '', pick: 'suncharm' }).html;
   assert.ok(html.includes('???'), '未入手の品は ???');
   assert.ok(html.includes('看板の3品の連鎖'), '図鑑の詳細に案内が出る');
-  assert.ok(html.includes('金の延べあと6個(手持ち0個)'));
+  assert.ok(html.includes('金の延べがあと6個(手持ち0個)'));
   assert.equal(html.includes('陽炎の杖'), false, '一覧の詳細でも名前は出ない');
 });
 

@@ -80,7 +80,7 @@ test('案内文: 在庫なしでは足りない旨と陽鏡を先に作るすす
   assert.equal(t.short, true);
   assert.equal(t.order, true, '陽鏡がまだで装備を作るときは順序のすすめが出ること');
   assert.ok(t.main.includes('まだの看板「陽炎の杖」「陽鏡」'), t.main);
-  assert.ok(t.main.includes('金の延べあと6個(手持ち0個)'), t.main);
+  assert.ok(t.main.includes('金の延べがあと6個(手持ち0個)'), t.main);
   assert.ok(t.main.includes('足りない分は中間素材を調合すれば補える'), t.main);
 });
 
@@ -98,7 +98,7 @@ test('案内文: この調合で使う分を引いた残りが出る', () => {
   const s = newGame();
   stock(s, 'goldingot', 900, 6); stock(s, 'lens', 900, 3); stock(s, 'amberoil', 900, 3);
   const t = chainGuideText(s, 'suncharm', { goldingot: 6 });
-  assert.ok(t.main.includes('金の延べあと4個(手持ち6個・この調合で6個使うと残り0個)'), t.main);
+  assert.ok(t.main.includes('金の延べがあと4個(手持ち6個・この調合で6個使うと残り0個)'), t.main);
   assert.equal(t.short, true, '使い切ると残りの品の分が足りなくなること');
 });
 

@@ -197,7 +197,7 @@ export function openMenu(ctx, tab = 'bag') {
     const effects = st ? Object.entries(st.p).filter(([k]) => !['atk', 'def', 'hp', 'spd'].includes(k) && EFFECTS[k]).map(([k, v]) => effText(k, v)) : [];
     const detail = it ? `<h3>${G.nameOf(it.id)} <span class="q">品質${it.q}</span></h3><p class="sub">${RECIPES[it.id].desc}</p>
       <p>体力 <b>${st.maxhp}</b> ・ 攻撃 <b>${st.atk}</b> ・ 防御 <b>${st.def}</b> ・ 素早さ <b>${Math.round(st.spd)}</b></p><p class="sub">${effects.join(' / ') || '特別な効果はまだない'}</p>
-      <p>絆 ${G.bondStars(s, it.id)} レベル<b>${G.bondLevel(s, it.id)}</b> <span class="sub">(${G.bondPts(s, it.id)}戦いっしょに戦った${G.bondToNext(s, it.id) === null ? '・最高レベル' : `・次のレベルまであと${G.bondToNext(s, it.id)}戦`})</span></p>
+      <p>絆 ${G.bondStars(s, it.id)} レベル<b>${G.bondLevel(s, it.id)}</b> <span class="sub">(いっしょに${G.bondPts(s, it.id)}回戦った${G.bondToNext(s, it.id) === null ? '・最高レベル' : `・次のレベルまであと${G.bondToNext(s, it.id)}戦`})</span></p>
       ${st.perk ? `<p class="good">絆の特典(レベル5): ${G.BOND_PERK_TEXT[st.perk]}</p>` : ''}
       ${st.set ? `<p class="good">同じ系列のパーツ3つ: 体力・攻撃・防御+5%</p>` : ''}
       <button class="main" data-act="member" data-arg="${it.uid}">${s.party.includes(it.uid) ? 'パーティから外す' : 'パーティに入れる'}</button>
@@ -326,7 +326,7 @@ export function openMix(ctx, recipeId = null, rebuild = null) {
     const usedIds = new Set(placements.map(p => p.item.uid));
     const cands = G.ingredients(s).filter(i => !usedIds.has(i.uid) && fits(ring, i.id) && (!rebuild || i.uid !== rebuild.uid)).sort(PICK_SORTS[psort][1](ring));
     if (pqRing !== sel) { pqRing = sel; pq = ''; } // 環を移ったら探す言葉は消す
-    const why = !ev.unlocked[sel] ? `この環は、ひとつ前の環の属性値が ${ring.link[1]} になるとつながる。` : ev.uses >= ev.usesMax ? (ev.ready ? '投入回数を使い切った。' : '投入回数を使い切った。★の環が空いているので、どれかを ✕ で外そう。') : '';
+    const why = !ev.unlocked[sel] ? `この環は、ひとつ前の環の属性値が ${ring.link[1]} 以上になるとつながる。` : ev.uses >= ev.usesMax ? (ev.ready ? '投入回数を使い切った。' : '投入回数を使い切った。★の環が空いているので、どれかを ✕ で外そう。') : '';
     const inRing = placements.map((p, i) => ({ p, i })).filter(x => x.p.ring === sel);
     const count = !rebuild ? G.makeCount(s, rid, ev) : 1;
     // 名前・分類・属性・特性・素材効果のどれかで探す
