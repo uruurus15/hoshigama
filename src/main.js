@@ -317,7 +317,7 @@ function showEnding() {
   toMenu(); hud(); music('title');
   const best = Math.max(0, ...Object.values(state.made));
   const next = (state.ngp || 0) + 2;
-  const root = html(`<div class="box center" style="width:460px"><h2>おしまい — ユノと星の大釜</h2><p style="margin:10px 0">遊んでくれてありがとう。<br>Lv ${state.lv} ・ いちばん高い品質 <span class="q">${best}</span> ・ ${G.cycleLabel(state)}</p><p class="sub">このまま続けて、すべてのレシピの品質999を目指せます。</p><p style="margin-top:10px"><button class="big main" data-act="close">アトリエへ帰る</button> <button class="big" data-act="ngp">もう一周する(${next}周目)</button></p><p class="sub">もう一周すると、図鑑の記録とお気に入りだけを引き継いで、はじめから始まります。敵は少し強くなります。2周目以降にしか採れない素材もある。</p></div>`);
+  const root = html(`<div class="box center" style="width:460px"><h2>おしまい — ユノと星の大釜</h2><p style="margin:10px 0">遊んでくれてありがとう。<br>Lv ${state.lv} ・ いちばん高い品質 <span class="q">${best}</span> ・ ${G.cycleLabel(state)}</p><p class="sub">このまま続けて、すべてのレシピの品質999を目指せます。</p><p style="margin-top:10px"><button class="big main" data-act="close">アトリエへ帰る</button> <button class="big" data-act="ngp">もう一周する(${next}周目)</button></p><p class="sub">もう一周すると、図鑑の記録とお気に入りだけを引き継いで、はじめから始まります。敵は少し強くなります。2周目以降にしか採れない素材もあります。</p></div>`);
   actions(root, {
     close: () => { goArea('atelier', 'pillar'); backToField(); },
     ngp: (_, el) => {

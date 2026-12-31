@@ -309,10 +309,10 @@ for (const [name, tier, tool, color, slots, effects] of exRows(TOOLS))
 // ---- 仲間(ゴーレムとホムンクルス)。unlock = この章に着くと思いつく ----
 // role: guard かばう / hammer 崩し / furnace 火の全体 / nurse 回復 / wind CC / frost 氷
 for (const [id, name, tier, role, icon, color, rings, desc] of [
-  ['c_guard', '岩のゴーレム', 3, 'guard', 'golem', '#b0a088', ['*brick.hp', '*stone.def', 'ingot.def', 'neutral.hp', 'ore.guardUp', 'gem.qual'], '敵の狙いを引きつけ、ときどきユノに盾を張る。'],
-  ['c_nurse', '癒やしのホムンクルス', 3, 'nurse', 'homun', '#f0a8c0', ['*medic.hp', '*water.regenE', 'neutral.def', 'plant.hp', 'spice.spd', 'gem.qual'], '傷の深い味方を手当てする。手が空くと小さく攻撃。'],
+  ['c_guard', '岩のゴーレム', 3, 'guard', 'golem', '#b0a088', ['*brick.hp', '*stone.def', 'ingot.def', 'neutral.hp', 'ore.guardUp', 'gem.qual'], '敵の注意を引きつけ、ときどきユノに盾を張る。'],
+  ['c_nurse', '癒やしのホムンクルス', 3, 'nurse', 'homun', '#f0a8c0', ['*medic.hp', '*water.regenE', 'neutral.def', 'plant.hp', 'spice.spd', 'gem.qual'], '傷の深い味方を手当てする。手が空くと軽く攻撃。'],
   ['c_hammer', '鉄腕ゴーレム', 4, 'hammer', 'golem', '#8aa0c0', ['*ingot.atk', '*ore.brkE', 'stone.hp', 'lumber.def', 'powder.atk', 'gem.qual'], '大きな腕で敵の体勢を崩す。'],
-  ['c_wind', '風のホムンクルス', 5, 'wind', 'homun', '#90e0b0', ['*cord.spd', '*plant.ccHit', 'cloth.def', 'bug.spd', 'paper.hp', 'gem.qual'], '手番が早く、CCを運んでくる。'],
+  ['c_wind', '風のホムンクルス', 5, 'wind', 'homun', '#90e0b0', ['*cord.spd', '*plant.ccHit', 'cloth.def', 'bug.spd', 'paper.hp', 'gem.qual'], '手番が早く、CCを増やしてくれる。'],
   ['c_furnace', '炉心ゴーレム', 6, 'furnace', 'golem', '#e0805a', ['*ingot.atk', '*powder.upFire', 'ore.def', 'brick.hp', 'oil.atk', 'gem.qual'], 'ときどき炉の火で敵全体を焼く。'],
   ['c_frost', '氷のホムンクルス', 7, 'frost', 'homun', '#a8d8f8', ['*glass.atk', '*water.upIce', 'medic.hp', 'gem.spd', 'cloth.def', 'gem.qual'], '氷で攻め、ときどき敵を凍らせる。'],
 ]) add(id, { name, kind: 'companion', tier, role, unlock: tier, icon, color, uses: 7, e: { wind: 1 }, desc }, rings);

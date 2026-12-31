@@ -133,7 +133,7 @@ export function sources(s, id) {
   }
   // 行っていない所だけの入手先は、何か所あるか分からないように1行にまとめる
   const known = out.filter(x => x.where.split(' / ').some(w => w !== 'まだ行っていない場所'));
-  if (known.length < out.length) known.push({ kind: 'ほか', how: 'まだ行っていない所でも手に入りそうだ', where: '' });
+  if (known.length < out.length) known.push({ kind: 'ほか', how: 'まだ行っていない場所でも手に入りそうだ', where: '' });
   return known;
 }
 
@@ -366,6 +366,6 @@ export function codexView(s, view) {
         : isEnemy
         ? `<div class="row wrap chips">${ENEMY_FILTERS.map(([k, n]) => { const total = enemyTotal(k); return `<button class="${view.ecat === k ? 'main' : 'quiet'}" data-act="ecat" data-arg="${k}">${n} ${enemyCount(k)}${total === null ? '' : `/${total}`}</button>`; }).join('')}</div>`
         : `<div class="row wrap chips">${FILTERS.map(([k, n]) => { const total = catTotal(k); return `<button class="${view.cat === k ? 'main' : 'quiet'}" data-act="cat" data-arg="${k}">${n} ${catCount(k)}${total === null ? '' : `/${total}`}</button>`; }).join('')}</div>`}
-      <div class="row grow" style="align-items:stretch"><div class="grow scroll grid two found">${list()}</div><div class="col scroll detail book">${traitDetailHtml || `<p class="sub">${isTrait ? '特性を選ぶと、効果と付く品の系統が見られる。' : isEnemy ? '敵を選ぶと、弱点と落とし物が見られる。戦ったことのある敵だけだ。' : '品を選ぶと、どこの何から手に入るかが見られる。'}</p>`}</div></div>`,
+      <div class="row grow" style="align-items:stretch"><div class="grow scroll grid two found">${list()}</div><div class="col scroll detail book">${traitDetailHtml || `<p class="sub">${isTrait ? '特性を選ぶと、効果と付く品の系統が見られる。' : isEnemy ? '戦ったことのある敵を選ぶと、弱点と落とし物が見られる。' : '品を選ぶと、どこの何から手に入るかが見られる。'}</p>`}</div></div>`,
   };
 }

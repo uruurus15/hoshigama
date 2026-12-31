@@ -489,19 +489,19 @@ export const REQUESTS = [
   { id: 'a2', chain: 'mill', item: 'neutral', n: 3, q: 40, ch: 0, title: '生地をふっくらと', text: '中和しずくを生地に少し混ぜると、パンがふっくら焼けるんだ。師匠の書き置きにもあった気がするよ。', reward: { sp: 50 } },
   { id: 'a3', chain: 'mill', item: 'herbtea', n: 2, q: 60, ch: 1, title: '朝の薬草茶', text: '露の森の朝は冷えるからね。温かい薬草茶が二つあれば、焼き上がりまで体がもつんだ。', reward: { sp: 80, give: [['moondew', 2, 60]] } },
   { id: 'a4', chain: 'mill', item: 'cloth', n: 2, q: 100, ch: 2, title: 'パンを包む布', text: '焼きたてを包む布がすり切れちまった。そよ織り布なら、香りも逃げないだろう。', reward: { sp: 120, gem: 5 } },
-  { id: 'a5', chain: 'mill', item: 'tonicbase', n: 2, q: 150, ch: 3, title: '仕込みの滋養', text: '大きな注文が入ってね。夜通し働くための滋養の素が要るんだ。できれば濃いめのを頼むよ。', reward: { sp: 180, gem: 10, recipe: 'tonic' } },
+  { id: 'a5', chain: 'mill', item: 'tonicbase', n: 2, q: 150, ch: 3, title: '仕込みの滋養', text: '大きな注文が入ってね。夜通し働くための滋養の素が要るんだ。濃いめだと助かるね。', reward: { sp: 180, gem: 10, recipe: 'tonic' } },
   // 鍛冶職人ガン(第2〜6章)
   { id: 'b1', chain: 'forge', item: 'lumber', n: 3, q: 50, ch: 1, title: '炉の脇の棚板', text: '道具を置く棚が焼けて崩れちまった。組み板を三枚、反りのないのを頼む。', reward: { sp: 60 } },
   { id: 'b2', chain: 'forge', item: 'brick', n: 3, q: 80, ch: 2, title: '炉床の焼き石', text: '炉の床石が割れた。焼き石で直すから、三つほど分けてくれ。', reward: { sp: 90, gem: 3 } },
-  { id: 'b3', chain: 'forge', item: 'ingot', n: 2, q: 120, ch: 3, title: '試しの合金', text: '新しい合金を試したい。鍛え合金を二つ、できれば硬いのをな。', reward: { sp: 140, gem: 8 } },
+  { id: 'b3', chain: 'forge', item: 'ingot', n: 2, q: 120, ch: 3, title: '試しの合金', text: '新しい合金を試したい。鍛え合金を二つ、硬いやつをな。', reward: { sp: 140, gem: 8 } },
   { id: 'b4', chain: 'forge', item: 'goldingot', n: 2, q: 180, ch: 4, title: '砂金の延べ板', text: '砂金の延べが二枚あれば、特別な注文の飾り金具が打てる。', reward: { sp: 200, gem: 12 } },
   { id: 'b5', chain: 'forge', item: 'mithrilplate', n: 2, q: 250, ch: 5, title: '白銀の板', text: 'とうとう白銀板だ。これが打てれば、俺の腕も一人前ってもんだ。頼んだぞ、ユノ。', reward: { sp: 300, gem: 20, recipe: 'elixir' } },
   // 星見の見習いノア(第5〜9章)
   { id: 'c1', chain: 'stargazer', item: 'perfume', n: 2, q: 100, ch: 4, title: '星読みの香り水', text: '星を読む夜は、香り水を少しだけ。澄んだ香りほど、星の瞬きが見えやすくなるんだ。', reward: { sp: 120 } },
   { id: 'c2', chain: 'stargazer', item: 'essence2', n: 2, q: 180, ch: 5, title: '鏡の精髄', text: '鏡の精髄があれば、遠くの星の光を写し取れる。硝子の庭の奥で、ひと晩かけて読むんだ。', reward: { sp: 200, gem: 10, give: [['moondew', 3, 150]] } },
   { id: 'c3', chain: 'stargazer', item: 'frostcloth', n: 2, q: 250, ch: 6, title: '霜織りの帳', text: '峰の寒さに望遠鏡が曇る。霜織りで帳を作れば、星の光がにごらない。', reward: { sp: 280, gem: 15 } },
-  { id: 'c4', chain: 'stargazer', item: 'essence3', n: 1, q: 300, ch: 7, title: '灼熱の精髄', text: '赤火の山の精髄は、星の生まれた頃の火に近いという。ひとつだけ、できれば熱いままのを。', reward: { sp: 400, gem: 25, recipe: 'ambrosia' } },
-  { id: 'c5', chain: 'stargazer', item: 'starcore', n: 1, q: 400, ch: 8, title: '星の核', text: '最後の頼みだ。星の核がひとつあれば、塔のてっぺんで本物の星図が描ける。ユノ、ありがとう。', reward: { sp: 600, gem: 40 } },
+  { id: 'c4', chain: 'stargazer', item: 'essence3', n: 1, q: 300, ch: 7, title: '灼熱の精髄', text: '赤火の山の精髄は、星の生まれた頃の火に近いという。熱が冷めないうちに、ひとつ届けてほしい。', reward: { sp: 400, gem: 25, recipe: 'ambrosia' } },
+  { id: 'c5', chain: 'stargazer', item: 'starcore', n: 1, q: 400, ch: 8, title: '星の核', text: '星の核がひとつあれば、塔のてっぺんで本物の星図が描ける。これが最後のお願いだよ。', reward: { sp: 600, gem: 40 } },
   // 巡りの行商人ルウ(2周目以降)。めぐりの素材を納める連鎖。cycle = 要る周回数(1 = 2周目以降)
   { id: 'd1', chain: 'cycle', item: 'y0_0', n: 2, q: 30, ch: 0, cycle: 1, title: 'めぐり草の香り', text: 'めぐり草の香りは、旅の疲れをほぐすんだ。同じ道をもう一度歩いた者だけが持つ香りさ。', reward: { sp: 80, gem: 3 } },
   { id: 'd2', chain: 'cycle', item: 'y1_0', n: 2, q: 50, ch: 1, cycle: 1, title: '雨のめぐりの露', text: '雨の日にしか採れないめぐりの露は、行商の道すがら喉を潤すのにちょうどいい。', reward: { sp: 120, gem: 5 } },
@@ -511,120 +511,120 @@ export const REQUESTS = [
   { id: 'd6', chain: 'cycle', item: 'y5_0', n: 1, q: 150, ch: 5, cycle: 1, title: '星降りのめぐり硝子', text: '星降りの夜のめぐり硝子は、星の光をため込む。ランプに仕立てれば、夜道も明るい。', reward: { sp: 280, gem: 13 } },
   { id: 'd7', chain: 'cycle', item: 'y6_0', n: 1, q: 180, ch: 6, cycle: 1, title: 'めぐりの氷水', text: 'めぐりの氷水は、夏でも冷たいまま。行商の水筒にはもったいないくらいだ。', reward: { sp: 320, gem: 15 } },
   { id: 'd8', chain: 'cycle', item: 'y7_0', n: 1, q: 220, ch: 7, cycle: 1, title: 'めぐり火種の火', text: 'めぐり火種の火は、風に吹かれても消えない。旅の焚き火には、いちばん頼れる火だ。', reward: { sp: 360, gem: 18 } },
-  { id: 'd9', chain: 'cycle', item: 'y8_0', n: 1, q: 260, ch: 8, cycle: 1, title: 'めぐり星屑のきらめき', text: '最後の頼みだ。めぐり星屑のきらめきは、巡りの旅の証そのもの。ユノ、あんたの旅はまだ続くんだね。', reward: { sp: 400, gem: 22 } },
+  { id: 'd9', chain: 'cycle', item: 'y8_0', n: 1, q: 260, ch: 8, cycle: 1, title: 'めぐり星屑のきらめき', text: '締めくくりは、めぐり星屑だ。そのきらめきは、巡りの旅の証そのもの。ユノ、あんたの旅はまだ続くんだね。', reward: { sp: 400, gem: 22 } },
   // 薬師セラ(第2〜9章)
   { id: 'e1', chain: 'herb', item: 'herbtea', n: 2, q: 60, ch: 1, title: '朝露の薬草茶', text: '森の朝露で淹れた薬草茶は、けがの治りが早いんだ。温かいのを二つ、頼めるかい。', reward: { sp: 90, gem: 3 } },
   { id: 'e2', chain: 'herb', item: 'warcry', n: 2, q: 100, ch: 2, title: '勇み香の薫り', text: '峠を越える旅人に、勇み香を分けてやりたい。香りが立つうちに、二つほど。', reward: { sp: 130, gem: 5 } },
   { id: 'e3', chain: 'herb', item: 'ironward', n: 2, q: 150, ch: 3, title: '鉄壁の札', text: '山の奥へ薬草を採りに行くんだ。鉄壁の札が二つあれば、魔物に襲われても安心さ。', reward: { sp: 180, gem: 8 } },
   { id: 'e4', chain: 'herb', item: 'mirrorveil', n: 1, q: 220, ch: 5, title: '鏡の衣', text: '鏡の衣は、瘴気の濃い谷でも薬草を摘める優れもの。ひとつだけ、仕立ててくれないかい。', reward: { sp: 280, gem: 15, give: [['moondew', 3, 150]] } },
   { id: 'e5', chain: 'herb', item: 'warmstone', n: 1, q: 280, ch: 6, title: '懐炉石の温もり', text: '雪の峰の薬草は、懐炉石の温もりがないと手がかじかんで摘めないんだ。ひとつ頼むよ。', reward: { sp: 360, gem: 20 } },
-  { id: 'e6', chain: 'herb', item: 'ambrosia', n: 1, q: 400, ch: 8, title: '天の甘露', text: '最後の頼みだ。天の甘露がひとつあれば、どんな病も癒やせる薬が作れる。ユノ、ありがとう。', reward: { sp: 600, gem: 40 } },
+  { id: 'e6', chain: 'herb', item: 'ambrosia', n: 1, q: 400, ch: 8, title: '天の甘露', text: '天の甘露がひとつあれば、どんな病も癒やせる薬が作れる。長いこと頼ってしまったね。これで最後だよ。', reward: { sp: 600, gem: 40 } },
   // 見習いの採取人カイ(第7〜9章)。探索の道具を求める連鎖。道具は装備中のものは納められないので、予備をひとつ作ることになる
   { id: 'f1', chain: 'tool', item: 'axe2', n: 1, q: 250, ch: 6, title: '鋼の斧', text: '山の奥の硬い木は、いまの斧じゃ歯が立たないんだ。鋼の斧がひとつあれば、もっと奥まで行ける。', reward: { sp: 300, gem: 15 } },
-  { id: 'f2', chain: 'tool', item: 'sickle2', n: 1, q: 300, ch: 6, title: '鋼の鎌', text: '斧のおかげで奥まで行けたよ。こんどは丈の高い草を刈る鋼の鎌を頼む。切れ味のいいのがいいな。', reward: { sp: 350, gem: 18 } },
+  { id: 'f2', chain: 'tool', item: 'sickle2', n: 1, q: 300, ch: 6, title: '鋼の鎌', text: '斧のおかげで奥まで行けたよ。こんどは丈の高い草を刈る鋼の鎌を頼む。刃はしっかり研いでおいてくれ。', reward: { sp: 350, gem: 18 } },
   { id: 'f3', chain: 'tool', item: 'net2', n: 1, q: 350, ch: 7, title: '水晶糸の網', text: '川の早瀬にすばしこい魚がいるんだ。水晶糸の網なら、逃がさずすくえるはず。', reward: { sp: 400, gem: 22, give: [['moondew', 2, 150]] } },
   { id: 'f4', chain: 'tool', item: 'axe3', n: 1, q: 450, ch: 8, title: '星割りの斧', text: '星の降る夜にだけ見える、鉄より硬い木があるんだ。星割りの斧があれば、きっと切れる。', reward: { sp: 450, gem: 25 } },
   { id: 'f5', chain: 'tool', item: 'net3', n: 1, q: 550, ch: 8, title: '天の投網', text: '雲の上の淵に、光る魚がいるって聞いたんだ。天の投網があれば、届くかもしれない。', reward: { sp: 500, gem: 30 } },
-  { id: 'f6', chain: 'tool', item: 'sickle3', n: 1, q: 650, ch: 8, title: '星刈りの鎌', text: '最後の頼みだ。星刈りの鎌がひとつあれば、どんな野山でも刈り開ける。ユノ、ありがとう。', reward: { sp: 600, gem: 40 } },
+  { id: 'f6', chain: 'tool', item: 'sickle3', n: 1, q: 650, ch: 8, title: '星刈りの鎌', text: '星刈りの鎌がひとつあれば、どんな野山でも刈り開ける。道具の頼みは、これで打ち止めだ。', reward: { sp: 600, gem: 40 } },
   // 街道の護衛バル(第8〜9章)。武器と防具を求める連鎖。装備中の品は納められないので、予備をひとつ作ることになる
   { id: 'g1', chain: 'guard', item: 'froststaff', n: 1, q: 350, ch: 7, title: '霜柱の杖', text: '雪の峰の街道は、魔物の出る回数が増えてきた。霜柱の杖がひとつあれば、見回りの者にも分けられる。', reward: { sp: 300, gem: 15 } },
-  { id: 'g2', chain: 'guard', item: 'frostmantle', n: 1, q: 400, ch: 7, title: '霜の外套', text: '杖のおかげで峰の見回りが楽になったよ。こんどは寒さをしのぐ霜の外套を頼む。厚手なのがいいな。', reward: { sp: 350, gem: 18 } },
-  { id: 'g3', chain: 'guard', item: 'drakestaff', n: 1, q: 450, ch: 7, title: '竜角の杖', text: '峰の奥に竜の気配がするんだ。竜角の杖があれば、見回りの者も心強い。できれば強いのがいい。', reward: { sp: 400, gem: 22, give: [['moondew', 2, 150]] } },
-  { id: 'g4', chain: 'guard', item: 'drakemail', n: 1, q: 550, ch: 8, title: '竜革の鎧', text: '竜の気配は本物だった。竜革の鎧がひとつあれば、正面から受け止められる。頼んだぞ、ユノ。', reward: { sp: 450, gem: 25 } },
+  { id: 'g2', chain: 'guard', item: 'frostmantle', n: 1, q: 400, ch: 7, title: '霜の外套', text: '杖のおかげで峰の見回りが楽になったよ。こんどは寒さをしのぐ霜の外套を頼む。厚手だとありがたい。', reward: { sp: 350, gem: 18 } },
+  { id: 'g3', chain: 'guard', item: 'drakestaff', n: 1, q: 450, ch: 7, title: '竜角の杖', text: '峰の奥に竜の気配がするんだ。竜角の杖があれば、見回りの者も心強い。なるべく強い杖を頼みたい。', reward: { sp: 400, gem: 22, give: [['moondew', 2, 150]] } },
+  { id: 'g4', chain: 'guard', item: 'drakemail', n: 1, q: 550, ch: 8, title: '竜革の鎧', text: '竜の気配は本物だった。竜革の鎧がひとつあれば、正面から受け止められる。任せたい。', reward: { sp: 450, gem: 25 } },
   { id: 'g5', chain: 'guard', item: 'staff3', n: 1, q: 650, ch: 8, title: '暁の星杖', text: '街道の灯りが、夜になるとよく消えるんだ。暁の星杖の明かりがあれば、夜の見回りも安心だ。', reward: { sp: 500, gem: 30 } },
-  { id: 'g6', chain: 'guard', item: 'coat4', n: 1, q: 750, ch: 8, title: '天の羽衣', text: '最後の頼みだ。天の羽衣がひとつあれば、どんな街道でも守り通せる。ユノ、ありがとう。', reward: { sp: 600, gem: 40 } },
+  { id: 'g6', chain: 'guard', item: 'coat4', n: 1, q: 750, ch: 8, title: '天の羽衣', text: '天の羽衣がひとつあれば、どんな街道でも守り通せる。最後にもう一度だけ、力を貸してくれ。', reward: { sp: 600, gem: 40 } },
   // 天気読みソラ(第8〜9章)。雨・霧・星降りの日に役立つ品を求める連鎖。天候そのものを条件にはせず、品の選び方と文言で天候をテーマにする
   { id: 'h1', chain: 'weather', item: 'tidebomb', n: 1, q: 350, ch: 7, title: '雨の日の潮鳴り壺', text: '雨の日の潮の香りは、遠くの天気を読む手がかりになるんだ。潮鳴り壺がひとつあれば、明日の空が読める。', reward: { sp: 300, gem: 15 } },
   { id: 'h2', chain: 'weather', item: 'avalanche', n: 1, q: 400, ch: 7, title: '吹雪の日の雪崩筒', text: '吹雪の日は雪崩が怖い。雪崩筒で小さな雪崩をわざと起こしておけば、旅人も安心して峠を越えられる。', reward: { sp: 350, gem: 18 } },
   { id: 'h3', chain: 'weather', item: 'wraithfire', n: 1, q: 450, ch: 7, title: '霧の日の影火', text: '霧の日は、明かりがあっても先が見えない。影火のゆらめきは、霧の向こうの気配を教えてくれるんだ。', reward: { sp: 400, gem: 22 } },
   { id: 'h4', chain: 'weather', item: 'chimebomb', n: 1, q: 550, ch: 8, title: '霧の日の鳴鐘玉', text: '霧の日に道に迷ったら、鳴鐘玉の音を頼りに戻る。音が届くうちは、まだ帰れるってことさ。', reward: { sp: 450, gem: 25, give: [['moondew', 2, 150]] } },
   { id: 'h5', chain: 'weather', item: 'aurora', n: 1, q: 650, ch: 8, title: '星降りの夜の極光の帳', text: '星降りの夜は、空がいつもと違う色になる。極光の帳があれば、その色をそのまま写し取れるんだ。', reward: { sp: 500, gem: 30 } },
-  { id: 'h6', chain: 'weather', item: 'nova', n: 1, q: 750, ch: 8, title: '星降りの夜の大花火', text: '最後の頼みだ。星降りの夜の大花火がひとつあれば、空の星と地上の光がひとつになる。ユノ、ありがとう。', reward: { sp: 600, gem: 40 } },
+  { id: 'h6', chain: 'weather', item: 'nova', n: 1, q: 750, ch: 8, title: '星降りの夜の大花火', text: '締めは星降りの夜の大花火。ひとつあれば、空の星と地上の光がひとつになるんだ。', reward: { sp: 600, gem: 40 } },
   // 白雪の峰の山小屋の主人ユキ(第8〜9章)。峰の素材でできた中間素材と、峰の品を求める連鎖
   { id: 'i1', chain: 'snow', item: 'snowsteel', n: 2, q: 350, ch: 7, title: '峰の戸口の金具', text: '山小屋の戸口の金具が、雪の重みで曲がっちまった。霜鍛え鋼が二つあれば、冬のあいだも戸が開く。', reward: { sp: 300, gem: 15 } },
   { id: 'i2', chain: 'snow', item: 'warmoil', n: 2, q: 400, ch: 7, title: '小屋の灯りの油', text: '峰の夜は長いからね。ぬくもり油が二つあれば、灯りも暖もひと冬もつんだ。', reward: { sp: 350, gem: 18 } },
   { id: 'i3', chain: 'snow', item: 'icecore', n: 1, q: 450, ch: 7, title: '氷の核のつらら', text: '小屋の屋根に氷の核でつららを作ると、雪崩が来る前にきしむ音で知らせてくれるんだ。ひとつだけ頼むよ。', reward: { sp: 400, gem: 22, give: [['moondew', 2, 150]] } },
   { id: 'i4', chain: 'snow', item: 'rainbowbrick', n: 2, q: 550, ch: 8, title: '虹焼き石の囲炉裏', text: '囲炉裏の石が割れたんだ。虹焼き石なら、火を入れると七色に光って、泊まる旅人も喜ぶだろう。', reward: { sp: 450, gem: 25 } },
   { id: 'i5', chain: 'snow', item: 'icelance', n: 1, q: 650, ch: 8, title: '氷槍の雪かき', text: '峰の雪は硬くて、ふつうの道具じゃ歯が立たない。氷槍がひとつあれば、凍った雪も突き崩せる。', reward: { sp: 500, gem: 30 } },
-  { id: 'i6', chain: 'snow', item: 'blizzard', n: 1, q: 750, ch: 8, title: '吹雪の箱の見張り', text: '最後の頼みだ。吹雪の箱がひとつあれば、吹雪の夜でも峰の様子が見張れる。ユノ、ありがとう。', reward: { sp: 600, gem: 40 } },
+  { id: 'i6', chain: 'snow', item: 'blizzard', n: 1, q: 750, ch: 8, title: '吹雪の箱の見張り', text: '吹雪の箱がひとつあれば、吹雪の夜でも峰の様子が見張れる。これで小屋の冬支度は万全だよ。', reward: { sp: 600, gem: 40 } },
   // 蜃気楼の骨董商リラ(第8〜9章)。複製釜で増やせる「同じ品を二つ」を求める連鎖。装飾品は身に着けているものは納められないので、予備をひとつ作る(複製する)ことになる
-  { id: 'j1', chain: 'dup', item: 'shellcharm', n: 2, q: 350, ch: 7, title: '貝合わせの二つ貝', text: '貝合わせは、二つそろって初めて遊べるんだ。ひとつ作って、複製釜でもうひとつ増やしてくれればいい。できればきれいなのを頼むよ。', reward: { sp: 300, gem: 15 } },
+  { id: 'j1', chain: 'dup', item: 'shellcharm', n: 2, q: 350, ch: 7, title: '貝合わせの二つ貝', text: '貝合わせは、二つそろって初めて遊べるんだ。ひとつ作って、複製釜でもうひとつ増やしてくれればいい。きれいに仕上がったやつがいいな。', reward: { sp: 300, gem: 15 } },
   { id: 'j2', chain: 'dup', item: 'mirrorcharm', n: 2, q: 400, ch: 7, title: '向かい合う写し鏡', text: '写し鏡は、向かい合わせに置くと奥行きが無限に見えるのさ。同じ鏡を二つ、頼めるかい。', reward: { sp: 350, gem: 18 } },
   { id: 'j3', chain: 'dup', item: 'resocharm', n: 2, q: 450, ch: 7, title: '重なる共鳴の腕輪', text: '共鳴の腕輪は、二つそろえると音が重なって響くんだ。同じ腕輪を二つ、頼むよ。', reward: { sp: 400, gem: 22 } },
-  { id: 'j4', chain: 'dup', item: 'snowcharm', n: 2, q: 550, ch: 8, title: '左右でひとつの雪華', text: '雪華の髪飾りは、左右でひとつの模様になるんだ。同じ飾りを二つ、できれば冷たいままのを頼むよ。', reward: { sp: 450, gem: 25, give: [['moondew', 2, 150]] } },
+  { id: 'j4', chain: 'dup', item: 'snowcharm', n: 2, q: 550, ch: 8, title: '左右でひとつの雪華', text: '雪華の髪飾りは、左右でひとつの模様になるんだ。同じ飾りを二つ、涼しげな色合いだとうれしいよ。', reward: { sp: 450, gem: 25, give: [['moondew', 2, 150]] } },
   { id: 'j5', chain: 'dup', item: 'dragoncharm', n: 2, q: 650, ch: 8, title: '見つめ合う竜眼', text: '竜眼の首飾りは、対にして飾ると竜の目がこっちを見ている気がするんだ。同じ首飾りを二つ、頼んだよ。', reward: { sp: 500, gem: 30 } },
-  { id: 'j6', chain: 'dup', item: 'starcharm', n: 2, q: 750, ch: 8, title: '星巡りの環の対', text: '最後の頼みだ。星巡りの環を二つそろえれば、市跡の棚もようやく完成さ。ユノ、ありがとう。', reward: { sp: 600, gem: 40 } },
+  { id: 'j6', chain: 'dup', item: 'starcharm', n: 2, q: 750, ch: 8, title: '星巡りの環の対', text: '星巡りの環を二つそろえれば、市跡の棚もようやく完成さ。長い付き合いになったね。', reward: { sp: 600, gem: 40 } },
   // からくれ砂丘の隊商の頭ザム(第8〜9章)。砂丘の素材でできた中間素材と、砂丘の品を求める連鎖
-  { id: 'k1', chain: 'sand', item: 'amberoil', n: 2, q: 350, ch: 7, title: '隊商の灯りの琥珀油', text: '砂丘の夜は真っ暗でね。琥珀油が二つあれば、隊商の灯りがひと晩もつんだ。できれば澄んだのを頼むよ。', reward: { sp: 300, gem: 15 } },
+  { id: 'k1', chain: 'sand', item: 'amberoil', n: 2, q: 350, ch: 7, title: '隊商の灯りに琥珀油', text: '砂丘の夜は真っ暗でね。琥珀油が二つあれば、隊商の灯りがひと晩もつんだ。澄んだ油だと煤が出なくていい。', reward: { sp: 300, gem: 15 } },
   { id: 'k2', chain: 'sand', item: 'drybalm', n: 2, q: 400, ch: 7, title: '乾き薬種の携行薬', text: '砂丘の乾きは、喉だけじゃなく体の中まで乾かすんだ。乾き薬種が二つあれば、隊商の者も安心して歩ける。', reward: { sp: 350, gem: 18 } },
-  { id: 'k3', chain: 'sand', item: 'firesalt', n: 2, q: 450, ch: 7, title: '爆ぜ塩の狼煙', text: '砂嵐の夜は、仲間とはぐれちまう。爆ぜ塩を燃やすとパチパチと音を立てて、遠くからでも居場所がわかるんだ。できれば勢いのいいのを頼むよ。', reward: { sp: 400, gem: 22, give: [['moondew', 2, 150]] } },
-  { id: 'k4', chain: 'sand', item: 'starpaper', n: 2, q: 550, ch: 8, title: '星写し紙の古地図', text: '砂に埋もれた街道は、地図がなきゃ歩けない。星写し紙が二枚あれば、星の位置から古い道を写し取れるんだ。頼んだぞ、ユノ。', reward: { sp: 450, gem: 25 } },
+  { id: 'k3', chain: 'sand', item: 'firesalt', n: 2, q: 450, ch: 7, title: '爆ぜ塩の狼煙', text: '砂嵐の夜は、仲間とはぐれちまう。爆ぜ塩を燃やすとパチパチと音を立てて、遠くからでも居場所がわかるんだ。音は大きいほどいい。', reward: { sp: 400, gem: 22, give: [['moondew', 2, 150]] } },
+  { id: 'k4', chain: 'sand', item: 'starpaper', n: 2, q: 550, ch: 8, title: '星写し紙の古地図', text: '砂に埋もれた街道は、地図がなきゃ歩けない。星写し紙が二枚あれば、星の位置から古い道を写し取れるんだ。頼りにしてるぞ。', reward: { sp: 450, gem: 25 } },
   { id: 'k5', chain: 'sand', item: 'hardwood', n: 2, q: 650, ch: 8, title: '鉄木の板の荷台', text: '砂丘の荷車は、ふつうの板じゃすぐに割れちまう。鉄木の板が二枚あれば、遺跡の石材だって運べる。', reward: { sp: 500, gem: 30 } },
-  { id: 'k6', chain: 'sand', item: 'sandstorm', n: 1, q: 750, ch: 8, title: '砂嵐の瓶の道しるべ', text: '最後の頼みだ。砂嵐の瓶がひとつあれば、嵐の夜でも砂丘の道が読める。瓶の中の嵐が、進むべき方角を教えてくれるんだ。ユノ、ありがとう。', reward: { sp: 600, gem: 40 } },
+  { id: 'k6', chain: 'sand', item: 'sandstorm', n: 1, q: 750, ch: 8, title: '砂嵐の瓶の道しるべ', text: '隊商からの締めの注文だ。砂嵐の瓶がひとつあれば、嵐の夜でも砂丘の道が読める。瓶の中の嵐が、進むべき方角を教えてくれる。', reward: { sp: 600, gem: 40 } },
   // 硝子の庭の硝子職人エマ(第8〜9章)。庭の硝子・音・鏡にまつわる中間素材と品を求める連鎖
   { id: 'l1', chain: 'glass', item: 'crystalthread', n: 2, q: 350, ch: 7, title: '庭の垣根の水晶糸', text: '庭の垣根に絡ませる蔦を、水晶糸で結び直したいんだ。糸が澄んでいるほど、風の通る音がきれいに響くんだよ。', reward: { sp: 300, gem: 15 } },
   { id: 'l2', chain: 'glass', item: 'resonator', n: 2, q: 400, ch: 7, title: '温室の風鈴の響き核', text: '温室の天井に吊るす風鈴の芯にするんだ。響き核が二つあれば、硝子の花が風に揺れるたびに音が重なって聞こえるのさ。', reward: { sp: 350, gem: 18 } },
   { id: 'l3', chain: 'glass', item: 'moonsalt', n: 2, q: 450, ch: 7, title: '月夜の硝子の塩', text: '月夜にだけ吹く硝子には、月の塩が要るんだ。月の塩が二つあれば、ひと月分の硝子が吹ける。塩をまぶすと、硝子の表面が月の光を受けてほのかに光るのさ。', reward: { sp: 400, gem: 22, give: [['moondew', 2, 150]] } },
-  { id: 'l4', chain: 'glass', item: 'prismshot', n: 1, q: 550, ch: 8, title: '虹の映る虹光筒', text: '温室の奥に虹が映る仕掛けを作りたいんだ。虹光筒がひとつあれば、晴れた昼に天井いっぱいの虹が見られる。頼んだよ、ユノ。', reward: { sp: 450, gem: 25 } },
-  { id: 'l5', chain: 'glass', item: 'lullaby', n: 1, q: 650, ch: 8, title: '庭の眠りの子守の鈴', text: '夜になると、庭の硝子の花がぽつぽつと音を立てて眠るんだ。子守の鈴の音色があれば、花たちもすやすや眠れるのさ。', reward: { sp: 500, gem: 30 } },
-  { id: 'l6', chain: 'glass', item: 'chimestaff', n: 1, q: 750, ch: 8, title: '庭の調べに鈴鳴りの杖', text: '最後の頼みだ。鈴鳴りの杖がひとつあれば、庭じゅうの硝子がひとつの調べで鳴り出す。ユノ、ありがとう。', reward: { sp: 600, gem: 40 } },
+  { id: 'l4', chain: 'glass', item: 'prismshot', n: 1, q: 550, ch: 8, title: '虹の映る虹光筒', text: '温室の奥に虹が映る仕掛けを作りたいんだ。虹光筒がひとつあれば、晴れた昼に天井いっぱいの虹が見られる。楽しみにしてるよ。', reward: { sp: 450, gem: 25 } },
+  { id: 'l5', chain: 'glass', item: 'lullaby', n: 1, q: 650, ch: 8, title: '庭の眠りに子守の鈴', text: '夜になると、庭の硝子の花がぽつぽつと音を立てて眠るんだ。子守の鈴の音色があれば、花たちもすやすや眠れるのさ。', reward: { sp: 500, gem: 30 } },
+  { id: 'l6', chain: 'glass', item: 'chimestaff', n: 1, q: 750, ch: 8, title: '庭の調べに鈴鳴りの杖', text: '鈴鳴りの杖がひとつあれば、庭じゅうの硝子がひとつの調べで鳴り出すのさ。最後の仕上げを手伝っておくれ。', reward: { sp: 600, gem: 40 } },
   // 赤火の山の竜飼いカガリ(第8〜9章)。山の素材でできた中間素材と、竜の訓練の品を求める連鎖
-  { id: 'm1', chain: 'fire', item: 'drakeleather', n: 2, q: 350, ch: 7, title: '竜の首輪の竜革', text: '竜の首輪がすり切れちまった。竜革が二つあれば、新しい首輪が作れるんだ。できれば丈夫なのを頼むよ。', reward: { sp: 300, gem: 15 } },
-  { id: 'm2', chain: 'fire', item: 'hellingot', n: 2, q: 400, ch: 7, title: '爪とぎ台の灼鉄', text: '竜の爪とぎ台の金具が、山の熱で曲がっちまった。灼鉄が二つあれば、また固い台が作れる。できれば熱いままのを頼むよ。', reward: { sp: 350, gem: 18 } },
-  { id: 'm3', chain: 'fire', item: 'firecore', n: 1, q: 450, ch: 7, title: '寝床の火の炎の核', text: '竜の寝床の火が弱まってきた。炎の核がひとつあれば、冬のあいだも寝床が暖かいままなんだ。できれば熱いままのを頼むよ。', reward: { sp: 400, gem: 22, give: [['moondew', 2, 150]] } },
-  { id: 'm4', chain: 'fire', item: 'spiritoil', n: 2, q: 550, ch: 8, title: '鱗磨きの霊木の油', text: '竜の鱗は、霊木の油で磨くとつやが出るんだ。油が二つあれば、鱗も爪もぴかぴかさ。頼んだぞ、ユノ。', reward: { sp: 450, gem: 25 } },
-  { id: 'm5', chain: 'fire', item: 'meltbomb', n: 1, q: 650, ch: 8, title: '訓練の的の灼熱弾', text: '竜の訓練に灼熱弾を使うんだ。弾がひとつあれば、竜も本気で火を吐く練習ができる。頼んだよ、ユノ。', reward: { sp: 500, gem: 30 } },
-  { id: 'm6', chain: 'fire', item: 'dragonfang', n: 1, q: 750, ch: 8, title: '竜を繋ぐ竜牙杭', text: '最後の頼みだ。竜牙杭がひとつあれば、竜を繋ぐ杭がようやく完成する。ユノ、ありがとう。', reward: { sp: 600, gem: 40 } },
+  { id: 'm1', chain: 'fire', item: 'drakeleather', n: 2, q: 350, ch: 7, title: '竜の首輪の竜革', text: '竜の首輪がすり切れちまった。竜革が二つあれば、新しい首輪が作れるんだ。丈夫な革がいい。', reward: { sp: 300, gem: 15 } },
+  { id: 'm2', chain: 'fire', item: 'hellingot', n: 2, q: 400, ch: 7, title: '爪とぎ台の灼鉄', text: '竜の爪とぎ台の金具が、山の熱で曲がっちまった。灼鉄が二つあれば、また固い台が作れる。熱いうちに打ちたいんだ。', reward: { sp: 350, gem: 18 } },
+  { id: 'm3', chain: 'fire', item: 'firecore', n: 1, q: 450, ch: 7, title: '寝床の火の炎の核', text: '竜の寝床の火が弱まってきた。炎の核がひとつあれば、冬のあいだも寝床が暖かいままなんだ。', reward: { sp: 400, gem: 22, give: [['moondew', 2, 150]] } },
+  { id: 'm4', chain: 'fire', item: 'spiritoil', n: 2, q: 550, ch: 8, title: '鱗磨きの霊木の油', text: '竜の鱗は、霊木の油で磨くとつやが出るんだ。油が二つあれば、鱗も爪もぴかぴかさ。', reward: { sp: 450, gem: 25 } },
+  { id: 'm5', chain: 'fire', item: 'meltbomb', n: 1, q: 650, ch: 8, title: '訓練の的の灼熱弾', text: '竜の訓練に灼熱弾を使うんだ。弾がひとつあれば、竜も本気で火を吐く練習ができる。', reward: { sp: 500, gem: 30 } },
+  { id: 'm6', chain: 'fire', item: 'dragonfang', n: 1, q: 750, ch: 8, title: '竜を繋ぐ竜牙杭', text: '竜牙杭がひとつあれば、竜を繋ぐ杭がようやく完成する。世話になったな。これが最後の注文だ。', reward: { sp: 600, gem: 40 } },
   // 星の塔の番人テル(第9章)。塔の中間素材と、塔のてっぺんにふさわしい杖を求める連鎖。6件とも第9章(tier 8 の品は第9章からしか心得で覚えられないため)。装備中の杖は納められないので、予備をひとつ作ることになる
   { id: 'n1', chain: 'tower', item: 'stardust', n: 2, q: 550, ch: 8, title: '塔の壁の星屑錬り', text: '塔の壁に星屑錬りを塗ると、星明かりをため込んで夜もほのかに光るんだ。二つあれば、てっぺんの部屋ひとつ分になる。', reward: { sp: 300, gem: 15 } },
-  { id: 'n2', chain: 'tower', item: 'skycloth', n: 2, q: 600, ch: 8, title: '塔の帳の天の羽衣地', text: '塔の窓に掛ける帳は、天の羽衣地でないと星の光を通さないんだ。二つあれば、てっぺんの部屋の窓が全部おおえる。頼んだぞ、ユノ。', reward: { sp: 350, gem: 18 } },
-  { id: 'n3', chain: 'tower', item: 'starsteel', n: 2, q: 650, ch: 8, title: '塔の階段の星鋼', text: '階段の手すりを星鋼で打ち直したいんだ。二つあれば、てっぺんまでまっすぐ上れる。できれば強いのがいい。', reward: { sp: 400, gem: 22, give: [['moondew', 2, 150]] } },
-  { id: 'n4', chain: 'tower', item: 'essence4', n: 2, q: 700, ch: 8, title: '塔の祈りの暁の精髄', text: '暁の精髄は、夜明けの塔に灯る光そのものさ。番人の祈りの灯に、二つほど分けてくれないかい。できれば澄んだのを頼むよ。', reward: { sp: 450, gem: 25 } },
-  { id: 'n5', chain: 'tower', item: 'dawnglass', n: 2, q: 750, ch: 8, title: '塔の窓の暁の硝子', text: '塔の窓ガラスが、星降りの夜に割れちまった。暁の硝子が二つあれば、朝日の色をそのまま写す窓になる。頼んだよ、ユノ。', reward: { sp: 500, gem: 30 } },
-  { id: 'n6', chain: 'tower', item: 'staff4', n: 1, q: 800, ch: 8, title: '塔の番人の杖', text: '最後の頼みだ。天頂の星杖がひとつあれば、塔の番人も一人前さ。ユノ、ありがとう。', reward: { sp: 600, gem: 40 } },
+  { id: 'n2', chain: 'tower', item: 'skycloth', n: 2, q: 600, ch: 8, title: '塔の帳に天の羽衣地', text: '塔の窓に掛ける帳は、天の羽衣地でないと星の光を通さないんだ。二つあれば、てっぺんの部屋の窓が全部おおえる。', reward: { sp: 350, gem: 18 } },
+  { id: 'n3', chain: 'tower', item: 'starsteel', n: 2, q: 650, ch: 8, title: '塔の階段の星鋼', text: '階段の手すりを星鋼で打ち直したいんだ。二つあれば、てっぺんまでまっすぐ上れる。頑丈な鋼がいい。', reward: { sp: 400, gem: 22, give: [['moondew', 2, 150]] } },
+  { id: 'n4', chain: 'tower', item: 'essence4', n: 2, q: 700, ch: 8, title: '塔の祈りの暁の精髄', text: '暁の精髄は、夜明けの塔に灯る光そのものさ。番人の祈りの灯に、二つほど分けてくれないかい。', reward: { sp: 450, gem: 25 } },
+  { id: 'n5', chain: 'tower', item: 'dawnglass', n: 2, q: 750, ch: 8, title: '塔の窓の暁の硝子', text: '塔の窓ガラスが、星降りの夜に割れちまった。暁の硝子が二つあれば、朝日の色をそのまま写す窓になる。', reward: { sp: 500, gem: 30 } },
+  { id: 'n6', chain: 'tower', item: 'staff4', n: 1, q: 800, ch: 8, title: '塔の番人の杖', text: '天頂の星杖がひとつあれば、わしも一人前の番人を名乗れる。最後の頼み、聞いてくれるか。', reward: { sp: 600, gem: 40 } },
   // 星の塔の道先案内人ミチル(第8〜9章)。塔への道のりに要る品と、塔のてっぺんにふさわしい品を求める連鎖。
   // 塔に絡む品は残り少ないため、第8章の3件は塔のレシピの環に入る素材でできた品(火の鳥の羽箒・地鳴り槌)と
   // 星の名を持つ品(星しずくの秘薬)、第9章の3件は残りの tier 8 の品(箒星・星織りの衣)と星の名を持つ杖(青鉄の星杖)で補った。
   // 銀河瓶はひらめき品(心得がない)で、火渡りの護符は物語の品(key)なので、どちらも頼みには出せない
-  { id: 'o1', chain: 'guide', item: 'phoenix', n: 1, q: 350, ch: 7, title: '塔への道の火の鳥の羽箒', text: '塔への道のりは長くてね。火の鳥の羽箒がひとつあれば、道すがらの傷も癒やせるんだ。できれば効き目のいいのを頼むよ。', reward: { sp: 300, gem: 15 } },
-  { id: 'o2', chain: 'guide', item: 'quake', n: 1, q: 400, ch: 7, title: '落石砕きの地鳴り槌', text: '塔への道は、落石でふさがれちまうことがあるんだ。地鳴り槌がひとつあれば、道をふさいだ岩も砕ける。できれば強いのがいい。', reward: { sp: 350, gem: 18 } },
-  { id: 'o3', chain: 'guide', item: 'tonic', n: 1, q: 450, ch: 7, title: '道中の星しずくの秘薬', text: '塔への道のりは、夜になるとぐっと冷えるんだ。星しずくの秘薬がひとつあれば、道案内の者も安心して歩ける。できれば濃いめのを頼むよ。', reward: { sp: 400, gem: 22, give: [['moondew', 2, 150]] } },
-  { id: 'o4', chain: 'guide', item: 'staff2', n: 1, q: 550, ch: 8, title: '夜道の青鉄の星杖', text: '塔への道は、星の位置で方角を読むんだ。青鉄の星杖がひとつあれば、夜道でも道を見失わない。できればまっすぐなのを頼むよ。', reward: { sp: 450, gem: 25 } },
-  { id: 'o5', chain: 'guide', item: 'broomstar', n: 1, q: 650, ch: 8, title: 'てっぺんの箒星', text: '塔のてっぺんは、星屑が積もってね。箒星がひとつあれば、星屑を掃き清められるんだ。できれば切れ味のいいのを頼むよ。', reward: { sp: 500, gem: 30 } },
-  { id: 'o6', chain: 'guide', item: 'coat3', n: 1, q: 750, ch: 8, title: 'てっぺんの星織りの衣', text: '最後の頼みだ。星織りの衣がひとつあれば、塔のてっぺんの寒さも星の光も、まとうだけでしのげる。ユノ、ありがとう。', reward: { sp: 600, gem: 40 } },
+  { id: 'o1', chain: 'guide', item: 'phoenix', n: 1, q: 350, ch: 7, title: '塔への道に火の鳥の羽箒', text: '塔への道のりは長くてね。火の鳥の羽箒がひとつあれば、道すがらの傷も癒やせるんだ。効き目が強いと心強いな。', reward: { sp: 300, gem: 15 } },
+  { id: 'o2', chain: 'guide', item: 'quake', n: 1, q: 400, ch: 7, title: '落石砕きの地鳴り槌', text: '塔への道は、落石でふさがれちまうことがあるんだ。地鳴り槌がひとつあれば、道をふさいだ岩も砕ける。', reward: { sp: 350, gem: 18 } },
+  { id: 'o3', chain: 'guide', item: 'tonic', n: 1, q: 450, ch: 7, title: '道中の星しずくの秘薬', text: '塔への道のりは、夜になるとぐっと冷えるんだ。星しずくの秘薬がひとつあれば、道案内の者も安心して歩ける。', reward: { sp: 400, gem: 22, give: [['moondew', 2, 150]] } },
+  { id: 'o4', chain: 'guide', item: 'staff2', n: 1, q: 550, ch: 8, title: '夜道の青鉄の星杖', text: '塔への道は、星の位置で方角を読むんだ。青鉄の星杖がひとつあれば、夜道でも道を見失わない。', reward: { sp: 450, gem: 25 } },
+  { id: 'o5', chain: 'guide', item: 'broomstar', n: 1, q: 650, ch: 8, title: 'てっぺんの箒星', text: '塔のてっぺんは、星屑が積もってね。箒星がひとつあれば、星屑を掃き清められるんだ。', reward: { sp: 500, gem: 30 } },
+  { id: 'o6', chain: 'guide', item: 'coat3', n: 1, q: 750, ch: 8, title: 'てっぺんの星織りの衣', text: '案内の締めくくりは、星織りの衣。ひとつあれば、塔のてっぺんの寒さも星の光も、まとうだけでしのげるんだ。', reward: { sp: 600, gem: 40 } },
   // 鏡ヶ湖の漁師ナギ(第3〜5章)。湖の素材でできた中間素材を求める連鎖。実測の結果、tier 2 で未使用かつ
   // 心得レシピありの中間素材は水硝子・魚醤・水蜘蛛の糸・真珠粉・絹わた・かため炭のちょうど6種だった。
   // いずれも tier 2 なので第3章(ch 2)から心得で覚えられ、第3章から開く。品質は章の上限の内側に収めた。
   // 報酬は開始章に合わせた額(SP 100→350・ジェム 5→20)。3件目にお礼に月露2個・品質150。
-  { id: 'p1', chain: 'lake', item: 'glass', n: 2, q: 100, ch: 2, title: '湖の窓の水硝子', text: '湖の小屋の窓が割れちまった。水硝子が二つあれば、湖の色をそのまま写す窓になる。できれば澄んだのを頼むよ。', reward: { sp: 100, gem: 5 } },
-  { id: 'p2', chain: 'lake', item: 'pickle', n: 2, q: 150, ch: 2, title: '舟の漬け汁の魚醤', text: '湖の魚を漬ける魚醤が切れちまった。魚醤が二つあれば、舟の上の飯もひと味ちがうんだ。できれば香りのいいのを頼むよ。', reward: { sp: 140, gem: 8 } },
-  { id: 'p3', chain: 'lake', item: 'twine', n: 2, q: 200, ch: 3, title: '網の繕いの水蜘蛛の糸', text: '網がほつれて魚が逃げちまうんだ。水蜘蛛の糸が二つあれば、網の目もきっちり繕える。できれば強いのがいい。', reward: { sp: 180, gem: 10, give: [['moondew', 2, 150]] } },
+  { id: 'p1', chain: 'lake', item: 'glass', n: 2, q: 100, ch: 2, title: '湖の窓の水硝子', text: '湖の小屋の窓が割れちまった。水硝子が二つあれば、湖の色をそのまま写す窓になる。', reward: { sp: 100, gem: 5 } },
+  { id: 'p2', chain: 'lake', item: 'pickle', n: 2, q: 150, ch: 2, title: '舟の上の魚醤', text: '湖の魚を漬ける魚醤が切れちまった。魚醤が二つあれば、舟の上の飯もひと味ちがうんだ。香りが立つやつだと、なおいい。', reward: { sp: 140, gem: 8 } },
+  { id: 'p3', chain: 'lake', item: 'twine', n: 2, q: 200, ch: 3, title: '網の繕いの水蜘蛛の糸', text: '網がほつれて魚が逃げちまうんだ。水蜘蛛の糸が二つあれば、網の目もきっちり繕える。切れにくい糸を頼む。', reward: { sp: 180, gem: 10, give: [['moondew', 2, 150]] } },
   { id: 'p4', chain: 'lake', item: 'pearlpowder', n: 2, q: 250, ch: 3, title: '舟の灯りの真珠粉', text: '夜の湖は真っ暗でね。真珠粉を灯りに混ぜると、ほのかに光って魚も寄ってくるんだ。二つほど分けてくれないかい。', reward: { sp: 230, gem: 13 } },
-  { id: 'p5', chain: 'lake', item: 'silkfloss', n: 2, q: 300, ch: 4, title: '浮きの絹わた', text: '浮きの芯には絹わたがちょうどいいんだ。絹わたが二つあれば、湖のさざ波にも浮きが沈まない。できれば軽いのがいい。', reward: { sp: 280, gem: 16 } },
-  { id: 'p6', chain: 'lake', item: 'charcoal', n: 2, q: 350, ch: 4, title: '湖畔のかまどのかため炭', text: '最後の頼みだ。かため炭が二つあれば、湖畔のかまどもひと冬もつ。獲れたての魚を焼く煙も、湖の朝にぴったりさ。ユノ、ありがとう。', reward: { sp: 350, gem: 20 } },
+  { id: 'p5', chain: 'lake', item: 'silkfloss', n: 2, q: 300, ch: 4, title: '浮きの絹わた', text: '浮きの芯には絹わたがちょうどいいんだ。絹わたが二つあれば、湖のさざ波にも浮きが沈まない。軽いほど浮きがいいんだ。', reward: { sp: 280, gem: 16 } },
+  { id: 'p6', chain: 'lake', item: 'charcoal', n: 2, q: 350, ch: 4, title: '湖畔のかまどのかため炭', text: '漁の相談はこれで仕舞いだ。かため炭が二つあれば、湖畔のかまどもひと冬もつ。獲れたての魚を焼く煙も、湖の朝にぴったりさ。', reward: { sp: 350, gem: 20 } },
   // 露の森の木こりヒノ(第2〜4章)。森の素材でできた中間素材を求める連鎖。実測の結果、tier 1 で未使用かつ
   // 心得レシピありの中間素材はなめし革・にかわ・若葉の精髄・草の染め水・貝の粉のちょうど5種だった。
   // 6件目は、なめし革を環に使う革の胴着で補った(防具なので1個納め、身に着けたものは納められない)。
   // いずれも tier 1 なので第2章(ch 1)から心得で覚えられ、第2章から開く。品質は章の上限の内側に収めた。
   // 報酬は開始章に合わせた額(SP 80→320・ジェム 4→18)。3件目にお礼に月露2個・品質150。
-  { id: 'q1', chain: 'forest', item: 'leather', n: 2, q: 100, ch: 1, title: '森仕事のなめし革', text: '森の仕事は、服も道具もすぐボロボロになるんだ。なめし革が二つあれば、手袋も腰当ても直せる。できれば丈夫なのを頼むよ。', reward: { sp: 80, gem: 4 } },
-  { id: 'q2', chain: 'forest', item: 'glue', n: 2, q: 150, ch: 1, title: 'ゆるんだ柄ににかわ', text: '斧の柄がゆるんできたんだ。にかわが二つあれば、柄も刃もがっちり留まる。できれば粘りのいいのを頼むよ。', reward: { sp: 120, gem: 6 } },
-  { id: 'q3', chain: 'forest', item: 'essence1', n: 2, q: 200, ch: 2, title: '若芽の若葉の精髄', text: '切った木の切り株から、春には若芽が出るんだ。若葉の精髄が二つあれば、森の芽吹きも早まる気がするよ。できれば青いのを頼むよ。', reward: { sp: 160, gem: 8, give: [['moondew', 2, 150]] } },
-  { id: 'q4', chain: 'forest', item: 'dyewater', n: 2, q: 250, ch: 2, title: '目印の草の染め水', text: '切る木には目印を付けるんだ。草の染め水が二つあれば、霧の森でも目印が見える。できれば色の濃いのがいいな。', reward: { sp: 200, gem: 11 } },
-  { id: 'q5', chain: 'forest', item: 'bonemeal', n: 2, q: 300, ch: 3, title: '土に返す貝の粉', text: '木を切ったあとの土には、貝の粉をまくんだ。土がやわらかくなって、若木がよく育つ。できれば細かいのがいいな。', reward: { sp: 260, gem: 14 } },
-  { id: 'q6', chain: 'forest', item: 'leathercoat', n: 1, q: 350, ch: 3, title: '森の仕事着の革の胴着', text: '最後の頼みだ。革の胴着がひとつあれば、棘だらけの薮も平気で分け入れる。ユノのおかげで、森の仕事がずいぶん楽になった。ありがとう。', reward: { sp: 320, gem: 18 } },
+  { id: 'q1', chain: 'forest', item: 'leather', n: 2, q: 100, ch: 1, title: '森仕事のなめし革', text: '森の仕事は、服も道具もすぐボロボロになるんだ。なめし革が二つあれば、手袋も腰当ても直せる。厚くて丈夫なのがありがたい。', reward: { sp: 80, gem: 4 } },
+  { id: 'q2', chain: 'forest', item: 'glue', n: 2, q: 150, ch: 1, title: 'ゆるんだ柄ににかわ', text: '斧の柄がゆるんできたんだ。にかわが二つあれば、柄も刃もがっちり留まる。', reward: { sp: 120, gem: 6 } },
+  { id: 'q3', chain: 'forest', item: 'essence1', n: 2, q: 200, ch: 2, title: '若芽に若葉の精髄', text: '切った木の切り株から、春には若芽が出るんだ。若葉の精髄が二つあれば、森の芽吹きも早まる気がするよ。', reward: { sp: 160, gem: 8, give: [['moondew', 2, 150]] } },
+  { id: 'q4', chain: 'forest', item: 'dyewater', n: 2, q: 250, ch: 2, title: '目印に草の染め水', text: '切る木には目印を付けるんだ。草の染め水が二つあれば、霧の森でも目印が見える。色が濃いほど見つけやすい。', reward: { sp: 200, gem: 11 } },
+  { id: 'q5', chain: 'forest', item: 'bonemeal', n: 2, q: 300, ch: 3, title: '土に返す貝の粉', text: '木を切ったあとの土には、貝の粉をまくんだ。土がやわらかくなって、若木がよく育つ。', reward: { sp: 260, gem: 14 } },
+  { id: 'q6', chain: 'forest', item: 'leathercoat', n: 1, q: 350, ch: 3, title: '森仕事に革の胴着', text: '締めに革の胴着を頼みたい。ひとつあれば、棘だらけの薮も平気で分け入れる。ユノのおかげで、森の仕事がずいぶん楽になった。ありがとう。', reward: { sp: 320, gem: 18 } },
   // 風見の丘の狩人ハル(第2〜4章)。攻撃の道具を求める連鎖。実測の結果、未使用かつ心得レシピありの
   // 攻撃の道具(kind=item・target one/all)は13種あり、そのうち tier 0〜3 の6種を章に沿って選んだ。
   // 回復の品では elixir ただ1種しか未使用の心得レシピがなく、6件連鎖が組めなかったため、攻撃の道具に
   // テーマを変えた(バッチ56の担当の実測)。いずれも tier <= 章で、第2章(ch 1)から開く。
   // 品質は章の上限の内側に収めた。報酬は開始章に合わせた額(SP 80→320・ジェム 4→18)。
   // 3件目にお礼に月露2個・品質150。
-  { id: 'r1', chain: 'hunt', item: 'bomb', n: 2, q: 100, ch: 1, title: '狩りの口火にぱちぱち爆弾', text: '丘の魔物は、音と光に驚いて怯むんだ。ぱちぱち爆弾が二つあれば、狩りの出だしがぐっと楽になる。できれば勢いのいいのを頼むよ。', reward: { sp: 80, gem: 4 } },
-  { id: 'r2', chain: 'hunt', item: 'stoneshot', n: 2, q: 150, ch: 1, title: '遠当てのつぶて袋', text: 'つぶて袋は、遠くの魔物に当てるのにちょうどいいんだ。二つあれば、罠にかけるまでの時間が稼げる。できれば重いのがいいな。', reward: { sp: 120, gem: 6 } },
-  { id: 'r3', chain: 'hunt', item: 'frost', n: 2, q: 200, ch: 2, title: '寒い夜のこおり玉', text: '寒い夜の狩りには、こおり玉が欠かせないんだ。凍った魔物は足が止まるからね。二つ、できれば冷たいのを頼むよ。', reward: { sp: 160, gem: 8, give: [['moondew', 2, 150]] } },
-  { id: 'r4', chain: 'hunt', item: 'gale', n: 2, q: 250, ch: 2, title: '群れを散らすつむじ扇', text: 'つむじ扇は、群れを散らすのに使うんだ。二つあれば、囲まれる前に道が開ける。できれば風の強いのがいいな。', reward: { sp: 200, gem: 11 } },
-  { id: 'r5', chain: 'hunt', item: 'zap', n: 2, q: 300, ch: 3, title: '鎧通しのいなずま筒', text: 'いなずま筒は、鎧を着た魔物にも通じるんだ。二つ、できれば痺れの強いのを頼むよ。', reward: { sp: 260, gem: 14 } },
-  { id: 'r6', chain: 'hunt', item: 'flare', n: 2, q: 350, ch: 3, title: '洞窟の明かりの坑道花火', text: '最後の頼みだ。坑道花火が二つあれば、暗い洞窟の奥の狩りも、夜の丘の見張りも明るくなる。ユノのおかげで、丘の狩りがずいぶん楽になった。ありがとう。', reward: { sp: 320, gem: 18 } },
+  { id: 'r1', chain: 'hunt', item: 'bomb', n: 2, q: 100, ch: 1, title: '狩りの口火にぱちぱち爆弾', text: '丘の魔物は、音と光に驚いて怯むんだ。ぱちぱち爆弾が二つあれば、狩りの出だしがぐっと楽になる。', reward: { sp: 80, gem: 4 } },
+  { id: 'r2', chain: 'hunt', item: 'stoneshot', n: 2, q: 150, ch: 1, title: '遠当てのつぶて袋', text: 'つぶて袋は、遠くの魔物に当てるのにちょうどいいんだ。二つあれば、罠にかけるまでの時間が稼げる。', reward: { sp: 120, gem: 6 } },
+  { id: 'r3', chain: 'hunt', item: 'frost', n: 2, q: 200, ch: 2, title: '寒い夜のこおり玉', text: '寒い夜の狩りには、こおり玉が欠かせないんだ。凍った魔物は足が止まるからね。きんと冷えたのを二つ頼む。', reward: { sp: 160, gem: 8, give: [['moondew', 2, 150]] } },
+  { id: 'r4', chain: 'hunt', item: 'gale', n: 2, q: 250, ch: 2, title: '群れを散らすつむじ扇', text: 'つむじ扇は、群れを散らすのに使うんだ。二つあれば、囲まれる前に道が開ける。', reward: { sp: 200, gem: 11 } },
+  { id: 'r5', chain: 'hunt', item: 'zap', n: 2, q: 300, ch: 3, title: '鎧通しのいなずま筒', text: 'いなずま筒は、鎧を着た魔物にも通じるんだ。痺れの強いやつを二つ頼む。', reward: { sp: 260, gem: 14 } },
+  { id: 'r6', chain: 'hunt', item: 'flare', n: 2, q: 350, ch: 3, title: '洞窟の明かりの坑道花火', text: '狩りの頼みはこれで最後だ。坑道花火が二つあれば、洞窟の奥での狩りも、夜の丘の見張りも明るくなる。ユノのおかげで、丘の狩りがずいぶん楽になった。ありがとう。', reward: { sp: 320, gem: 18 } },
   // 風見の丘の風車守フウタ(第2〜4章)。丘の暮らしに要る中間素材を求める連鎖。実測の結果、tier 0 で未使用かつ
   // 心得レシピありの中間素材は草すき紙・木の実油・より糸・煎じ薬種・はぜ粉・松やに玉のちょうど6種だった。
   // 草すき紙だけは心得ではなくはじめから覚えているレシピ(START_RECIPES)で、バッチ50の実測の「tier 0 は5種」
@@ -632,12 +632,12 @@ export const REQUESTS = [
   // 第1章から作れるが、第1章の品質上限は100のため品質100→350の並びは第1章開始では果たせない。
   // そこで開始を第2章(ch 1)にずらし、forest・hunt 連鎖と同じ並び(章 [1,1,2,2,3,3]、品質 100→350、
   // 報酬 SP 80→320・ジェム 4→18)とした。3件目にお礼に月露2個・品質150。
-  { id: 's1', chain: 'windmill', item: 'paper', n: 2, q: 100, ch: 1, title: '風向きの記録の草すき紙', text: '風車の羽の向きは、風向きを書き留めておかないと狂っちまうんだ。草すき紙が二つあれば、ひと月分の記録が取れる。できれば書きやすいのがいいな。', reward: { sp: 80, gem: 4 } },
-  { id: 's2', chain: 'windmill', item: 'oil', n: 2, q: 150, ch: 1, title: '歯車の木の実油', text: '風車の歯車が、油が切れてきしみ始めたんだ。木の実油が二つあれば、またすいすい回る。できれば澄んだのを頼むよ。', reward: { sp: 120, gem: 6 } },
-  { id: 's3', chain: 'windmill', item: 'cordage', n: 2, q: 200, ch: 2, title: '帆の繕いのより糸', text: '風車の帆がほつれてきたんだ。より糸が二つあれば、帆の目もきっちり繕える。できれば強いのがいい。', reward: { sp: 160, gem: 8, give: [['moondew', 2, 150]] } },
-  { id: 's4', chain: 'windmill', item: 'medicine', n: 2, q: 250, ch: 2, title: '膝の痛みの煎じ薬種', text: '風車の階段を上り下りするうちに、膝が痛むようになっちまった。煎じ薬種が二つあれば、朝の見回りも楽になるんだ。できれば効き目のいいのを頼むよ。', reward: { sp: 200, gem: 11 } },
-  { id: 's5', chain: 'windmill', item: 'blackpowder', n: 2, q: 300, ch: 3, title: '鳥追いのはぜ粉', text: '麦畑に鳥が集まって、実をついばんじまうんだ。はぜ粉が二つあれば、パチパチと音を立てて鳥も逃げる。できれば勢いのいいのを頼むよ。', reward: { sp: 260, gem: 14 } },
-  { id: 's6', chain: 'windmill', item: 'pineball', n: 2, q: 350, ch: 3, title: '風車小屋の目張りの松やに玉', text: '最後の頼みだ。松やに玉が二つあれば、風車小屋の板の隙間もぴったりふさがる。雨の日も風の日も、もう安心さ。ユノ、ありがとう。', reward: { sp: 320, gem: 18 } },
+  { id: 's1', chain: 'windmill', item: 'paper', n: 2, q: 100, ch: 1, title: '風向きの記録の草すき紙', text: '風車の羽の向きは、風向きを書き留めておかないと狂っちまうんだ。草すき紙が二つあれば、ひと月分の記録が取れる。', reward: { sp: 80, gem: 4 } },
+  { id: 's2', chain: 'windmill', item: 'oil', n: 2, q: 150, ch: 1, title: '歯車の木の実油', text: '風車の歯車が、油が切れてきしみ始めたんだ。木の実油が二つあれば、またすいすい回る。', reward: { sp: 120, gem: 6 } },
+  { id: 's3', chain: 'windmill', item: 'cordage', n: 2, q: 200, ch: 2, title: '帆の繕いのより糸', text: '風車の帆がほつれてきたんだ。より糸が二つあれば、帆の目もきっちり繕える。', reward: { sp: 160, gem: 8, give: [['moondew', 2, 150]] } },
+  { id: 's4', chain: 'windmill', item: 'medicine', n: 2, q: 250, ch: 2, title: '膝の痛みの煎じ薬種', text: '風車の階段を上り下りするうちに、膝が痛むようになっちまった。煎じ薬種が二つあれば、朝の見回りも楽になるんだ。よく効くと助かるんだがね。', reward: { sp: 200, gem: 11 } },
+  { id: 's5', chain: 'windmill', item: 'blackpowder', n: 2, q: 300, ch: 3, title: '鳥追いのはぜ粉', text: '麦畑に鳥が集まって、実をついばんじまうんだ。はぜ粉が二つあれば、パチパチと音を立てて鳥も逃げる。', reward: { sp: 260, gem: 14 } },
+  { id: 's6', chain: 'windmill', item: 'pineball', n: 2, q: 350, ch: 3, title: '風車小屋の目張りに松やに玉', text: 'これが最後のお願いだ。松やに玉が二つあれば、風車小屋の板の隙間もぴったりふさがる。雨の日も風の日も、もう安心さ。', reward: { sp: 320, gem: 18 } },
   // 灯らずの鉱山の坑夫ドウ(第4〜6章)。鉱山の素材でできた中間素材と、坑道の道具を求める連鎖。
   // 実測の結果、tier 3 で未使用かつ心得レシピありの中間素材は鉄糸の織物・岩の核・磨き硝子・
   // 銅の針金の4種で、いずれも第4章(ch 3)の心得で覚えられる。磨き硝子だけは使わない。
@@ -653,24 +653,24 @@ export const REQUESTS = [
   // 前例がある)。報酬は forest(第2章開始 SP 80→320・ジェム 4→18)と lake(第3章開始
   // SP 100→350・ジェム 5→20)の伸び(+20/+30、ジェム +1/+2)を第4章開始に延ばして
   // SP 120→380・ジェム 6→22。3件目にお礼に月露2個・品質150。
-  { id: 't1', chain: 'mine', item: 'steelcloth', n: 2, q: 100, ch: 3, title: '坑道の天井の鉄糸の織物', text: '坑道の天井を支える布が、ほころんできたんだ。鉄糸の織物が二つあれば、落盤も怖くない。できれば丈夫なのを頼むよ。', reward: { sp: 120, gem: 6 } },
-  { id: 't2', chain: 'mine', item: 'core1', n: 2, q: 150, ch: 3, title: '坑道の灯りの岩の核', text: '掘り当てた岩の核は、坑道の灯りの芯になるんだ。二つあれば、深い坑道の奥まで明るくなる。できれば重いのを頼むよ。', reward: { sp: 160, gem: 10 } },
-  { id: 't3', chain: 'mine', item: 'copperwire', n: 2, q: 200, ch: 4, title: 'トロッコの線路の銅の針金', text: 'トロッコの線路の継ぎ目が、ゆるんできたんだ。銅の針金が二つあれば、線路もぴったりつながる。できればしなやかなのを頼むよ。', reward: { sp: 200, gem: 12, give: [['moondew', 2, 150]] } },
-  { id: 't4', chain: 'mine', item: 'drill', n: 2, q: 250, ch: 4, title: '岩盤掘りの穿ち錐', text: '硬い岩盤に穴を開けるには、穿ち錐が要るんだ。二つあれば、交代で使って掘り進められる。できれば切れ味のいいのを頼むよ。', reward: { sp: 260, gem: 15 } },
+  { id: 't1', chain: 'mine', item: 'steelcloth', n: 2, q: 100, ch: 3, title: '坑道の天井の鉄糸の織物', text: '坑道の天井を支える布が、ほころんできたんだ。鉄糸の織物が二つあれば、落盤も怖くない。破れにくいやつを頼む。', reward: { sp: 120, gem: 6 } },
+  { id: 't2', chain: 'mine', item: 'core1', n: 2, q: 150, ch: 3, title: '坑道の灯りの岩の核', text: '掘り当てた岩の核は、坑道の灯りの芯になるんだ。二つあれば、深い坑道の奥まで明るくなる。', reward: { sp: 160, gem: 10 } },
+  { id: 't3', chain: 'mine', item: 'copperwire', n: 2, q: 200, ch: 4, title: 'トロッコの線路の銅の針金', text: 'トロッコの線路の継ぎ目が、ゆるんできたんだ。銅の針金が二つあれば、線路もぴったりつながる。', reward: { sp: 200, gem: 12, give: [['moondew', 2, 150]] } },
+  { id: 't4', chain: 'mine', item: 'drill', n: 2, q: 250, ch: 4, title: '岩盤掘りの穿ち錐', text: '硬い岩盤に穴を開けるには、穿ち錐が要るんだ。二つあれば、交代で使って掘り進められる。', reward: { sp: 260, gem: 15 } },
   { id: 't5', chain: 'mine', item: 'pickstaff', n: 1, q: 300, ch: 5, title: '奥の岩砕きのつるはし杖', text: '坑道の奥の岩は、つるはしでも歯が立たないんだ。つるはし杖がひとつあれば、岩も砕ける。ユノの杖の予備でもいいから、頼んだぞ。', reward: { sp: 300, gem: 18 } },
-  { id: 't6', chain: 'mine', item: 'chainmail', n: 1, q: 350, ch: 5, title: '落石よけの鎖編みの胴', text: '最後の頼みだ。鎖編みの胴がひとつあれば、落石から身を守れる。鉄糸の織物で編んだ胴着なら、坑道の仕事も安心さ。ユノ、ありがとう。', reward: { sp: 380, gem: 22 } },
+  { id: 't6', chain: 'mine', item: 'chainmail', n: 1, q: 350, ch: 5, title: '落石よけの鎖編みの胴', text: '坑道の守りの総仕上げだ。鎖編みの胴がひとつあれば、落石から身を守れる。鉄糸の織物で編んだ胴着なら、坑道の仕事も安心さ。', reward: { sp: 380, gem: 22 } },
   // アトリエの村の木工職人タケ(第2〜4章)。木でできた品を求める連鎖。実測の結果、未使用かつ
   // 心得レシピありで分類が木材の品は風車玉・樫の星杖・鳴子の鈴・蛍の杖・銛撃ち・水鳴りの杖の
   // ちょうど6種だった。いずれも tier 0〜2 なので第2章(ch 1)から心得で覚えられ、第2章から開く。
   // 品質は forest・hunt・windmill と同じ 100→350 の並び。報酬も forest と同じ
   // SP 80→320・ジェム 4→18。3件目にお礼に月露2個・品質150。攻撃の道具は2個納め、
   // 杖と装飾品は1個納める(装備中のものは納められないので、予備をひとつ作ることになる)。
-  { id: 'u1', chain: 'wood', item: 'pinwheel', n: 2, q: 100, ch: 1, title: '丘の風車の風車玉', text: '風車玉は、木の実の殻をくり抜いて作るんだ。二つあれば、風車の羽の飾りになる。できれば軽いのがいいな。', reward: { sp: 80, gem: 4 } },
-  { id: 'u2', chain: 'wood', item: 'staff1', n: 1, q: 150, ch: 1, title: '村の樫の星杖', text: '樫の星杖は、村の樫の木から作るんだ。ひとつあれば、村の子らに星の読み方を教えられる。できればまっすぐなのがいいな。', reward: { sp: 120, gem: 6 } },
-  { id: 'u3', chain: 'wood', item: 'bellcharm', n: 1, q: 200, ch: 2, title: '木の実の鳴子の鈴', text: '鳴子の鈴は、木の実をくり抜いて作るんだ。ひとつあれば、村の祭りの拍子が取れる。できればよく鳴るのがいいな。', reward: { sp: 160, gem: 8, give: [['moondew', 2, 150]] } },
-  { id: 'u4', chain: 'wood', item: 'glowstaff', n: 1, q: 250, ch: 2, title: '夜の蛍の杖', text: '蛍の杖は、夜の村道を照らすのにちょうどいいんだ。ひとつあれば、夜の見回りも明るくなる。できれば明るいのがいいな。', reward: { sp: 200, gem: 11 } },
-  { id: 'u5', chain: 'wood', item: 'hook', n: 2, q: 300, ch: 3, title: '湖の銛撃ち', text: '銛撃ちは、湖の魚を突くのに使うんだ。二つあれば、村の者にも分けられる。できれば鋭いのがいいな。', reward: { sp: 260, gem: 14 } },
-  { id: 'u6', chain: 'wood', item: 'staff_water', n: 1, q: 350, ch: 3, title: '水辺の水鳴りの杖', text: '最後の頼みだ。水鳴りの杖がひとつあれば、村の泉の水音がよく聞こえる。ユノ、ありがとう。', reward: { sp: 320, gem: 18 } },
+  { id: 'u1', chain: 'wood', item: 'pinwheel', n: 2, q: 100, ch: 1, title: '丘の風車の風車玉', text: '風車玉は、木の実の殻をくり抜いて作るんだ。二つあれば、風車の羽の飾りになる。軽いとよく回るんだ。', reward: { sp: 80, gem: 4 } },
+  { id: 'u2', chain: 'wood', item: 'staff1', n: 1, q: 150, ch: 1, title: '村の樫の星杖', text: '樫の星杖は、村の樫の木から作るんだ。ひとつあれば、村の子らに星の読み方を教えられる。', reward: { sp: 120, gem: 6 } },
+  { id: 'u3', chain: 'wood', item: 'bellcharm', n: 1, q: 200, ch: 2, title: '木の実の鳴子の鈴', text: '鳴子の鈴は、木の実をくり抜いて作るんだ。ひとつあれば、村の祭りの拍子が取れる。', reward: { sp: 160, gem: 8, give: [['moondew', 2, 150]] } },
+  { id: 'u4', chain: 'wood', item: 'glowstaff', n: 1, q: 250, ch: 2, title: '夜の蛍の杖', text: '蛍の杖は、夜の村道を照らすのにちょうどいいんだ。ひとつあれば、夜の見回りも明るくなる。', reward: { sp: 200, gem: 11 } },
+  { id: 'u5', chain: 'wood', item: 'hook', n: 2, q: 300, ch: 3, title: '湖の銛撃ち', text: '銛撃ちは、湖の魚を突くのに使うんだ。二つあれば、村の者にも分けられる。', reward: { sp: 260, gem: 14 } },
+  { id: 'u6', chain: 'wood', item: 'staff_water', n: 1, q: 350, ch: 3, title: '水辺の水鳴りの杖', text: '水鳴りの杖がひとつあれば、村の泉の水音がよく聞こえる。おかげで村がにぎやかになったよ。', reward: { sp: 320, gem: 18 } },
   // 星降り草原の機織り職人ツムギ(第2〜4章)。繊維でできた品を求める連鎖。実測の結果、
   // 未使用かつ心得レシピありで分類が繊維の品は9種あり、そのうち tier 0〜2 の6種
   // (作業まえかけ・すくい網・胞子袋・そよかぜ外套・銛杖・水はじきの蓑)を章に沿って選んだ。
@@ -678,12 +678,12 @@ export const REQUESTS = [
   // 品質は forest・hunt・windmill と同じ 100→350 の並び。報酬も forest と同じ
   // SP 80→320・ジェム 4→18。3件目にお礼に月露2個・品質150。攻撃の道具は2個納め、
   // 防具と道具と杖は1個納める(装備中のものは納められないので、予備をひとつ作ることになる)。
-  { id: 'v1', chain: 'fiber', item: 'apron', n: 1, q: 100, ch: 1, title: '機織りの作業まえかけ', text: '作業まえかけは、機を織るときに身を守るんだ。ひとつあれば、糸くずも埃も気にならない。できれば丈夫なのがいいな。', reward: { sp: 80, gem: 4 } },
-  { id: 'v2', chain: 'fiber', item: 'net', n: 1, q: 150, ch: 1, title: '草原のすくい網', text: 'すくい網は、草原の小川で糸を洗うときに使うんだ。ひとつあれば、糸もすくえるし魚もすくえる。できれば目の細かいのがいいな。', reward: { sp: 120, gem: 6 } },
-  { id: 'v3', chain: 'fiber', item: 'sporebag', n: 2, q: 200, ch: 2, title: '染め物の胞子袋', text: '胞子袋は、糸を染めるときの色のもとになるんだ。二つあれば、ひと月分の糸が染められる。できれば色の濃いのがいいな。', reward: { sp: 160, gem: 8, give: [['moondew', 2, 150]] } },
-  { id: 'v4', chain: 'fiber', item: 'coat1', n: 1, q: 250, ch: 2, title: '草原のそよかぜ外套', text: 'そよかぜ外套は、草原の風をしのぐのにちょうどいいんだ。ひとつあれば、夜の機織りも寒くない。できれば軽いのがいいな。', reward: { sp: 200, gem: 11 } },
-  { id: 'v5', chain: 'fiber', item: 'harpoon', n: 1, q: 300, ch: 3, title: '川の銛杖', text: '銛杖は、草原の川で大きな魚を突くのに使うんだ。ひとつあれば、祭りのごちそうもまかなえる。できれば鋭いのがいいな。', reward: { sp: 260, gem: 14 } },
-  { id: 'v6', chain: 'fiber', item: 'raincoat', n: 1, q: 350, ch: 3, title: '雨の日の水はじきの蓑', text: '最後の頼みだ。水はじきの蓑がひとつあれば、雨の日でも機が織れる。ユノ、ありがとう。', reward: { sp: 320, gem: 18 } },
+  { id: 'v1', chain: 'fiber', item: 'apron', n: 1, q: 100, ch: 1, title: '機織りの作業まえかけ', text: '作業まえかけは、機を織るときに身を守るんだ。ひとつあれば、糸くずも埃も気にならない。', reward: { sp: 80, gem: 4 } },
+  { id: 'v2', chain: 'fiber', item: 'net', n: 1, q: 150, ch: 1, title: '草原のすくい網', text: 'すくい網は、草原の小川で糸を洗うときに使うんだ。ひとつあれば、糸もすくえるし魚もすくえる。目が細かいほうがいいわ。', reward: { sp: 120, gem: 6 } },
+  { id: 'v3', chain: 'fiber', item: 'sporebag', n: 2, q: 200, ch: 2, title: '染め物の胞子袋', text: '胞子袋は、糸を染めるときの色のもとになるんだ。二つあれば、ひと月分の糸が染められる。', reward: { sp: 160, gem: 8, give: [['moondew', 2, 150]] } },
+  { id: 'v4', chain: 'fiber', item: 'coat1', n: 1, q: 250, ch: 2, title: '草原のそよかぜ外套', text: 'そよかぜ外套は、草原の風をしのぐのにちょうどいいんだ。ひとつあれば、夜の機織りも寒くない。', reward: { sp: 200, gem: 11 } },
+  { id: 'v5', chain: 'fiber', item: 'harpoon', n: 1, q: 300, ch: 3, title: '川の銛杖', text: '銛杖は、草原の川で大きな魚を突くのに使うんだ。ひとつあれば、祭りのごちそうもまかなえる。', reward: { sp: 260, gem: 14 } },
+  { id: 'v6', chain: 'fiber', item: 'raincoat', n: 1, q: 350, ch: 3, title: '雨の日の水はじきの蓑', text: '水はじきの蓑がひとつあれば、雨の日でも機が織れるわ。今まで本当にありがとう。', reward: { sp: 320, gem: 18 } },
   // 化石の谷の化石掘りガク(第2〜4章)。石や鉱石でできた品を求める連鎖。実測の結果、
   // 未使用かつ心得レシピありで分類が石材・鉱石の品は手斧・きらめき守り・草刈り鎌・
   // 石頭の槌杖・歯車の護符・磁石独楽・鏡刃の杖の7種あり、そのうち tier 0〜3 の6種を
@@ -691,12 +691,12 @@ export const REQUESTS = [
   // 品質は forest・hunt・windmill と同じ 100→350 の並び。報酬も forest と同じ
   // SP 80→320・ジェム 4→18。3件目にお礼に月露2個・品質150。攻撃の道具は2個納め、
   // 道具と装飾品と杖は1個納める(装備中のものは納められないので、予備をひとつ作ることになる)。
-  { id: 'w1', chain: 'fossil', item: 'axe', n: 1, q: 100, ch: 1, title: '谷の手斧', text: '化石を掘り出すには、手斧が要るんだ。ひとつあれば、岩の割れ目もこじ開けられる。できれば切れ味のいいのがいいな。', reward: { sp: 80, gem: 4 } },
-  { id: 'w2', chain: 'fossil', item: 'charm', n: 1, q: 150, ch: 1, title: '谷のきらめき守り', text: 'きらめき守りは、谷で掘り出した石を磨いて作るんだ。ひとつあれば、化石掘りのお守りになる。できればきれいなのがいいな。', reward: { sp: 120, gem: 6 } },
-  { id: 'w3', chain: 'fossil', item: 'sickle', n: 1, q: 200, ch: 2, title: '谷道の草刈り鎌', text: '谷への道は草が生い茂ってね。草刈り鎌がひとつあれば、化石のある岩場までまっすぐ行ける。できれば切れ味のいいのがいいな。', reward: { sp: 160, gem: 8, give: [['moondew', 2, 150]] } },
-  { id: 'w4', chain: 'fossil', item: 'staff1b', n: 1, q: 250, ch: 2, title: '岩場の石頭の槌杖', text: '石頭の槌杖は、岩を叩いて化石を探すのに使うんだ。ひとつあれば、固い岩も叩き割れる。できれば重いのがいいな。', reward: { sp: 200, gem: 11 } },
-  { id: 'w5', chain: 'fossil', item: 'gearcharm', n: 1, q: 300, ch: 3, title: '掘り出し物の歯車の護符', text: '歯車の護符は、谷の奥で見つけた古い歯車を磨いたものさ。ひとつあれば、掘り出し物もよく見つかる。できればよく回るのがいいな。', reward: { sp: 260, gem: 14 } },
-  { id: 'w6', chain: 'fossil', item: 'magnet', n: 2, q: 350, ch: 3, title: '砂鉄集めの磁石独楽', text: '最後の頼みだ。磁石独楽が二つあれば、谷の砂から砂鉄も集められる。ユノ、ありがとう。', reward: { sp: 320, gem: 18 } },
+  { id: 'w1', chain: 'fossil', item: 'axe', n: 1, q: 100, ch: 1, title: '谷の手斧', text: '化石を掘り出すには、手斧が要るんだ。ひとつあれば、岩の割れ目もこじ開けられる。', reward: { sp: 80, gem: 4 } },
+  { id: 'w2', chain: 'fossil', item: 'charm', n: 1, q: 150, ch: 1, title: '谷のきらめき守り', text: 'きらめき守りは、谷で掘り出した石を磨いて作るんだ。ひとつあれば、化石掘りのお守りになる。', reward: { sp: 120, gem: 6 } },
+  { id: 'w3', chain: 'fossil', item: 'sickle', n: 1, q: 200, ch: 2, title: '谷道の草刈り鎌', text: '谷への道は草が生い茂ってね。草刈り鎌がひとつあれば、化石のある岩場までまっすぐ行ける。', reward: { sp: 160, gem: 8, give: [['moondew', 2, 150]] } },
+  { id: 'w4', chain: 'fossil', item: 'staff1b', n: 1, q: 250, ch: 2, title: '岩場の石頭の槌杖', text: '石頭の槌杖は、岩を叩いて化石を探すのに使うんだ。ひとつあれば、固い岩も叩き割れる。ずっしり重いのがいい。', reward: { sp: 200, gem: 11 } },
+  { id: 'w5', chain: 'fossil', item: 'gearcharm', n: 1, q: 300, ch: 3, title: '掘り出し物の歯車の護符', text: '歯車の護符は、谷の奥で見つけた古い歯車を磨いたものさ。ひとつあれば、掘り出し物もよく見つかる。', reward: { sp: 260, gem: 14 } },
+  { id: 'w6', chain: 'fossil', item: 'magnet', n: 2, q: 350, ch: 3, title: '砂鉄集めの磁石独楽', text: '掘り出しの締めくくりだ。磁石独楽が二つあれば、谷の砂から砂鉄も集められる。', reward: { sp: 320, gem: 18 } },
   // 朽ち船の入り江の漂着物集めシズク(第3〜5章)。魔物の素材でできた品を求める連鎖。
   // 実測の結果、未使用かつ心得レシピありで分類が魔物の素材の品は風切りの羽根・
   // 吸い蛭の壺・砂刃の杖の3種だけだった。6件にするために、同じ分類の品で既存の連鎖の
@@ -706,12 +706,12 @@ export const REQUESTS = [
   // 材料になる。章は lake と同じ [2,2,3,3,4,4]、品質は 100→350 の並び。
   // 報酬は lake と同じ SP 100→350・ジェム 5→20。3件目にお礼に月露2個・品質150。
   // 中間素材は2個納め、装飾品と杖は1個納める。攻撃の道具は2個納める。
-  { id: 'x1', chain: 'wreck', item: 'leather', n: 2, q: 100, ch: 2, title: '漂着物のなめし革', text: '沈船のあたりに流れ着く魔物の素材のなかで、なめし革は一番の上物なんだ。二つあれば、標本の棚も立派になる。できれば丈夫なのがいいな。', reward: { sp: 100, gem: 5 } },
-  { id: 'x2', chain: 'wreck', item: 'glue', n: 2, q: 150, ch: 2, title: '標本のにかわ', text: '標本を台紙に留めるには、にかわが要るんだ。二つあれば、集めた漂着物もきれいに並べられる。できれば粘りのいいのがいいな。', reward: { sp: 140, gem: 8 } },
-  { id: 'x3', chain: 'wreck', item: 'feathercharm', n: 1, q: 200, ch: 3, title: '漂着物の風切りの羽根', text: '風切りの羽根は、沈船の甲板に舞い降りた魔物のものさ。ひとつあれば、標本の棚の目玉になる。できれば軽いのがいいな。', reward: { sp: 180, gem: 10, give: [['moondew', 2, 150]] } },
-  { id: 'x4', chain: 'wreck', item: 'leechjar', n: 2, q: 250, ch: 3, title: '入り江の吸い蛭の壺', text: '吸い蛭の壺は、入り江の浅瀬で捕れる魔物の蛭を入れるんだ。二つあれば、標本の棚もにぎやかになる。できれば丈夫な壺がいいな。', reward: { sp: 230, gem: 13 } },
-  { id: 'x5', chain: 'wreck', item: 'drybalm', n: 2, q: 300, ch: 4, title: '船乗りの乾き薬種', text: '乾き薬種は、船乗りが喉の渇きをしのぐのに使うんだ。二つあれば、入り江を行く舟の者にも分けられる。できれば効き目のいいのがいいな。', reward: { sp: 280, gem: 16 } },
-  { id: 'x6', chain: 'wreck', item: 'sandblade', n: 1, q: 350, ch: 4, title: '沈船の砂刃の杖', text: '最後の頼みだ。砂刃の杖がひとつあれば、沈船の甲板に残る魔物の気配も払える。ユノ、ありがとう。', reward: { sp: 350, gem: 20 } },
+  { id: 'x1', chain: 'wreck', item: 'leather', n: 2, q: 100, ch: 2, title: '漂着物のなめし革', text: '沈船のあたりに流れ着く魔物の素材のなかで、なめし革は一番の上物なんだ。二つあれば、標本の棚も立派になる。', reward: { sp: 100, gem: 5 } },
+  { id: 'x2', chain: 'wreck', item: 'glue', n: 2, q: 150, ch: 2, title: '標本のにかわ', text: '標本を台紙に留めるには、にかわが要るんだ。二つあれば、集めた漂着物もきれいに並べられる。', reward: { sp: 140, gem: 8 } },
+  { id: 'x3', chain: 'wreck', item: 'feathercharm', n: 1, q: 200, ch: 3, title: '漂着物の風切りの羽根', text: '風切りの羽根は、沈船の甲板に舞い降りた魔物のものさ。ひとつあれば、標本の棚の目玉になる。', reward: { sp: 180, gem: 10, give: [['moondew', 2, 150]] } },
+  { id: 'x4', chain: 'wreck', item: 'leechjar', n: 2, q: 250, ch: 3, title: '入り江の吸い蛭の壺', text: '吸い蛭の壺は、入り江の浅瀬で捕れる魔物の蛭を入れるんだ。二つあれば、標本の棚もにぎやかになる。壺は割れにくいのがいいな。', reward: { sp: 230, gem: 13 } },
+  { id: 'x5', chain: 'wreck', item: 'drybalm', n: 2, q: 300, ch: 4, title: '船乗りの乾き薬種', text: '乾き薬種は、船乗りが喉の渇きをしのぐのに使うんだ。二つあれば、入り江を行く舟の者にも分けられる。', reward: { sp: 280, gem: 16 } },
+  { id: 'x6', chain: 'wreck', item: 'sandblade', n: 1, q: 350, ch: 4, title: '沈船の砂刃の杖', text: 'これで最後にするね。砂刃の杖がひとつあれば、沈船の甲板に残る魔物の気配も払えるの。', reward: { sp: 350, gem: 20 } },
   // 湯けむりの隠れ里の湯守ユラ(第4〜7章)。湯治に要る品を求める連鎖。実測の結果、
   // 未使用かつ心得レシピありの品のうち湯治に合うのは岩織りの衣・激辛爆弾・霊薬の3種
   // だけだった。6件にするために、湯治に合う既存の連鎖の品から煎じ薬種・滋養の素・
@@ -720,12 +720,12 @@ export const REQUESTS = [
   // 懐炉石が tier 6 のため第7章(ch 6)まで伸びる。品質は 100→350 の並び。
   // 報酬は mine(第4章開始)と同じ SP 120→380・ジェム 6→22。3件目にお礼に
   // 月露2個・品質150。中間素材と攻撃の道具は2個納め、防具と回復の品と懐炉石は1個納める。
-  { id: 'y1', chain: 'onsen', item: 'medicine', n: 2, q: 100, ch: 3, title: '湯治の煎じ薬種', text: '湯治に来る人には、煎じ薬種を分けてやるんだ。二つあれば、ひと月分の湯治の薬になる。できれば効き目のいいのがいいな。', reward: { sp: 120, gem: 6 } },
-  { id: 'y2', chain: 'onsen', item: 'coat2', n: 1, q: 150, ch: 3, title: '岩場の湯の岩織りの衣', text: '湯の里の岩場は、湯気で滑るんだ。岩織りの衣がひとつあれば、湯守の仕事着も長もちする。できれば丈夫なのがいいな。', reward: { sp: 160, gem: 10 } },
-  { id: 'y3', chain: 'onsen', item: 'tonicbase', n: 2, q: 200, ch: 4, title: '湯上がりの滋養の素', text: '湯上がりには滋養の素が欠かせないんだ。二つあれば、湯治の客にも振る舞える。できれば濃いめのがいいな。', reward: { sp: 200, gem: 12, give: [['moondew', 2, 150]] } },
-  { id: 'y4', chain: 'onsen', item: 'chili', n: 2, q: 250, ch: 4, title: '冬祭りの激辛爆弾', text: '湯の里の冬祭りでは、激辛爆弾を打ち上げるんだ。二つあれば、祭りの夜もぱっと明るくなる。できれば勢いのいいのがいいな。', reward: { sp: 260, gem: 15 } },
-  { id: 'y5', chain: 'onsen', item: 'elixir', n: 1, q: 300, ch: 5, title: '湯治の仕上げの霊薬', text: '湯治の仕上げには、霊薬がひとつあればいい。湯の効き目も、薬の効き目も、体にしみわたるんだ。できればよく効くのがいいな。', reward: { sp: 300, gem: 18 } },
-  { id: 'y6', chain: 'onsen', item: 'warmstone', n: 1, q: 350, ch: 6, title: '湯上がりの懐炉石', text: '最後の頼みだ。懐炉石がひとつあれば、湯上がりの体も湯の里の夜も、ぽかぽかのままさ。ユノ、ありがとう。', reward: { sp: 380, gem: 22 } },
+  { id: 'y1', chain: 'onsen', item: 'medicine', n: 2, q: 100, ch: 3, title: '湯治の煎じ薬種', text: '湯治に来る人には、煎じ薬種を分けてやるんだ。二つあれば、ひと月分の湯治の薬になる。', reward: { sp: 120, gem: 6 } },
+  { id: 'y2', chain: 'onsen', item: 'coat2', n: 1, q: 150, ch: 3, title: '岩場の湯の岩織りの衣', text: '湯の里の岩場は、湯気で滑るんだ。岩織りの衣がひとつあれば、湯守の仕事着も長もちする。', reward: { sp: 160, gem: 10 } },
+  { id: 'y3', chain: 'onsen', item: 'tonicbase', n: 2, q: 200, ch: 4, title: '湯上がりの滋養の素', text: '湯上がりには滋養の素が欠かせないんだ。二つあれば、湯治の客にも振る舞える。濃いめが喜ばれるんだよ。', reward: { sp: 200, gem: 12, give: [['moondew', 2, 150]] } },
+  { id: 'y4', chain: 'onsen', item: 'chili', n: 2, q: 250, ch: 4, title: '冬祭りの激辛爆弾', text: '湯の里の冬祭りでは、激辛爆弾を打ち上げるんだ。二つあれば、祭りの夜もぱっと明るくなる。どかんと景気よく頼むよ。', reward: { sp: 260, gem: 15 } },
+  { id: 'y5', chain: 'onsen', item: 'elixir', n: 1, q: 300, ch: 5, title: '湯治の仕上げの霊薬', text: '湯治の仕上げには、霊薬がひとつあればいい。湯の効き目も、薬の効き目も、体にしみわたるんだ。', reward: { sp: 300, gem: 18 } },
+  { id: 'y6', chain: 'onsen', item: 'warmstone', n: 1, q: 350, ch: 6, title: '湯上がりの懐炉石', text: '湯の里からの締めの注文だよ。懐炉石がひとつあれば、湯上がりの体も湯の里の夜も、ぽかぽかのままさ。', reward: { sp: 380, gem: 22 } },
   // 地底の大樹の樹守ネム(第5〜7章)。地底の仕事に要る品を求める連鎖。実測の結果、
   // 未使用かつ心得レシピありの品のうち地底の仕事に合うのは砂よけの長衣・水晶の衣・
   // 鏡刃の杖の3種だけだった。6件にするために、地底の仕事に合う既存の連鎖の品から
@@ -736,12 +736,12 @@ export const REQUESTS = [
   // mine(第4章開始 SP 120→380・ジェム 6→22)の伸び(+20/+30、ジェム +1/+2)を
   // 第5章開始に延ばして SP 140→410・ジェム 7→24。3件目にお礼に月露2個・品質150。
   // 中間素材は2個納め(氷の核だけ snow 連鎖と同じく1個納め)、防具と杖は1個納める。
-  { id: 'z1', chain: 'root', item: 'core1', n: 2, q: 100, ch: 4, title: '大樹の根の岩の核', text: '大樹の根元を支える岩の核は、地底の岩のいちばん固いところなんだ。二つあれば、根元の支えもまた固くなる。できれば重いのがいいな。', reward: { sp: 140, gem: 7 } },
-  { id: 'z2', chain: 'root', item: 'dunerobe', n: 1, q: 150, ch: 4, title: '地底の砂よけの長衣', text: '地底は砂ぼこりが舞うんだ。砂よけの長衣がひとつあれば、大樹の根元を巡るのも楽になる。できれば丈夫なのがいいな。', reward: { sp: 180, gem: 11 } },
-  { id: 'z3', chain: 'root', item: 'crystalrobe', n: 1, q: 200, ch: 5, title: '空洞の水晶の衣', text: '大樹の空洞には水晶が光るんだ。水晶の衣がひとつあれば、空洞の寒さも光も、まとうだけでしのげる。できればつやのあるのがいいな。', reward: { sp: 220, gem: 13, give: [['moondew', 2, 150]] } },
-  { id: 'z4', chain: 'root', item: 'mirrorblade', n: 1, q: 250, ch: 5, title: '光を映す鏡刃の杖', text: '大樹の空洞に差す光は、鏡刃の杖に映すと根元まで届くんだ。ひとつあれば、暗い根元も明るくなる。できればよく光るのがいいな。', reward: { sp: 280, gem: 16 } },
-  { id: 'z5', chain: 'root', item: 'rainbowbrick', n: 2, q: 300, ch: 6, title: '根元の虹焼き石', text: '大樹の根元に虹焼き石を並べると、火を入れたときに七色に光るんだ。二つあれば、根元の囲いも立派になる。できればよく光るのがいいな。', reward: { sp: 330, gem: 19 } },
-  { id: 'z6', chain: 'root', item: 'icecore', n: 1, q: 350, ch: 6, title: '地底の氷の核', text: '最後の頼みだ。氷の核がひとつあれば、大樹の根元の水も一年じゅう冷たいままさ。ユノ、ありがとう。', reward: { sp: 410, gem: 24 } },
+  { id: 'z1', chain: 'root', item: 'core1', n: 2, q: 100, ch: 4, title: '大樹の根の岩の核', text: '大樹の根元を支える岩の核は、地底の岩のいちばん固いところなんだ。二つあれば、根元の支えもまた固くなる。', reward: { sp: 140, gem: 7 } },
+  { id: 'z2', chain: 'root', item: 'dunerobe', n: 1, q: 150, ch: 4, title: '地底の砂よけの長衣', text: '地底は砂ぼこりが舞うんだ。砂よけの長衣がひとつあれば、大樹の根元を巡るのも楽になる。', reward: { sp: 180, gem: 11 } },
+  { id: 'z3', chain: 'root', item: 'crystalrobe', n: 1, q: 200, ch: 5, title: '空洞の水晶の衣', text: '大樹の空洞には水晶が光るんだ。水晶の衣がひとつあれば、空洞の寒さも光も、まとうだけでしのげる。', reward: { sp: 220, gem: 13, give: [['moondew', 2, 150]] } },
+  { id: 'z4', chain: 'root', item: 'mirrorblade', n: 1, q: 250, ch: 5, title: '光を映す鏡刃の杖', text: '大樹の空洞に差す光は、鏡刃の杖に映すと根元まで届くんだ。ひとつあれば、暗い根元も明るくなる。', reward: { sp: 280, gem: 16 } },
+  { id: 'z5', chain: 'root', item: 'rainbowbrick', n: 2, q: 300, ch: 6, title: '根元の虹焼き石', text: '大樹の根元に虹焼き石を並べると、火を入れたときに七色に光るんだ。二つあれば、根元の囲いも立派になる。', reward: { sp: 330, gem: 19 } },
+  { id: 'z6', chain: 'root', item: 'icecore', n: 1, q: 350, ch: 6, title: '地底の氷の核', text: '大樹の世話も仕上げの時だ。氷の核がひとつあれば、大樹の根元の水も一年じゅう冷たいままでいられる。', reward: { sp: 410, gem: 24 } },
   // 特性の鑑定士リン(第3〜5章)。特定の特性を持つ品を納める連鎖。依頼の定義に
   // trait 欄があり、その特性を持つ品だけが納品の対象になる(基本の特性は同じ系統の
   // 上の段階でもよい)。未使用の心得レシピ品は使い切ったため、品は既存の連鎖の
@@ -761,12 +761,12 @@ export const REQUESTS = [
   // 並び。報酬も lake と同じ SP 100→350・ジェム 5→20。3件目にお礼に月露2個・品質150。
   // 依頼の id は a〜z を使い切ったため aa1〜aa6 を使う(繰り返し依頼の id も
   // 2文字以上のため、id の長さをあてにする仕組みはない)。
-  { id: 'aa1', chain: 'appraise', item: 'salve', n: 1, q: 100, ch: 2, trait: 'c1', title: 'やさしい手当ての軟膏', text: 'ひだまり軟膏に「やさしい」の特性が付いたものが要るんだ。特性は、調合のときに素材から引き継げる。素材に付いた特性をよく見て、やさしい素材を入れてみてくれ。', reward: { sp: 100, gem: 5 } },
-  { id: 'aa2', chain: 'appraise', item: 'bomb', n: 1, q: 150, ch: 2, trait: 'b1', title: 'はじける出だしの爆弾', text: 'ぱちぱち爆弾に「はじける」の特性が付いたものが要るんだ。はじける素材を入れれば、爆弾の勢いも増すはずさ。できれば勢いのいいのを頼むよ。', reward: { sp: 140, gem: 8 } },
-  { id: 'aa3', chain: 'appraise', item: 'staff1', n: 1, q: 200, ch: 3, trait: 'f01', title: '攻防の心得の星杖', text: '樫の星杖に「攻防の心得」の特性が付いたものが要るんだ。力の芽とかたい殻、二つの特性がそろうと生まれる合成特性さ。杖に両方を入れてみてくれ。', reward: { sp: 180, gem: 10, give: [['moondew', 2, 150]] } },
-  { id: 'aa4', chain: 'appraise', item: 'apron', n: 1, q: 250, ch: 3, trait: 'f02', title: '癒し手の体のまえかけ', text: '作業まえかけに「癒し手の体」の特性が付いたものが要るんだ。すこやかとやさしい、二つの特性がそろうと生まれる合成特性さ。身を守るものに、癒しの力を込めてくれ。', reward: { sp: 230, gem: 13 } },
-  { id: 'aa5', chain: 'appraise', item: 'magnet', n: 1, q: 300, ch: 4, trait: 'f23', title: '黄金の鼻の磁石独楽', text: '磁石独楽に「黄金の鼻」の特性が付いたものが要るんだ。拾い上手と珍し好き、二つの特性がそろうと生まれる合成特性さ。独楽が掘り出し物に吸い寄せられるはずさ。', reward: { sp: 280, gem: 16 } },
-  { id: 'aa6', chain: 'appraise', item: 'ingot', n: 1, q: 350, ch: 4, trait: 'f09', title: '火と氷の調べの合金', text: '最後の頼みだ。鍛え合金に「火と氷の調べ」の特性が付いたものが要るんだ。火の香りと氷の香り、二つの特性がそろうと生まれる合成特性さ。火で鍛えて氷で締めた合金なら、きっと調べが聞こえる。ユノ、ありがとう。', reward: { sp: 350, gem: 20 } },
+  { id: 'aa1', chain: 'appraise', item: 'salve', n: 1, q: 100, ch: 2, trait: 'c1', title: '「やさしい」軟膏', text: 'ひだまり軟膏に「やさしい」の特性が付いたものを、見せてもらえる？ 特性は調合のときに素材から引き継げるの。「やさしい」の付いた素材を入れてみて。', reward: { sp: 100, gem: 5 } },
+  { id: 'aa2', chain: 'appraise', item: 'bomb', n: 1, q: 150, ch: 2, trait: 'b1', title: '「はじける」爆弾', text: '次は「はじける」の付いたぱちぱち爆弾。同じ特性を持つ素材を入れれば、爆弾の勢いも増すはずよ。', reward: { sp: 140, gem: 8 } },
+  { id: 'aa3', chain: 'appraise', item: 'staff1', n: 1, q: 200, ch: 3, trait: 'f01', title: '「攻防の心得」の星杖', text: '「攻防の心得」が付いた樫の星杖を鑑定してみたいの。これは合成特性で、力の芽とかたい殻の両方を杖に入れると生まれるわ。', reward: { sp: 180, gem: 10, give: [['moondew', 2, 150]] } },
+  { id: 'aa4', chain: 'appraise', item: 'apron', n: 1, q: 250, ch: 3, trait: 'f02', title: '「癒し手の体」のまえかけ', text: '作業まえかけに「癒し手の体」を付けられる？ すこやかとやさしいを合わせるのがこつ。身を守るものに、癒しの力を込めてみて。', reward: { sp: 230, gem: 13 } },
+  { id: 'aa5', chain: 'appraise', item: 'magnet', n: 1, q: 300, ch: 4, trait: 'f23', title: '「黄金の鼻」の磁石独楽', text: '磁石独楽に「黄金の鼻」。拾い上手と珍し好きを合わせると出る特性よ。独楽が掘り出し物に吸い寄せられるはず。', reward: { sp: 280, gem: 16 } },
+  { id: 'aa6', chain: 'appraise', item: 'ingot', n: 1, q: 350, ch: 4, trait: 'f09', title: '「火と氷の調べ」の合金', text: '鑑定の総まとめは、「火と氷の調べ」の鍛え合金。火の香りと氷の香りを合わせてね。火で鍛えて氷で締めた合金なら、きっと調べが聞こえるわ。', reward: { sp: 350, gem: 20 } },
   // 特性の目利きゲン(第6〜8章)。第2の特性連鎖で、appraise と同じ trait の仕組みを使う。
   // 未使用の心得レシピ品は使い切ったため、品は既存の連鎖の再利用で補った(薬草茶が
   // mill と herb の2連鎖で使われている前例と同じく、品の再利用は連鎖の切り口が
@@ -790,54 +790,54 @@ export const REQUESTS = [
   // 350→750 の並び(品質 350, 400, 450, 550, 650, 750)。報酬も guard と同じ
   // SP 300→600・ジェム 15→40。3件目にお礼に月露2個・品質150。
   // 依頼の id は a〜z・aa を使い切ったため ab1〜ab6 を使う。
-  { id: 'ab1', chain: 'master', item: 'mithrilplate', n: 1, q: 350, ch: 5, trait: 'f24', title: '名工の手の白銀板', text: 'リンの師匠のゲンだよ。白銀板に「名工の手」の特性が付いたものが要るんだ。極上と目利きの目、二つの特性がそろうと生まれる合成特性さ。名工の手が込められた板なら、どんな品もよく仕上がる。', reward: { sp: 300, gem: 15 } },
-  { id: 'ab2', chain: 'master', item: 'chainmail', n: 1, q: 400, ch: 5, trait: 'f26', title: '城塞の鎖編みの胴', text: '鎖編みの胴に「城塞」の特性が付いたものが要るんだ。身構えと厚い鋼、二つの特性がそろうと生まれる合成特性さ。城塞のように固い胴着なら、どんな仕事も安心だ。', reward: { sp: 350, gem: 18 } },
-  { id: 'ab3', chain: 'master', item: 'sandblade', n: 1, q: 450, ch: 6, trait: 'f13', title: '必殺の刃の砂刃の杖', text: '砂刃の杖に「必殺の刃」の特性が付いたものが要るんだ。力の実と急所読み、二つの特性がそろうと生まれる合成特性さ。刃に両方を込めれば、ひと突きで決まるはずさ。', reward: { sp: 400, gem: 22, give: [['moondew', 2, 150]] } },
-  { id: 'ab4', chain: 'master', item: 'ironward', n: 1, q: 550, ch: 6, trait: 'f18', title: '鉄のいばらの鉄壁の札', text: '鉄壁の札に「鉄のいばら」の特性が付いたものが要るんだ。鉄の殻と針山、二つの特性がそろうと生まれる合成特性さ。札に込めた守りが、敵の手をいばらで返すはずさ。', reward: { sp: 450, gem: 25 } },
-  { id: 'ab5', chain: 'master', item: 'meltbomb', n: 1, q: 650, ch: 7, trait: 'f14', title: '大爆炎の灼熱弾', text: '灼熱弾に「大爆炎」の特性が付いたものが要るんだ。とどろくと火の心、二つの特性がそろうと生まれる合成特性さ。弾の勢いも火の勢いも、ひとつになれば大爆炎だ。', reward: { sp: 500, gem: 30 } },
-  { id: 'ab6', chain: 'master', item: 'drakestaff', n: 1, q: 750, ch: 7, trait: 'm_p_2', title: '勇将の心得の竜角の杖', text: '最後の頼みだ。竜角の杖に「勇将の心得」の特性が付いたものが要るんだ。力の実と力の大樹、同じ系統の下の段と上の段を掛け合わせると生まれる上位の特性さ。勇将の心得が宿った杖なら、どんな竜も怯むはずだ。ユノ、ありがとう。', reward: { sp: 600, gem: 40 } },
+  { id: 'ab1', chain: 'master', item: 'mithrilplate', n: 1, q: 350, ch: 5, trait: 'f24', title: '「名工の手」の白銀板', text: 'リンの師匠のゲンだ。白銀板に「名工の手」を付けてみせろ。極上と目利きの目を合わせれば出る。この手が込もった板なら、どんな品もよく仕上がる。', reward: { sp: 300, gem: 15 } },
+  { id: 'ab2', chain: 'master', item: 'chainmail', n: 1, q: 400, ch: 5, trait: 'f26', title: '「城塞」の鎖編みの胴', text: '次は「城塞」の鎖編みの胴だ。身構えと厚い鋼を合わせろ。城塞のように固い胴着なら、どんな仕事も安心できる。', reward: { sp: 350, gem: 18 } },
+  { id: 'ab3', chain: 'master', item: 'sandblade', n: 1, q: 450, ch: 6, trait: 'f13', title: '「必殺の刃」の砂刃の杖', text: '砂刃の杖に「必殺の刃」。力の実と急所読みを両方込めれば生まれる。ひと突きで決まる刃になるはずだ。', reward: { sp: 400, gem: 22, give: [['moondew', 2, 150]] } },
+  { id: 'ab4', chain: 'master', item: 'ironward', n: 1, q: 550, ch: 6, trait: 'f18', title: '「鉄のいばら」の鉄壁の札', text: '鉄壁の札に「鉄のいばら」を仕込めるか。材料は鉄の殻と針山だ。敵の手をいばらで返す札になる。', reward: { sp: 450, gem: 25 } },
+  { id: 'ab5', chain: 'master', item: 'meltbomb', n: 1, q: 650, ch: 7, trait: 'f14', title: '「大爆炎」の灼熱弾', text: '灼熱弾の「大爆炎」が見たい。とどろくと火の心を合わせるんだ。弾の勢いと火の勢いがひとつになる。', reward: { sp: 500, gem: 30 } },
+  { id: 'ab6', chain: 'master', item: 'drakestaff', n: 1, q: 750, ch: 7, trait: 'm_p_2', title: '「勇将の心得」の竜角の杖', text: '仕上げの課題だ。竜角の杖に「勇将の心得」を付けろ。力の実と力の大樹、同じ系統の弱い特性と強い特性を掛け合わせると出る。どんな竜も怯む杖になる。', reward: { sp: 600, gem: 40 } },
   // 特性の語り部ミオ(第6〜8章)。第3の特性連鎖で、appraise と同じ trait の仕組みを使う。
   // f28・f32 は第6章の素材で初めて付けられる合成特性で、将来の連鎖用に残してあったもの。
-  { id: 'ad1', chain: 'lore', item: 'elixir', n: 1, q: 350, ch: 5, trait: 'f28', title: '聖なる手当ての霊薬', text: '語り部のミオだよ。霊薬に「聖なる手当て」の特性が付いたものが要るんだ。いたわると湧く癒し、二つの特性がそろうと生まれる合成特性さ。聖なる手当てが宿った霊薬なら、どんな物語も生き生きする。', reward: { sp: 300, gem: 15 } },
-  { id: 'ad2', chain: 'lore', item: 'mirrorblade', n: 1, q: 400, ch: 5, trait: 'f32', title: '攻防一体の鏡刃の杖', text: '鏡刃の杖に「攻防一体」の特性が付いたものが要るんだ。冴える刃と厚い鋼、二つの特性がそろうと生まれる合成特性さ。攻めも守りもひとつになった杖なら、物語の主人公にふさわしい。', reward: { sp: 350, gem: 18 } },
-  { id: 'ad3', chain: 'lore', item: 'frostcloth', n: 1, q: 450, ch: 6, trait: 'f15', title: '大吹雪の霜織り', text: '霜織りに「大吹雪」の特性が付いたものが要るんだ。とどろくと氷の心、二つの特性がそろうと生まれる合成特性さ。吹雪の冷たさを織り込んだ布なら、雪の峰の話も鮮やかになる。', reward: { sp: 400, gem: 22, give: [['moondew', 2, 150]] } },
-  { id: 'ad4', chain: 'lore', item: 'zap', n: 1, q: 550, ch: 6, trait: 'f16', title: '大雷鳴のいなずま筒', text: 'いなずま筒に「大雷鳴」の特性が付いたものが要るんだ。とどろくと雷の心、二つの特性がそろうと生まれる合成特性さ。雷鳴の響きが筒にこもれば、嵐の夜の話も迫力が増す。', reward: { sp: 450, gem: 25 } },
-  { id: 'ad5', chain: 'lore', item: 'drakemail', n: 1, q: 650, ch: 7, trait: 'm_d_2', title: '要塞の心得の竜革の鎧', text: '竜革の鎧に「要塞の心得」の特性が付いたものが要るんだ。鉄の殻と金剛の殻、同じ系統の下の段と上の段を掛け合わせると生まれる上位の特性さ。要塞の心得が宿った鎧なら、城の話にも重みが出る。', reward: { sp: 500, gem: 30 } },
-  { id: 'ad6', chain: 'lore', item: 'phoenix', n: 1, q: 750, ch: 7, trait: 'm_h_2', title: '霊峰の生気の火の鳥の羽箒', text: '最後の頼みだ。火の鳥の羽箒に「霊峰の生気」の特性が付いたものが要るんだ。みなぎると満ちあふれる、同じ系統の下の段と上の段を掛け合わせると生まれる上位の特性さ。霊峰の生気が宿った羽箒なら、どんな空の話も軽やかになる。ユノ、ありがとう。', reward: { sp: 600, gem: 40 } },
+  { id: 'ad1', chain: 'lore', item: 'elixir', n: 1, q: 350, ch: 5, trait: 'f28', title: '「聖なる手当て」の霊薬', text: '語り部のミオだよ。霊薬に「聖なる手当て」が付いたら、見せてくれないかな。いたわると湧く癒しを合わせると生まれるんだって。そんな霊薬があれば、どんな物語も生き生きする。', reward: { sp: 300, gem: 15 } },
+  { id: 'ad2', chain: 'lore', item: 'mirrorblade', n: 1, q: 400, ch: 5, trait: 'f32', title: '「攻防一体」の鏡刃の杖', text: '物語の主人公には「攻防一体」の鏡刃の杖を持たせたいんだ。冴える刃と厚い鋼を合わせてみて。攻めも守りもこなせる杖だよ。', reward: { sp: 350, gem: 18 } },
+  { id: 'ad3', chain: 'lore', item: 'frostcloth', n: 1, q: 450, ch: 6, trait: 'f15', title: '「大吹雪」の霜織り', text: '雪の峰の話をするのに、「大吹雪」の霜織りが欲しいな。とどろくと氷の心で生まれるそうだよ。吹雪の冷たさを織り込んだ布があれば、話も鮮やかになる。', reward: { sp: 400, gem: 22, give: [['moondew', 2, 150]] } },
+  { id: 'ad4', chain: 'lore', item: 'zap', n: 1, q: 550, ch: 6, trait: 'f16', title: '「大雷鳴」のいなずま筒', text: '嵐の夜の場面には「大雷鳴」のいなずま筒。とどろくと雷の心を合わせるんだって。筒に雷鳴がこもれば、迫力が違うよ。', reward: { sp: 450, gem: 25 } },
+  { id: 'ad5', chain: 'lore', item: 'drakemail', n: 1, q: 650, ch: 7, trait: 'm_d_2', title: '「要塞の心得」の竜革の鎧', text: '城の話に使いたいのは、「要塞の心得」が付いた竜革の鎧。鉄の殻と金剛の殻、同じ系統の弱いほうと強いほうを合わせると出るんだ。これで城の話にも重みが出る。', reward: { sp: 500, gem: 30 } },
+  { id: 'ad6', chain: 'lore', item: 'phoenix', n: 1, q: 750, ch: 7, trait: 'm_h_2', title: '「霊峰の生気」の羽箒', text: '物語の結びには、「霊峰の生気」の火の鳥の羽箒を見せてほしいな。みなぎると満ちあふれるを合わせると生まれるよ。これがあれば、どんな空の話も軽やかになる。', reward: { sp: 600, gem: 40 } },
   // 特性の求道者レイ(第7〜9章)。appraise・master・lore に続く第4の特性連鎖で、u 系の上位合成特性を求める。
   // u 系は第6章(ch 6)から解けるため、章は [6,6,7,7,8,8]、品質は master・lore の並びを1段ずらして [400,450,550,650,750,850]。
   // u03 は第6章では2段階の経路が見つからず第7章から付けられるため、3件目に置く。品は既存の連鎖の再利用。
-  { id: 'ae1', chain: 'seeker', item: 'froststaff', n: 1, q: 400, ch: 6, trait: 'u01', title: '勇者の器の霜柱の杖', text: '求道者のレイだよ。霜柱の杖に「勇者の器」の特性が付いたものが要るんだ。攻防の心得と頑丈な体、二つの合成特性がそろうと生まれる上位の特性さ。勇者の器が宿った杖なら、どんな道も切り開ける。', reward: { sp: 300, gem: 15 } },
-  { id: 'ae2', chain: 'seeker', item: 'icelance', n: 1, q: 450, ch: 6, trait: 'u02', title: '星喰らいの刃の氷槍', text: '氷槍に「星喰らいの刃」の特性が付いたものが要るんだ。必殺の刃と王の首、二つの合成特性がそろうと生まれる上位の特性さ。星を喰らう刃が宿った槍なら、どんな敵も貫ける。', reward: { sp: 350, gem: 18 } },
-  { id: 'ae3', chain: 'seeker', item: 'quake', n: 1, q: 550, ch: 7, trait: 'u03', title: '相克の大釜の地鳴り槌', text: '地鳴り槌に「相克の大釜」の特性が付いたものが要るんだ。大爆炎と大吹雪、二つの合成特性がそろうと生まれる上位の特性さ。火と氷がひとつの釜で向き合えば、どんな岩も砕ける。', reward: { sp: 400, gem: 22, give: [['moondew', 2, 150]] } },
-  { id: 'ae4', chain: 'seeker', item: 'sandstorm', n: 1, q: 650, ch: 7, trait: 'u04', title: '天変地異の砂嵐の瓶', text: '砂嵐の瓶に「天変地異」の特性が付いたものが要るんだ。大雷鳴と大竜巻、二つの合成特性がそろうと生まれる上位の特性さ。雷と風が瓶の中で渦巻けば、どんな嵐も読み解ける。', reward: { sp: 450, gem: 25 } },
-  { id: 'ae5', chain: 'seeker', item: 'starsteel', n: 1, q: 750, ch: 8, trait: 'u05', title: '金剛不壊の星鋼', text: '星鋼に「金剛不壊」の特性が付いたものが要るんだ。鉄のいばらと城塞、二つの合成特性がそろうと生まれる上位の特性さ。金剛不壊の鋼なら、どんな塔も支えられる。', reward: { sp: 500, gem: 30 } },
-  { id: 'ae6', chain: 'seeker', item: 'phoenix', n: 1, q: 850, ch: 8, trait: 'u06', title: '不死鳥の火の鳥の羽箒', text: '最後の頼みだ。火の鳥の羽箒に「不死鳥」の特性が付いたものが要るんだ。不屈の命と聖なる手当て、二つの合成特性がそろうと生まれる上位の特性さ。不死鳥の力が宿った箒なら、どんな旅も何度だって続けられる。ユノ、ありがとう。', reward: { sp: 600, gem: 40 } },
+  { id: 'ae1', chain: 'seeker', item: 'froststaff', n: 1, q: 400, ch: 6, trait: 'u01', title: '「勇者の器」の霜柱の杖', text: '求道者のレイという。霜柱の杖に「勇者の器」を宿してほしい。攻防の心得と頑丈な体、二つの合成特性を重ねた先にある力だ。どんな道も切り開けよう。', reward: { sp: 300, gem: 15 } },
+  { id: 'ae2', chain: 'seeker', item: 'icelance', n: 1, q: 450, ch: 6, trait: 'u02', title: '「星喰らいの刃」の氷槍', text: '次の求めは、「星喰らいの刃」を持つ氷槍。必殺の刃と王の首を重ねれば届く。どんな敵も貫く槍となる。', reward: { sp: 350, gem: 18 } },
+  { id: 'ae3', chain: 'seeker', item: 'quake', n: 1, q: 550, ch: 7, trait: 'u03', title: '「相克の大釜」の地鳴り槌', text: '地鳴り槌に「相克の大釜」を。大爆炎と大吹雪がひとつの釜で向き合うとき生まれる力だ。岩という岩を砕くだろう。', reward: { sp: 400, gem: 22, give: [['moondew', 2, 150]] } },
+  { id: 'ae4', chain: 'seeker', item: 'sandstorm', n: 1, q: 650, ch: 7, trait: 'u04', title: '「天変地異」の砂嵐の瓶', text: '「天変地異」の砂嵐の瓶を見たい。大雷鳴と大竜巻を重ねよ。瓶の中で雷と風が渦巻けば、どんな嵐も読み解ける。', reward: { sp: 450, gem: 25 } },
+  { id: 'ae5', chain: 'seeker', item: 'starsteel', n: 1, q: 750, ch: 8, trait: 'u05', title: '「金剛不壊」の星鋼', text: '星鋼に「金剛不壊」。鉄のいばらと城塞を重ねた先の力だ。その鋼なら、塔さえ支えられる。', reward: { sp: 500, gem: 30 } },
+  { id: 'ae6', chain: 'seeker', item: 'phoenix', n: 1, q: 850, ch: 8, trait: 'u06', title: '「不死鳥」の羽箒', text: '求道の果てに見たいのは、「不死鳥」を宿した火の鳥の羽箒。不屈の命と聖なる手当てを重ねてほしい。どんな旅も何度だって続けられる。', reward: { sp: 600, gem: 40 } },
   // 手数の研究家コウ(第7〜9章)。appraise・master・lore・seeker に続く第5の特性連鎖で、u10 を使う。
   // u10(無限の手数)は寄り道・周回特性を親に要らない u 系のうち seeker で使われなかった最後の1種で、第6章(ch 5)では2段階の経路が見つからず第7章(ch 6)から付けられる。f17・f19・f25 は第6章から付けられる f 系のうち連鎖で使われていなかった残りで、m_b_2・m_c_2 は第8章(ch 7)から付けられる m_*_2 の残り。章は [6,6,7,7,8,8]、品質は seeker と同じ [400,450,550,650,750,850]。品は既存の連鎖の再利用。
-  { id: 'af1', chain: 'tempo', item: 'blizzard', n: 1, q: 400, ch: 6, trait: 'f17', title: '大竜巻の吹雪の箱', text: '手数の研究家のコウだよ。吹雪の箱に「大竜巻」の特性が付いたものが要るんだ。とどろくと風の心、二つの特性がそろうと生まれる合成特性さ。大竜巻が宿った箱なら、どんな嵐も手玉に取れる。', reward: { sp: 300, gem: 15 } },
-  { id: 'af2', chain: 'tempo', item: 'frostmantle', n: 1, q: 450, ch: 6, trait: 'f19', title: '不屈の命の霜の外套', text: '霜の外套に「不屈の命」の特性が付いたものが要るんだ。みなぎるとゆるい癒し、二つの特性がそろうと生まれる合成特性さ。不屈の命が宿った外套なら、どんな吹雪も跳ね返せる。', reward: { sp: 350, gem: 18 } },
-  { id: 'af3', chain: 'tempo', item: 'dragonfang', n: 1, q: 550, ch: 7, trait: 'f25', title: '一点突破の竜牙杭', text: '竜牙杭に「一点突破」の特性が付いたものが要るんだ。鋭い先と突き達人、二つの特性がそろうと生まれる合成特性さ。一点突破の杭なら、どんな堅い殻も貫ける。', reward: { sp: 400, gem: 22, give: [['moondew', 2, 150]] } },
-  { id: 'af4', chain: 'tempo', item: 'drakestaff', n: 1, q: 650, ch: 7, trait: 'u10', title: '無限の手数の竜角の杖', text: '竜角の杖に「無限の手数」の特性が付いたものが要るんだ。段取り上手と狙いすました爆ぜ、二つの合成特性がそろうと生まれる上位の特性さ。無限の手数が宿った杖なら、道具をいくらでも繰り出せる。', reward: { sp: 450, gem: 25 } },
-  { id: 'af5', chain: 'tempo', item: 'meltbomb', n: 1, q: 750, ch: 8, trait: 'm_b_2', title: '爆ぜの名匠の灼熱弾', text: '灼熱弾に「爆ぜの名匠」の特性が付いたものが要るんだ。とどろくと天をつく、同じ系統の下の段と上の段を掛け合わせると生まれる上位の特性さ。爆ぜの名匠が宿った弾なら、どんな標的も砕ける。', reward: { sp: 500, gem: 30 } },
-  { id: 'af6', chain: 'tempo', item: 'phoenix', n: 1, q: 850, ch: 8, trait: 'm_c_2', title: '癒しの奥義の火の鳥の羽箒', text: '最後の頼みだ。火の鳥の羽箒に「癒しの奥義」の特性が付いたものが要るんだ。いたわると慈しむ、同じ系統の下の段と上の段を掛け合わせると生まれる上位の特性さ。癒しの奥義が宿った羽箒なら、どんな疲れも癒やせる。ユノ、ありがとう。', reward: { sp: 600, gem: 40 } },
+  { id: 'af1', chain: 'tempo', item: 'blizzard', n: 1, q: 400, ch: 6, trait: 'f17', title: '「大竜巻」の吹雪の箱', text: '手数の研究家のコウです。吹雪の箱に「大竜巻」を付けた試料を作ってください。条件は、とどろくと風の心の合成。どんな嵐も手玉に取れるはずです。', reward: { sp: 300, gem: 15 } },
+  { id: 'af2', chain: 'tempo', item: 'frostmantle', n: 1, q: 450, ch: 6, trait: 'f19', title: '「不屈の命」の霜の外套', text: '次の試料は「不屈の命」の霜の外套。みなぎるとゆるい癒しで合成できます。吹雪を跳ね返せるか、確かめたいんです。', reward: { sp: 350, gem: 18 } },
+  { id: 'af3', chain: 'tempo', item: 'dragonfang', n: 1, q: 550, ch: 7, trait: 'f25', title: '「一点突破」の竜牙杭', text: '仮説では、鋭い先と突き達人を合わせると「一点突破」になります。竜牙杭で実証してください。堅い殻も貫けるはずです。', reward: { sp: 400, gem: 22, give: [['moondew', 2, 150]] } },
+  { id: 'af4', chain: 'tempo', item: 'drakestaff', n: 1, q: 650, ch: 7, trait: 'u10', title: '「無限の手数」の竜角の杖', text: '本命の実験です。竜角の杖に「無限の手数」を。段取り上手と狙いすました爆ぜ、どちらも合成特性で、そこからさらに上の特性が生まれます。道具をいくらでも繰り出せるでしょう。', reward: { sp: 450, gem: 25 } },
+  { id: 'af5', chain: 'tempo', item: 'meltbomb', n: 1, q: 750, ch: 8, trait: 'm_b_2', title: '「爆ぜの名匠」の灼熱弾', text: '灼熱弾で「爆ぜの名匠」を検証します。とどろくと天をつく、同じ系統の下位と上位の掛け合わせです。どんな標的も砕けるか、記録させてください。', reward: { sp: 500, gem: 30 } },
+  { id: 'af6', chain: 'tempo', item: 'phoenix', n: 1, q: 850, ch: 8, trait: 'm_c_2', title: '「癒しの奥義」の羽箒', text: '研究の締めは、「癒しの奥義」の火の鳥の羽箒。いたわると慈しむを掛け合わせてください。どんな疲れも癒やせる、という結論になれば完璧です。', reward: { sp: 600, gem: 40 } },
   // 寄り道の蒐集家シン(第7〜9章)。appraise・master・lore・seeker・tempo に続く第6の特性連鎖で、m_s_2・z02・z03 を軸にする。
   // z 系は4種しかなく6件の連鎖にはならないため、残りの3件は親に寄り道特性を要る u 系(u12・u11・u07)で補う。u13 は周回特性を親に要るため使えない。
   // u07 は第7章では親の x_sap を運ぶ素材がそろわず(寄り道6番の素材は全て tier 7)、第8章から付けられる。章は [6,6,7,7,8,8]、品質は seeker と同じ [400,450,550,650,750,850]。品は既存の連鎖の再利用。
-  { id: 'ag1', chain: 'detour', item: 'avalanche', n: 1, q: 400, ch: 6, trait: 'u12', title: '山崩しの雪崩筒', text: '寄り道の蒐集家のシンだよ。雪崩筒に「山崩し」の特性が付いたものが要るんだ。岩砕きと大熊の腕、二つの特性がそろうと生まれる上位の特性さ。岩砕きは合成特性で、大熊の腕は湯けむりの隠れ里の寄り道でしか付かない特性なんだ。山崩しが宿った雪崩筒なら、どんな山も動かせる。', reward: { sp: 300, gem: 15 } },
-  { id: 'ag2', chain: 'detour', item: 'snowsteel', n: 1, q: 450, ch: 6, trait: 'u11', title: '天穿ちの霜鍛え鋼', text: '霜鍛え鋼に「天穿ち」の特性が付いたものが要るんだ。一点突破と王獣の牙、二つの特性がそろうと生まれる上位の特性さ。一点突破は合成特性で、王獣の牙は化石の谷の寄り道でしか付かない特性なんだ。天穿ちが宿った鋼なら、どんな鎧も貫ける。', reward: { sp: 350, gem: 18 } },
-  { id: 'ag3', chain: 'detour', item: 'quake', n: 1, q: 550, ch: 7, trait: 'u07', title: '家族の絆の地鳴り槌', text: '地鳴り槌に「家族の絆」の特性が付いたものが要るんだ。固い絆と命の樹液、二つの特性がそろうと生まれる上位の特性さ。固い絆は合成特性で、命の樹液は地底の大樹の寄り道でしか付かない特性なんだ。家族の絆が宿った槌なら、どんな仲間も守れる。', reward: { sp: 400, gem: 22, give: [['moondew', 2, 150]] } },
-  { id: 'ag4', chain: 'detour', item: 'drakemail', n: 1, q: 650, ch: 7, trait: 'm_s_2', title: '嵐の歩みの竜革の鎧', text: '竜革の鎧に「嵐の歩み」の特性が付いたものが要るんだ。はやて足と稲妻足、同じ系統の下の段と上の段を掛け合わせると生まれる上位の特性さ。嵐の歩みが宿った鎧なら、どんな嵐も駆け抜けられる。', reward: { sp: 450, gem: 25 } },
-  { id: 'ag5', chain: 'detour', item: 'nova', n: 1, q: 750, ch: 8, trait: 'z02', title: '四元の王の星くず大花火', text: '星くず大花火に「四元の王」の特性が付いたものが要るんだ。相克の大釜と天変地異、二つの上位の特性がそろうと生まれる最上位の特性さ。四元の王が宿った大花火なら、火も氷も雷も風もひとつの空に咲かせられる。', reward: { sp: 500, gem: 30 } },
-  { id: 'ag6', chain: 'detour', item: 'starsteel', n: 1, q: 850, ch: 8, trait: 'z03', title: '不滅の刃の星鋼', text: '最後の頼みだ。星鋼に「不滅の刃」の特性が付いたものが要るんだ。星喰らいの刃と金剛不壊、二つの上位の特性がそろうと生まれる最上位の特性さ。不滅の刃が宿った鋼なら、どんな戦いでも折れない。ユノ、ありがとう。', reward: { sp: 600, gem: 40 } },
+  { id: 'ag1', chain: 'detour', item: 'avalanche', n: 1, q: 400, ch: 6, trait: 'u12', title: '「山崩し」の雪崩筒', text: '寄り道の蒐集家のシンだよ。「山崩し」の雪崩筒って知ってる？ 岩砕きと大熊の腕で生まれるんだ。岩砕きは合成特性、大熊の腕は湯けむりの隠れ里の寄り道でしか付かないよ。', reward: { sp: 300, gem: 15 } },
+  { id: 'ag2', chain: 'detour', item: 'snowsteel', n: 1, q: 450, ch: 6, trait: 'u11', title: '「天穿ち」の霜鍛え鋼', text: '次に集めたいのは「天穿ち」の霜鍛え鋼。一点突破と王獣の牙の組み合わせさ。一点突破は合成で作って、王獣の牙は化石の谷の寄り道で探してね。', reward: { sp: 350, gem: 18 } },
+  { id: 'ag3', chain: 'detour', item: 'quake', n: 1, q: 550, ch: 7, trait: 'u07', title: '「家族の絆」の地鳴り槌', text: '「家族の絆」の地鳴り槌も棚に並べたいな。固い絆と命の樹液で生まれる。固い絆は合成特性、命の樹液は地底の大樹の寄り道にしかないんだ。', reward: { sp: 400, gem: 22, give: [['moondew', 2, 150]] } },
+  { id: 'ag4', chain: 'detour', item: 'drakemail', n: 1, q: 650, ch: 7, trait: 'm_s_2', title: '「嵐の歩み」の竜革の鎧', text: '竜革の鎧の「嵐の歩み」、見たことないんだよね。はやて足と稲妻足、同じ系統の弱いのと強いのを合わせると出るらしいよ。', reward: { sp: 450, gem: 25 } },
+  { id: 'ag5', chain: 'detour', item: 'nova', n: 1, q: 750, ch: 8, trait: 'z02', title: '「四元の王」の大花火', text: 'いよいよ大物。「四元の王」の星くず大花火だ。相克の大釜と天変地異を合わせた最上位の特性で、火も氷も雷も風も、ひとつの空に咲くんだって。', reward: { sp: 500, gem: 30 } },
+  { id: 'ag6', chain: 'detour', item: 'starsteel', n: 1, q: 850, ch: 8, trait: 'z03', title: '「不滅の刃」の星鋼', text: '蒐集の最後を飾るのは、「不滅の刃」の星鋼。星喰らいの刃と金剛不壊を合わせた最上位の特性だ。どんな戦いでも折れない鋼、この目で見せてよ。', reward: { sp: 600, gem: 40 } },
   // 巡りの品の収集家セイ(第8〜9章・2周目以降)。周回限定レシピ6種の品を納める連鎖。cycle = 要る周回数(1 = 2周目以降)
   // 品は tier の順に並べる(癒やし雫2・焼き石4・硝子杖5・氷衣6・花火7・守り環8)。杖・氷衣・守り環は身につけているものは納められないので、予備をひとつ作ることになる
-  { id: 'ac1', chain: 'meguri', item: 'cyc_drops', n: 1, q: 350, ch: 7, cycle: 1, title: '巡りの雫の手当て', text: '集めた品を並べる棚に、巡りの癒やし雫を飾りたいんだ。めぐり貝の力を込めた雫は、見ているだけでも心が落ち着く。ひとつだけ、できればきれいなのを頼むよ。', reward: { sp: 300, gem: 15 } },
-  { id: 'ac2', chain: 'meguri', item: 'cyc_brick', n: 2, q: 400, ch: 7, cycle: 1, title: '巡り砂の焼き石の土台', text: '棚の土台に、巡り砂の焼き石を使いたいんだ。霧の日にしか採れないめぐり砂で焼いた石なら、棚も長持ちするはず。二つほど、できればきれいなのを頼むよ。', reward: { sp: 350, gem: 18 } },
-  { id: 'ac3', chain: 'meguri', item: 'cyc_staff', n: 1, q: 450, ch: 7, cycle: 1, title: '巡りの硝子杖の展示', text: '星降りの夜のめぐり硝子でできた杖は、棚のいちばん目立つ場所に飾るんだ。手持ちの杖とは別に、飾るためのひとつを頼むよ。できれば強いのがいいな。', reward: { sp: 400, gem: 22, give: [['moondew', 2, 150]] } },
-  { id: 'ac4', chain: 'meguri', item: 'cyc_coat', n: 1, q: 550, ch: 8, cycle: 1, title: '巡りの氷衣の仕立て', text: 'めぐりの氷水で仕立てた氷衣は、夏でも冷たいままなんだ。着ているものとは別に、飾るためのひとつを頼むよ。できれば厚手なのがいいな。', reward: { sp: 450, gem: 25 } },
-  { id: 'ac5', chain: 'meguri', item: 'cyc_firework', n: 1, q: 650, ch: 8, cycle: 1, title: '巡りの花火の彩り', text: 'めぐり火種の花火は、風に吹かれても消えない火を上げるんだ。棚の前でひとつ打ち上げれば、集めた品もいっそう輝くだろう。できれば勢いのいいのを頼むよ。', reward: { sp: 500, gem: 30 } },
-  { id: 'ac6', chain: 'meguri', item: 'cyc_charm', n: 1, q: 750, ch: 8, cycle: 1, title: '巡りの守り環の宝', text: '最後の頼みだ。めぐり星屑の守り環がひとつあれば、巡りの品の棚もようやく完成さ。身につけているものとは別に、飾るためのひとつを頼むよ。ユノ、ありがとう。', reward: { sp: 600, gem: 40 } },
+  { id: 'ac1', chain: 'meguri', item: 'cyc_drops', n: 1, q: 350, ch: 7, cycle: 1, title: '巡りの雫の手当て', text: '集めた品を並べる棚に、巡りの癒やし雫を飾りたいんだ。めぐり貝の力を込めた雫は、見ているだけでも心が落ち着く。きれいなものをひとつ頼むよ。', reward: { sp: 300, gem: 15 } },
+  { id: 'ac2', chain: 'meguri', item: 'cyc_brick', n: 2, q: 400, ch: 7, cycle: 1, title: '巡り砂の焼き石の土台', text: '棚の土台に、巡り砂の焼き石を使いたいんだ。霧の日にしか採れないめぐり砂で焼いた石なら、棚も長持ちするはず。二つほど頼むよ。', reward: { sp: 350, gem: 18 } },
+  { id: 'ac3', chain: 'meguri', item: 'cyc_staff', n: 1, q: 450, ch: 7, cycle: 1, title: '巡りの硝子杖の展示', text: '星降りの夜のめぐり硝子でできた杖は、棚のいちばん目立つ場所に飾るんだ。手持ちの杖とは別に、飾るためのひとつを頼むよ。', reward: { sp: 400, gem: 22, give: [['moondew', 2, 150]] } },
+  { id: 'ac4', chain: 'meguri', item: 'cyc_coat', n: 1, q: 550, ch: 8, cycle: 1, title: '巡りの氷衣の仕立て', text: 'めぐりの氷水で仕立てた氷衣は、夏でも冷たいままなんだ。着ているものとは別に、飾るためのひとつを頼むよ。', reward: { sp: 450, gem: 25 } },
+  { id: 'ac5', chain: 'meguri', item: 'cyc_firework', n: 1, q: 650, ch: 8, cycle: 1, title: '巡りの花火の彩り', text: 'めぐり火種の花火は、風に吹かれても消えない火を上げるんだ。棚の前でひとつ打ち上げれば、集めた品もいっそう輝くだろう。', reward: { sp: 500, gem: 30 } },
+  { id: 'ac6', chain: 'meguri', item: 'cyc_charm', n: 1, q: 750, ch: 8, cycle: 1, title: '巡りの守り環の宝', text: '蒐集の締めくくりだ。めぐり星屑の守り環がひとつあれば、巡りの品の棚もようやく完成さ。身につけているものとは別に、飾るためのひとつを頼むよ。', reward: { sp: 600, gem: 40 } },
 ];
 export const requestById = id => REQUESTS.find(r => r.id === id);
 const requestsDone = s => s.requests?.done || {};
