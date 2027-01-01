@@ -1,4 +1,5 @@
 // gear.js — 杖・服・採取道具の「型」。同じ数値でも戦い方・集め方が変わる。型は品の名前で決まる。
+import { EFFECTS } from './effects.js';
 
 export const GEAR_ELEM = { fire: '火', ice: '氷', bolt: '雷', wind: '風' };
 
@@ -54,28 +55,69 @@ export function toolType(name) {
 /** 杖の星くず突きに乗る属性(いちばん強い属性) */
 const mainElem = e => Object.keys(e).sort((a, b) => e[b] - e[a])[0];
 
+/** 特殊な杖だけが持つ奥義(戦いの4つ目の技)。威力は品質ランクが1つ上がるごとに+8% */
+export const ARTS = {
+  '草取りの杖': { id: 'reap', name: '根こそぎ', cost: 4, desc: '敵ひとりに大きな傷を与え、与えた分の半分を回復する。' },
+  '蛍の杖': { id: 'fireflies', name: '蛍火散らし', cost: 5, desc: '敵全体を杖の属性で攻める。' },
+  '石頭の槌杖': { id: 'quake', name: '地鳴り', cost: 5, desc: '敵全体を打ち、大きく崩す。' },
+  '銛杖': { id: 'harpoon', name: '銛投げ', cost: 4, desc: '敵ひとりを貫き、手番を遅らせる。' },
+  '陽炎の杖': { id: 'haze', name: '陽炎の陣', cost: 6, desc: '敵全体を火で焼き、やけどを負わせる。' },
+  '鈴鳴りの杖': { id: 'chorus', name: '鈴の号令', cost: 5, desc: '仲間がすぐに2回ずつ動き、ユノに盾を張る。' },
+  '鏡刃の杖': { id: 'mirror', name: '鏡返し', cost: 4, desc: '盾を張り、しばらく受けた攻撃を返す。' },
+  '霜柱の杖': { id: 'icebind', name: '氷縛り', cost: 5, desc: '敵ひとりを氷で打ち、凍らせる。' },
+  '竜角の杖': { id: 'roar', name: '竜の咆哮', cost: 6, desc: '敵全体に傷を与え、攻撃を下げる。' },
+  '天頂の星杖': { id: 'meteors', name: '流星群', cost: 7, desc: '敵に4回、星を降らせる。' },
+};
+
+/** 型ごとの持ち味の効果。この効果を持たない品は、環の1つをこれに替える */
+const SIGNATURE = {
+  weapon: { staff: ['skillUp', 'ccStart'], blade: ['critE', 'critDmg'], spear: ['critDmg', 'bossE'], hammer: ['brkE', 'brokenE'], baton: ['allyUp', 'allyHp'] },
+  armor: { heavy: ['guardUp'], light: ['spd'], robe: ['regenE'], work: ['healUp'] },
+  tool: { haul: ['gn'], hunter: ['rare'], seeker: ['trait'], select: ['gq'] },
+};
+/** 効果を替え、値もその効果のものに作り直す */
+function setEffect(g, k, tier) {
+  const f = EFFECTS[k];
+  g.k = k; g.v = (g.ess ? f.base : f.base.slice(1)).map(v => Math.round(v * (1 + f.g * tier)));
+}
+/** 環の効果を型に合わせる(調合で型の持ち味を伸ばせるように) */
+function alignRings(r) {
+  // 槍はもともと防御を無視するので、その環は会心の傷にする
+  if (r.gtype === 'spear' && r.kind === 'weapon') for (const g of r.rings) if (g.k === 'pierceE') setEffect(g, r.rings.some(x => x.k === 'critDmg') ? 'bossE' : 'critDmg', r.tier);
+  const want = SIGNATURE[r.kind]?.[r.gtype];
+  if (!want || r.rings.some(g => want.includes(g.k))) return;
+  // 必須の環・ひらめきの環・品質や枠の環・耐性と防ぎの環は残す
+  const keep = g => g.ess || ['idea', 'qual', 'slot', 'uses', 'atk', 'def'].includes(g.k) || /^(res|no)/.test(g.k);
+  const at = r.rings.map((g, i) => (keep(g) ? -1 : i)).filter(i => i >= 0).pop()
+    ?? r.rings.map((g, i) => (!g.ess && (g.k === 'qual' || g.k === 'slot') ? i : -1)).filter(i => i >= 0).pop();
+  if (at !== undefined) setEffect(r.rings[at], want[0], r.tier);
+}
+
 /** レシピに型を付け、説明の頭に型を書く */
 export function applyGear(recipes) {
   for (const r of Object.values(recipes)) {
     if (r.kind === 'weapon') {
       r.gtype = weaponType(r.name); r.gelem = mainElem(r.e);
       const t = WEAPON_TYPES[r.gtype];
-      r.icon = t.icon;
-      r.desc = `【${t.name}・${GEAR_ELEM[r.gelem]}】${t.desc}星くず突きは${GEAR_ELEM[r.gelem]}属性。`;
+      r.icon = t.icon; r.art = ARTS[r.name] || null;
+      alignRings(r);
+      r.desc = `【${t.name}】${t.desc}星くず突きの属性は、投入した素材でいちばん強い属性になる。` + (r.art ? `奥義「${r.art.name}」(CC ${r.art.cost}): ${r.art.desc}` : '');
     } else if (r.kind === 'armor') {
       r.gtype = armorType(r.name);
       const t = ARMOR_TYPES[r.gtype];
+      alignRings(r);
       r.desc = `【${t.name}】${t.desc}`;
     } else if (r.kind === 'tool') {
       r.gtype = toolType(r.name);
       const t = TOOL_TYPES[r.gtype];
+      alignRings(r);
       r.desc = `【${t.name}】${t.desc}同じ種類は一つだけ持てる。`;
     }
   }
 }
 /** 一覧や見出しに添える短い札。装備と道具でなければ空 */
 export function gearTag(r) {
-  if (r?.kind === 'weapon') return `${WEAPON_TYPES[r.gtype].name}・${GEAR_ELEM[r.gelem]}`;
+  if (r?.kind === 'weapon') return WEAPON_TYPES[r.gtype].name + (r.art ? '・奥義' : '');
   if (r?.kind === 'armor') return ARMOR_TYPES[r.gtype].name;
   if (r?.kind === 'tool') return TOOL_TYPES[r.gtype].name;
   return '';

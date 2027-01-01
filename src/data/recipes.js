@@ -356,11 +356,11 @@ for (const [icon, ids] of Object.entries({
   hammerstaff: 'staff1b pickstaff', spear: 'harpoon icelance drakestaff', blade: 'sandblade mirrorblade', feather: 'feathercharm',
 })) for (const id of ids.split(' ')) { if (!RECIPES[id]) throw new Error('絵の指定: ' + id); RECIPES[id].icon = icon; }
 
-// 杖・服・採取道具の型(戦い方・集め方の違い)
-applyGear(RECIPES);
-
 // ひらめき: ある品を作る途中で、次の品を思いつく
 for (const [from, to] of [['salve', 'mintdrop'], ['bomb', 'dewbomb'], ['staff1', 'rakestaff'], ['charm', 'beads'], ['frost', 'bubble'], ['gale', 'glowbug'], ['herbtea', 'pearlcure'], ['flare', 'smoke'], ['tonic', 'nectar'], ['chili', 'scorpionneedle'], ['elixir', 'snowwine'], ['nova', 'galaxy']]) {
   const r = RECIPES[from].rings, last = r[r.length - 1];
   Object.assign(last, { k: 'idea', v: [to], th: [last.th[0]] });
 }
+
+// 杖・服・採取道具の型(戦い方・集め方の違い)。ひらめきの環が決まったあとに合わせる
+applyGear(RECIPES);

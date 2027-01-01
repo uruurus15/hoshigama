@@ -1,6 +1,6 @@
 // game.js — 持ち物・調合の確定・心得・装備・採取・章の進行(画面に依存しない)
 import { MATERIALS, RECIPES, TRAITS, TRAIT_POOLS, SIDE_TRAITS, CYCLE_TRAITS, traitEff, lvOf, meets, SKILLS, ENEMIES, ELEMS, CAPS, CATS, START } from './data.js';
-import { evaluate, makeItem, whyNot, defOf, toolStats, catsOf, pointsOf } from './alchemy.js';
+import { evaluate, makeItem, whyNot, defOf, toolStats, catsOf, pointsOf, elemBonus } from './alchemy.js';
 import { AREAS, CHAPTERS, NODE_TOOL } from './world.js';
 import { HIDDEN_BY_ID } from './data/hidden_materials.js';
 
@@ -114,7 +114,8 @@ export function heroStats(s) {
   // 杖と服の型
   const gearOf = kind => { const it = s.equip[kind] && find(s, s.equip[kind]); return it ? RECIPES[it.id] : null; };
   const weapon = gearOf('weapon'), armor = gearOf('armor');
-  st.wtype = weapon?.gtype || null; st.welem = weapon?.gelem || null; st.atype = armor?.gtype || null;
+  st.wtype = weapon?.gtype || null; st.welem = s.equip.weapon && find(s, s.equip.weapon)?.elem || weapon?.gelem || null;
+  st.art = weapon?.art || null; st.wrank = weapon ? elemBonus(find(s, s.equip.weapon).q) : 0; st.atype = armor?.gtype || null;
   if (st.atype === 'robe') add('ccStart', 2);
   if (st.atype === 'work') add('healUp', 25);
   st.atk += p.atk || 0; st.def += p.def || 0; st.maxhp += p.hp || 0; st.spd += (p.spd || 0) * 0.3;
@@ -122,6 +123,8 @@ export function heroStats(s) {
   st.atk += b.atk || 0; st.def += b.def || 0; st.maxhp += b.hp || 0;
   st.atk = Math.round(st.atk * (1 + (p.atkP || 0) / 100)); st.def = Math.round(st.def * (1 + (p.defP || 0) / 100));
   st.maxhp = Math.round(st.maxhp * (1 + (p.hpP || 0) / 100)); st.spd = softSpd(st.spd * (1 + (p.spdP || 0) / 100)) * (st.atype === 'heavy' ? 0.9 : 1);
+  // 槍はもともと防御を無視するので、「防御を無視」の分は会心の傷になる
+  if (st.wtype === 'spear' && p.pierceE) p.critDmg = (p.critDmg || 0) + p.pierceE;
   st.p = p;
   return st;
 }

@@ -85,6 +85,7 @@ function checkEnd(b, events) {
 export function canAct(b, a) {
   if (b.over) return false;
   if (a.type === 'skill') return b.cc >= SKILL_COST;
+  if (a.type === 'art') return !!b.hero.art && b.cc >= b.hero.art.cost;
   if (a.type === 'item') { const it = b.pouch[a.slot]; return !!it && b.cc >= itemCost(b, it); }
   if (a.type === 'run') return !b.enemies.some(e => e.boss);
   return true;
@@ -186,6 +187,7 @@ export function act(b, a, rnd = Math.random) {
     strike(amount, { elem, brk: Math.round(main.brMax * 0.3 * (1 + (p.brkE || 0) / 100)) });
     if (wt === 'spear') for (const e of alive(b)) if (e !== main) hit(b, e, amount * 0.35, events, { elem });
   }
+  if (a.type === 'art') { b.cc -= h.art.cost; useArt(b, h.art.id, target, atk, def, strike, events, rnd); }
   if (wt === 'hammer' && (a.type === 'attack' || a.type === 'skill')) cost = 1.15;
   if (a.type === 'guard') { h.guard = true; b.cc = Math.min(CC_MAX, b.cc + 3 + (h.atype === 'robe' ? 1 : 0)); cost = 0.7; events.push({ type: 'guard' }); }
   if (a.type === 'item') {
@@ -201,6 +203,24 @@ export function act(b, a, rnd = Math.random) {
   checkEnd(b, events);
   if (!b.over) enemyTurns(b, events, rnd);
   return events;
+}
+
+/** 特殊な杖の奥義。威力は杖の品質ランクが1つ上がるごとに+8% */
+function useArt(b, id, target, atk, def, strike, events, rnd) {
+  const h = b.hero, up = (1 + 0.08 * h.wrank) * (1 + (h.p.skillUp || 0) / 100), elem = h.welem || undefined;
+  const amount = mul => Math.max(atk * 0.5, atk * 2 * vary(rnd) - def) * mul * up;
+  const shieldUp = () => { h.barrier = Math.max(h.barrier, Math.round(h.maxhp * 0.2 * up)); events.push({ type: 'buff' }); };
+  const all = (mul, o, then) => { for (const e of alive(b)) { hit(b, e, amount(mul), events, o(e)); if (e.hp > 0) then?.(e); } };
+  if (id === 'reap') { const before = target.hp; strike(amount(1.6), { elem }); heal(b, (before - target.hp) * 0.5, events); }
+  if (id === 'fireflies') all(0.9, () => ({ elem }));
+  if (id === 'quake') all(0.7, e => ({ brk: Math.round(e.brMax * 0.5) }));
+  if (id === 'harpoon') { strike(amount(1.7), { elem }); if (target.hp > 0) target.t += (100 / target.spd) * (target.boss ? 0.4 : 0.8); }
+  if (id === 'haze') all(0.8, () => ({ elem: 'fire' }), e => inflict(e, 'burn', { n: 3, v: Math.round(atk * 0.25 * up) }, events));
+  if (id === 'chorus') { for (const a of standing(b)) for (let i = 0; i < 2 && alive(b).length; i++) { const t = a.t; allyTurn(b, a, events, rnd); a.t = t; } shieldUp(); }
+  if (id === 'mirror') { shieldUp(); h.counter = Math.round(60 * up); h.counterN = 4; }
+  if (id === 'icebind') { strike(amount(1.5), { elem: 'ice' }); if (target.hp > 0 && rnd() < (target.boss ? 0.5 : 1)) inflict(target, 'freeze', { n: 1 }, events); }
+  if (id === 'roar') all(0.8, () => ({ elem }), e => { e.weaken = Math.max(e.weaken, 30); });
+  if (id === 'meteors') for (let i = 0; i < 4 && alive(b).length; i++) { const l = alive(b), e = l[Math.floor(rnd() * l.length) % l.length]; hit(b, e, amount(0.6), events, { elem }); }
 }
 
 /** 仲間の手番。役割に合わせて自分で動く */

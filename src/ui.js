@@ -10,7 +10,9 @@ import { EFFECTS } from './data/effects.js';
 import { codexView, fold } from './codex.js';
 import { worldMapImage, SPOT } from './worldmap.js';
 import { ringSVG, gauge } from './mixview.js';
-import { gearTag, WEAPON_TYPES, ARMOR_TYPES, TOOL_TYPES } from './data/gear.js';
+import { gearTag, WEAPON_TYPES, ARMOR_TYPES, TOOL_TYPES, ARTS, GEAR_ELEM } from './data/gear.js';
+/** 杖の品の、星くず突きの属性 */
+const elemNote = it => (RECIPES[it.id]?.kind === 'weapon' ? `<p class="sub">この杖の星くず突き: ${GEAR_ELEM[it.elem || RECIPES[it.id].gelem]}属性</p>` : '');
 
 export const $ = s => document.querySelector(s);
 export const panel = () => $('#panel');
@@ -95,7 +97,7 @@ export function openMenu(ctx, tab = 'bag') {
     const list = s.inv.filter(i => view.filter === 'all' || (view.filter === 'fav' ? s.fav[i.id] : G.kindOf(i.id) === view.filter));
     const groups = stacks(list).sort((a, b) => view.sort === 'q' ? b[0].q - a[0].q : KINDS.indexOf(G.kindOf(a[0].id)) - KINDS.indexOf(G.kindOf(b[0].id)) || G.nameOf(a[0].id).localeCompare(G.nameOf(b[0].id), 'ja') || b[0].q - a[0].q);
     const it = G.find(s, view.sel), b = G.bonuses(s);
-    const detail = it ? `<h3>${esc(G.nameOf(it.id))} <span class="q">品質${it.q}</span></h3><p class="sub">${esc(RECIPES[it.id]?.desc || catText(it.id))}</p>${G.kindOf(it.id) === 'material' ? `<p>${elemTags(it)}</p>` : `<p>${statText(statsOf(it))}</p>`}${grantList(it).length ? `<p><span class="sub">素材効果</span> ${grantTags(it)}</p>` : ''}<p>${(it.traits || []).map(t => `<span class="tag">${TRAITS[t].name}${lvText(lvOf(it, t), t)}</span> <span class="sub">${traitDesc(t, lvOf(it, t))}</span>`).join('<br>')}</p>
+    const detail = it ? `<h3>${esc(G.nameOf(it.id))} <span class="q">品質${it.q}</span></h3><p class="sub">${esc(RECIPES[it.id]?.desc || catText(it.id))}</p>${elemNote(it)}${G.kindOf(it.id) === 'material' ? `<p>${elemTags(it)}</p>` : `<p>${statText(statsOf(it))}</p>`}${grantList(it).length ? `<p><span class="sub">素材効果</span> ${grantTags(it)}</p>` : ''}<p>${(it.traits || []).map(t => `<span class="tag">${TRAITS[t].name}${lvText(lvOf(it, t), t)}</span> <span class="sub">${traitDesc(t, lvOf(it, t))}</span>`).join('<br>')}</p>
       <p>${star(s, it.id)} <span class="sub">お気に入りの品は、おまかせ投入とジェム還元に使われない。</span></p>
       ${b.dup ? '<p class="sub">アトリエの複製釜で、ジェムに還したり複製したりできる。</p>' : ''}` : '<p class="sub">品を選ぶと詳しく見られる。</p>';
     return `${chips('filter', [['all', 'すべて'], ['fav', '★お気に入り'], ...KINDS.map(k => [k, KIND_NAME[k]])], view.filter)}
@@ -179,7 +181,8 @@ export function openMenu(ctx, tab = 'bag') {
       <h3>戦いの心得</h3><p>心得には戦いのものもある。「研いだ技」はユノの攻撃を、「鍛えた体」はユノの体力と防御を上げる。装備や仲間とは別に、ユノそのものが強くなる。</p>
       <h3>杖・服・道具の型</h3><p>同じくらいの数値でも、型で戦い方や集め方が変わる。型は品の説明の【 】で分かる。</p>
       ${[['杖', WEAPON_TYPES], ['服', ARMOR_TYPES], ['採取道具', TOOL_TYPES]].map(([n, types]) => `<p><b>${n}</b><br>${Object.values(types).map(t => `${t.name}: ${t.desc}`).join('<br>')}</p>`).join('')}
-      <p>杖の星くず突きは、札に書かれた属性になる。敵の弱点に合う杖を持っていくと、傷が増えて崩しやすい。</p>
+      <p>杖の星くず突きの属性は、調合で入れた素材のうち、いちばん強い属性になる。敵の弱点に合わせて素材を選ぶと、傷が増えて崩しやすい。</p>
+      <p><b>奥義を持つ杖</b>(戦いに4つ目の技が増える。品質ランクが高いほど強い)<br>${Object.entries(ARTS).map(([n, a]) => `${n} — ${a.name}(CC ${a.cost}): ${a.desc}`).join('<br>')}</p>
       <h3>依頼ボード</h3><p>ノートの「依頼」には、村や旅先の人たちからの頼みごとが並ぶ。品を納めると SP やジェムがもらえ、頼みを終えるたびに次の頼みが届く。章が進むと依頼主が増え、2周目以降にだけ現れる依頼主もいる。</p><p>第2章からは、旬の分類の品を納める繰り返しの依頼も並ぶ。何度でも納められるが、同じ分類を納め続けると、その章のあいだ相場が下がって報酬も減る。</p>
       <h3>相場</h3><p>分類ごとに相場があり、第何章かと天気で変わる。相場が高い分類の品を依頼で納めると SP・ジェムが増え、ジェムに還すときも少し多くもらえる。同じ分類を納めたり還したりし続けると、この章のあいだ少し下がる。周回を重ねると、相場の基準が少しずつ上がる。ノートの「相場」でいまの倍率が見られる。</p>
       <h3>よろず屋</h3><p>アトリエの休憩メニューから「よろず屋」に入れる。SPで素材を買える。価格は相場で変わる。売ることはできない。心得「値切り上手」を取ると、値段が10%ずつ(最大20%)安くなる。中間素材も並ぶ(手間賃で2倍)。看板の品に要る中間素材(砂金の延べ・琥珀油・磨き硝子)は第6章から並ぶ。</p>
@@ -199,7 +202,7 @@ export function openMenu(ctx, tab = 'bag') {
     const it = G.find(s, view.ally), st = it && G.allyStats(s, it.uid);
     const parts = s.inv.filter(i => G.kindOf(i.id) === 'part').sort((a, b) => b.q - a.q);
     const effects = st ? Object.entries(st.p).filter(([k]) => !['atk', 'def', 'hp', 'spd'].includes(k) && EFFECTS[k]).map(([k, v]) => effText(k, v)) : [];
-    const detail = it ? `<h3>${G.nameOf(it.id)} <span class="q">品質${it.q}</span></h3><p class="sub">${RECIPES[it.id].desc}</p>
+    const detail = it ? `<h3>${G.nameOf(it.id)} <span class="q">品質${it.q}</span></h3><p class="sub">${RECIPES[it.id].desc}</p>${elemNote(it)}
       <p>体力 <b>${st.maxhp}</b> ・ 攻撃 <b>${st.atk}</b> ・ 防御 <b>${st.def}</b> ・ 素早さ <b>${Math.round(st.spd)}</b></p><p class="sub">${effects.join(' / ') || '特別な効果はまだない'}</p>
       <p>絆 ${G.bondStars(s, it.id)} レベル<b>${G.bondLevel(s, it.id)}</b> <span class="sub">(いっしょに${G.bondPts(s, it.id)}回戦った${G.bondToNext(s, it.id) === null ? '・最高レベル' : `・次のレベルまであと${G.bondToNext(s, it.id)}戦`})</span></p>
       ${st.perk ? `<p class="good">絆の特典(レベル5): ${G.BOND_PERK_TEXT[st.perk]}</p>` : ''}
@@ -415,7 +418,8 @@ export function openMix(ctx, recipeId = null, rebuild = null) {
     const now = G.heroStats(s), after = G.heroStats({ ...s, inv: [...s.inv.filter(i => i.uid !== rebuild?.uid), { ...made, uid }], equip: { ...s.equip, [rec.kind]: uid } });
     const hero = [['maxhp', '体力'], ['atk', '攻撃'], ['def', '防御'], ['spd', '素早さ']].map(([k, n]) => `${n} ${Math.round(now[k])}${ev.uses && Math.round(after[k]) !== Math.round(now[k]) ? `→<b class="${after[k] > now[k] ? 'good' : 'warn'}">${Math.round(after[k])}</b>` : ''}`).join(' ・ ');
     const other = worn && RECIPES[worn.id].desc !== rec.desc ? `<br><span class="sub">装備中: ${RECIPES[worn.id].desc}</span>` : '';
-    return `<p>${rec.desc}${other}</p><table class="gearstats"><tr><th></th><th>基礎値/最大</th><th>できあがり</th><th>装備中</th></tr>${rows}</table>
+    const elemLine = made.elem && ev.uses ? `<br><b>星くず突き: ${GEAR_ELEM[made.elem]}属性</b>` : '';
+    return `<p>${rec.desc}${elemLine}${other}</p><table class="gearstats"><tr><th></th><th>基礎値/最大</th><th>できあがり</th><th>装備中</th></tr>${rows}</table>
       <span class="sub">* は品質で伸びる(いま ×${ev.uses ? qScale(made.q).toFixed(2) : '—'}。品質100で×1.00)<br>ユノ: ${hero}</span>`;
   };
 

@@ -209,8 +209,10 @@ function battleButtons() {
   if (!battle) return;
   const b = battle, off = busy();
   const items = b.pouch.map((it, slot) => it ? `<button data-act="item" data-arg="${slot}" ${off || !canAct(b, { type: 'item', slot }) ? 'disabled' : ''}><img alt="" src="${iconURL(RECIPES[it.id].icon, RECIPES[it.id].color)}"><span>${RECIPES[it.id].name}<br><small>CC${itemCost(b, it)}・品質${it.q}</small></span></button>` : '').join('');
-  const root = html(`<div class="actions"><button class="main" data-act="attack" ${off ? 'disabled' : ''}>撹拌打ち<br><small>CC+2</small></button><button data-act="skill" ${off || b.cc < SKILL_COST ? 'disabled' : ''}>星くず突き<br><small>CC${SKILL_COST}</small></button><button data-act="guard" ${off ? 'disabled' : ''}>身を守る<br><small>CC+3</small></button>${items}<button class="quiet" data-act="run" ${off || !canAct(b, { type: 'run' }) ? 'disabled' : ''}>逃げる</button></div>`);
-  actions(root, { attack: () => go({ type: 'attack' }), skill: () => go({ type: 'skill' }), guard: () => go({ type: 'guard' }), item: slot => go({ type: 'item', slot: +slot }), run: () => go({ type: 'run' }) });
+  const art = b.hero.art;
+  const artButton = art ? `<button data-act="art" ${off || b.cc < art.cost ? 'disabled' : ''}>${art.name}<br><small>奥義 CC${art.cost}</small></button>` : '';
+  const root = html(`<div class="actions"><button class="main" data-act="attack" ${off ? 'disabled' : ''}>撹拌打ち<br><small>CC+2</small></button><button data-act="skill" ${off || b.cc < SKILL_COST ? 'disabled' : ''}>星くず突き<br><small>CC${SKILL_COST}</small></button>${artButton}<button data-act="guard" ${off ? 'disabled' : ''}>身を守る<br><small>CC+3</small></button>${items}<button class="quiet" data-act="run" ${off || !canAct(b, { type: 'run' }) ? 'disabled' : ''}>逃げる</button></div>`);
+  actions(root, { attack: () => go({ type: 'attack' }), skill: () => go({ type: 'skill' }), art: () => go({ type: 'art' }), guard: () => go({ type: 'guard' }), item: slot => go({ type: 'item', slot: +slot }), run: () => go({ type: 'run' }) });
 }
 function cycleTarget(d) {
   const list = battle.enemies.filter(e => e.hp > 0); if (list.length < 2) return;
@@ -218,7 +220,7 @@ function cycleTarget(d) {
   battle.target = list[(i + d + list.length) % list.length].key; sound('move');
 }
 
-const DUR = { attack: 58, skill: 66, guard: 26, item: 50, enemy: 64, ally: 40, skip: 22 };
+const DUR = { attack: 58, skill: 66, art: 74, guard: 26, item: 50, enemy: 64, ally: 40, skip: 22 };
 const ALLY_POS = [[112, 388], [92, 506]];
 const allyAt = key => ALLY_POS[battle.allies.findIndex(a => a.key === key)] || ALLY_POS[0];
 const span = (k, a, b) => max(0, min(1, (k - a) / (b - a)));
@@ -373,7 +375,7 @@ function drawBattle() {
   const reach = () => slotPos(max(0, b.enemies.findIndex(e => e.key === b.target)))[0] - HX - 110;
   if (b.over === 'win' && !c && !anim.queue.length) { pose = 'win'; pk = 1 - finishDelay / 50; }
   else if (shownHp <= 0) pose = 'down';
-  else if (c?.type === 'attack' || c?.type === 'skill') {
+  else if (c?.type === 'attack' || c?.type === 'skill' || c?.type === 'art') {
     const go_ = span(k, 0, 0.32), back = span(k, 0.72, 1);
     ox = (go_ - back) * reach();
     if (go_ < 1) pose = 'walk'; else if (back > 0) { pose = 'walk'; hy = sin(back * PI) * 60; } else { pose = 'attack'; pk = span(k, 0.32, 0.72); }
@@ -405,6 +407,7 @@ function drawBattle() {
     if (k > 0.4 && k < 0.72) { const u = (k - 0.4) / 0.32; for (const [tx, ty] of targets) { const x = lerp(HX + 40, tx, u), y = lerp(HY - 110, ty, u) - sin(u * PI) * 120; icon(rec, x, y, 2.2, u * 7); } }
     if (k >= 0.72) { const u = (k - 0.72) / 0.28; for (const [tx, ty] of targets) burst(tx, ty, rec.color, u, ally, 1, rec.elem); }
   }
+  if (c?.type === 'art' && k > 0.45 && k < 0.8) b.enemies.forEach((e, i) => { if (c.events.some(v => v.to === e.key)) { const [x, y] = slotPos(i); burst(x, y - 50, '#ffd25a', (k - 0.45) / 0.35); } });
   if (c?.type === 'skill' && k > 0.5 && k < 0.72) { const [x, y] = slotPos(max(0, b.enemies.findIndex(e => e.key === b.target))); burst(x, y - 50, '#aef2ff', (k - 0.5) / 0.22); }
   if (c?.type === 'attack' && k > 0.5 && k < 0.7) { const [x, y] = slotPos(max(0, b.enemies.findIndex(e => e.key === b.target))); burst(x - 20, y - 50, '#ffe9a0', (k - 0.5) / 0.2, false, 0.6); }
   g.restore();

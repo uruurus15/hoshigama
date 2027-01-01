@@ -155,7 +155,15 @@ export function makeItem(recipeId, placements, opts = {}) {
     if (k === 'qual' || k === 'uses' || k === 'slot' || k === 'make') continue;
     stats[k] = limit(k, SCALED.includes(k) ? Math.round(v * qScale(q)) : v, rec.kind);
   }
+  // 杖の星くず突きの属性は、投入した素材でいちばん強い属性(同点ならレシピの属性を優先)
+  let elem;
+  if (rec.kind === 'weapon') {
+    const sum = {};
+    for (const p of placements) for (const [e, v] of Object.entries(itemElems(p.item))) sum[e] = (sum[e] || 0) + v;
+    elem = Object.keys(sum).sort((a, b) => sum[b] - sum[a] || (b === rec.gelem) - (a === rec.gelem))[0] || rec.gelem;
+  }
   return {
+    ...(elem ? { elem } : {}),
     id: rec.out, q, traits: ev.traits, tl: Object.fromEntries(ev.traits.filter(t => ev.tl[t] > 1).map(t => [t, ev.tl[t]])), stats, grants: ev.grants,
     mix: { recipe: recipeId, placements: placements.map(p => ({ ring: p.ring, item: { uid: p.item.uid, id: p.item.id, q: p.item.q, traits: p.item.traits || [], tl: p.item.tl } })) },
   };
