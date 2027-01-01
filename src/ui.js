@@ -3,6 +3,7 @@ import { MATERIALS, RECIPES, TRAITS, ENEMIES, levelable, lvOf, traitDesc, SKILLS
 import { evaluate, toolStats, autoPlace, whyNot, fits, pointsOf, defOf, elemsOf, itemElems, grantOf, catsOf, qScale, makeItem, statRows, RANKS, rankOf, nextRank } from './alchemy.js';
 import { CHAPTERS, REGIONS, AREAS } from './world.js';
 import * as G from './game.js';
+import { GOAL_TEXT } from './gates.js';
 import { iconURL } from './art.js';
 import { sound, setVolume, getVolume, setMuted, isMuted } from './sound.js';
 import { keyName, focusOn } from './input.js';
@@ -184,11 +185,12 @@ export function openMenu(ctx, tab = 'bag') {
       <div class="scroll grow"><table class="keys"><tr><th>分類</th><th>倍率</th><th></th><th>理由</th></tr>${rows}</table></div>`;
   };
   const goal = () => {
-    const ch = CHAPTERS[s.chapter], next = SKILLS.find(k => k.group === 'cap' && !s.skills.includes(k.id) && k.ch <= s.chapter);
-    return `<div class="scroll grow"><h3>${s.won ? 'すべての章を終えた' : ch.title}</h3><p>${s.won ? '品質999の道を、心ゆくまで極めよう。' : `${ch.goal} — 品質 ${RECIPES[ch.key].need} 以上の「${RECIPES[ch.key].name}」を作る`}</p><p>いまの品質の上限: <b class="q">${G.capOf(s)}</b>${(s.ngp || 0) ? ` ・ いまは<b>${G.cycleLabel(s)}</b>。敵は周回ごとに少し強くなる(体力+25%/周回、攻撃・防御+10%/周回)。` : ''}</p>
+    const ch = CHAPTERS[G.goalChapter(s)], next = SKILLS.find(k => k.group === 'cap' && !s.skills.includes(k.id) && k.ch <= s.chapter);
+    return `<div class="scroll grow"><h3>${s.won ? 'すべての章を終えた' : ch.title}</h3><p>${s.won ? '品質999の道を、心ゆくまで極めよう。' : (G.gateKind(ch.key) === 'craft' ? `${ch.goal} — 品質 ${RECIPES[ch.key].need} 以上の「${RECIPES[ch.key].name}」を作る` : `${ch.goal} — ${GOAL_TEXT[ch.key]}`)}</p><p>いまの品質の上限: <b class="q">${G.capOf(s)}</b>${(s.ngp || 0) ? ` ・ いまは<b>${G.cycleLabel(s)}</b>。敵は周回ごとに少し強くなる(体力+25%/周回、攻撃・防御+10%/周回)。` : ''}</p>
       ${next ? `<p class="good">心得で上限 ${next.eff.cap} を取れる(SP ${next.cost})。</p>` : ''}
       ${['suncharm', 'sunstaff', 'sunmirror'].some(id => s.recipes.includes(id)) ? '<h3>第5章の看板の3品</h3><p>琥珀の耳飾り・陽炎の杖・陽鏡は、どれも砂金の延べを必須の環で使う。陽鏡は磨き硝子、陽炎の杖は琥珀油も要る。1品に砂金の延べをたくさん使うと、残りの品の段が上がらなくなる。陽鏡は戦いの道具で主との戦いで必要になるので、陽鏡を先に作るのがおすすめ。砂金の延べは1回の調合で2個できる。調合画面では、まだの看板の品に要る数と手持ちの数が見られる。</p>' : ''}
-      <h3>品質のしくみ</h3><p>品質 = 投入した品の品質の<b>平均</b> + 調合の環の加算 + 引き継いだ特性の加算。上限を超えた分は切り捨て。<br>作った中間素材をもう一度入れると、平均そのものが上がる。<br>品質が上限を30以上あふれると「<b>大成功</b>」になる。中間素材はもう1個でき、ほかの品はSPが1.5倍になる。心得「仕上げの技」を取ると、大成功に要るあふれが10ずつ(最大20)少なくなる。</p>
+      <h3>先へ進む</h3><p>章の主は、話しかけるまで戦いにならない。倒さずに素通りして、先の地方へ行ける。行った地方の作り方や心得は覚えられる。品質の上限の心得は、倒した主の数だけ現れる。</p><p>関門には、品を調合して開ける所と、その場の仕掛け(灯籠・筏・番人・鳴り石・水門)で開ける所がある。</p>
+      <h3>品質のしくみ</h3><p>品質 = 投入した品の品質の<b>平均</b> + 調合の環の加算 + 引き継いだ特性の加算。上限を超えた分は切り捨て。<br>ただし<b>素材の平均の1.2倍</b>までは、心得の上限を超えて作れる。先の地方で良い素材を採ってくるほど、強い品になる。<br>作った中間素材をもう一度入れると、平均そのものが上がる。<br>品質が上限を30以上あふれると「<b>大成功</b>」になる。中間素材はもう1個でき、ほかの品はSPが1.5倍になる。心得「仕上げの技」を取ると、大成功に要るあふれが10ずつ(最大20)少なくなる。</p>
       <h3>戦いの心得</h3><p>心得には戦いのものもある。「研いだ技」はユノの攻撃を、「鍛えた体」はユノの体力と防御を上げる。装備や仲間とは別に、ユノそのものが強くなる。</p>
       <h3>杖・服・道具の型</h3><p>同じくらいの数値でも、型で戦い方や集め方が変わる。型は品の説明の【 】で分かる。</p>
       ${[['杖', WEAPON_TYPES], ['服', ARMOR_TYPES], ['採取道具', TOOL_TYPES]].map(([n, types]) => `<p><b>${n}</b><br>${Object.values(types).map(t => `${t.name}: ${t.desc}`).join('<br>')}</p>`).join('')}
@@ -295,8 +297,8 @@ export function openMix(ctx, recipeId = null, rebuild = null) {
 
   const list = () => {
     const made = s.inv.filter(i => i.mix && !G.isUsed(s, i.uid) && G.bonuses(s).rebuild && G.kindOf(i.id) !== 'material' && i.mix.placements.length < evaluate(i.mix.recipe, i.mix.placements, G.mixOpts(s)).usesMax);
-    const ch = CHAPTERS[s.chapter];
-    if (!s.won && ch && !G.keyReady(s, ch.key) && !list.seen) { kind = 'key'; }
+    const ch = CHAPTERS[G.goalChapter(s)];
+    if (!s.won && G.gateKind(ch.key) === 'craft' && s.recipes.includes(ch.key) && !G.openGates(s)[ch.key] && !list.seen) { kind = 'key'; }
     const inKind = id => (kind === 'all' ? true : kind === 'fav' ? !!s.favR[id] : RECIPES[id].kind === kind);
     const first = !list.seen; list.seen = true;
     const match = () => {
@@ -358,7 +360,7 @@ export function openMix(ctx, recipeId = null, rebuild = null) {
     root = keep(root, () => html(`<div class="box full mix pot">${head(`${rec.name}${rebuild ? '(リビルド)' : ''}`, `<span>投入 <b>${ev.uses}</b>/${ev.usesMax}</span>${count > 1 ? `<span>できる数 <b>${count}</b></span>` : ''}`)}
       <div class="row grow" style="align-items:stretch">
         <div class="col" style="width:400px"><div class="grow rings">${ringSVG(rec, ev, sel, { need: needName, text: ringText, icons: k => placements.filter(p => p.ring === k).map(p => { const d = defOf(p.item.id); return iconURL(d.icon, d.color); }) })}</div>
-          <div class="breakdown">品質 <span class="total">${Math.max(ev.quality, rebuild?.q || 0)}</span> / 上限 ${ev.cap}${rebuild && ev.quality < rebuild.q ? ' <span class="sub">(元の品質を保つ)</span>' : ''}${gauge(ev)}<span class="key avg">平均 ${ev.avg}</span>${ev.bestBonus ? ` + <span class="key best">最高 +${ev.bestBonus}</span>` : ''} + <span class="key rq">環 ${ev.ringQual}</span> + <span class="key tq">特性 ${ev.traitQual}</span>${ev.cut ? ` <span class="warn">(上限で ${ev.cut} 切り捨て)</span>` : ''}${ev.great ? ' <span class="good">大成功!</span>' : ''}${rec.kind === 'key' ? ` <span class="${ev.quality >= rec.need ? 'good' : 'warn'}">必要 ${rec.need}</span>` : ''}${rec.kind === 'material' ? '' : GEAR_KINDS.includes(rec.kind) ? gearTable(ev) : `<br><span class="sub">${previewStats(ev)}</span>`}</div>
+          <div class="breakdown">品質 <span class="total">${Math.max(ev.quality, rebuild?.q || 0)}</span> / 上限 ${ev.cap}${ev.cap > ev.skillCap ? ` <span class="sub">(素材が良いので心得の上限${ev.skillCap}を超える)</span>` : ''}${rebuild && ev.quality < rebuild.q ? ' <span class="sub">(元の品質を保つ)</span>' : ''}${gauge(ev)}<span class="key avg">平均 ${ev.avg}</span>${ev.bestBonus ? ` + <span class="key best">最高 +${ev.bestBonus}</span>` : ''} + <span class="key rq">環 ${ev.ringQual}</span> + <span class="key tq">特性 ${ev.traitQual}</span>${ev.cut ? ` <span class="warn">(上限で ${ev.cut} 切り捨て)</span>` : ''}${ev.great ? ' <span class="good">大成功!</span>' : ''}${rec.kind === 'key' ? ` <span class="${ev.quality >= rec.need ? 'good' : 'warn'}">必要 ${rec.need}</span>` : ''}${rec.kind === 'material' ? '' : GEAR_KINDS.includes(rec.kind) ? gearTable(ev) : `<br><span class="sub">${previewStats(ev)}</span>`}</div>
           ${chainNote(s, rid, placements, kept)}</div>
         <div class="col grow parch">
           <h3>${needName(ring.need)} の環 ${ring.ess ? '(★必須)' : ''} ・ ${ELEMS.find(e => e.id === ring.elem).name}属性</h3>
@@ -486,7 +488,7 @@ export function openMap(ctx) {
   let sel = here.region;
   const open = REGIONS.map(r => r.maps.some(id => s.visited[id]));
   // 見せるのは、行った地方と、いま目指している次の地方だけ
-  const next = s.won ? -1 : s.chapter + 1;
+  const next = s.won ? -1 : G.reach(s) + 2;
   const shown = new Set(REGIONS.map((_, i) => i).filter(i => open[i] || i === next));
   let root = panel();
   const render = () => {
@@ -500,8 +502,8 @@ export function openMap(ctx) {
       const a = AREAS[id], seen = s.visited[id];
       if (!seen) return `<div class="card off"><div><b>まだ行っていない場所</b></div></div>`;
       const mats = [...new Set(Object.values(a.nodes).flatMap(t => Object.values(t).flat()))].filter(m => (s.ngp || 0) >= 1 || MATERIALS[m].source !== 'cycle');
-      const boss = a.boss ? (s.cleared[a.boss] ? ((s.won || CHAPTERS.findIndex(c => c.boss === a.boss) < s.chapter) ? '主の再戦ができる' : '主はもういない') : '主がいる') : '';
-      return `<div class="card ${id === s.area ? 'on' : ''}" data-act="go" data-arg="${id}"><div><b>${a.name}</b> ${id === s.area ? '<span class="tag">いまここ</span>' : ''}${boss ? `<span class="tag">${boss}</span>` : ''}<br><span class="sub">品質 ${a.q[0]}〜${Math.min(G.capOf(s), a.q[1])}</span><br><span class="mats">${mats.slice(0, 10).map(m => `<img alt="${MATERIALS[m].name}" title="${MATERIALS[m].name}" src="${iconURL(MATERIALS[m].icon, MATERIALS[m].color)}">`).join('')}</span></div></div>`;
+      const boss = a.boss ? (s.cleared[a.boss] ? '主の再戦ができる' : '主がいる') : '';
+      return `<div class="card ${id === s.area ? 'on' : ''}" data-act="go" data-arg="${id}"><div><b>${a.name}</b> ${id === s.area ? '<span class="tag">いまここ</span>' : ''}${boss ? `<span class="tag">${boss}</span>` : ''}<br><span class="sub">品質 ${a.q[0]}〜${a.q[1]}</span><br><span class="mats">${mats.slice(0, 10).map(m => `<img alt="${MATERIALS[m].name}" title="${MATERIALS[m].name}" src="${iconURL(MATERIALS[m].icon, MATERIALS[m].color)}">`).join('')}</span></div></div>`;
     }).join('');
     root = keep(root, () => html(`<div class="box full">${head('全体地図 — 行き先を選ぶ')}<div class="row grow" style="align-items:stretch"><div class="col" style="width:600px;justify-content:center">${svg}</div><div class="col grow scroll"><h3>${reg.name}</h3>${maps}</div></div><p class="sub">行ったことのある場所へは、いつでも飛べる。</p></div>`));
     actions(root, { close: () => ctx.close(), region: i => { sel = +i; render(); }, go: id => ctx.travel(id) });

@@ -42,6 +42,7 @@ export function grantsFrom(placements, kind) {
 }
 const takesGrant = kind => ['weapon', 'armor', 'charm', 'tool', 'companion', 'part'].includes(kind);
 
+export const MATERIAL_CAP = 1.2;
 const tierOf = (ring, pts) => ring.th.filter(t => pts >= t).length;
 
 /**
@@ -50,7 +51,7 @@ const tierOf = (ring, pts) => ring.th.filter(t => pts >= t).length;
  */
 export function evaluate(recipeId, placements, opts = {}) {
   const rec = RECIPES[recipeId];
-  const cap = opts.cap ?? 100;
+  const skillCap = opts.cap ?? 100;
   const points = rec.rings.map(() => 0);
   const filled = rec.rings.map(() => 0);
   for (const p of placements) { points[p.ring] += pointsOf(rec.rings[p.ring], p.item); filled[p.ring]++; }
@@ -92,12 +93,15 @@ export function evaluate(recipeId, placements, opts = {}) {
   const ringQual = effects.qual || 0;
   const traitQual = traits.reduce((s, t) => s + (traitEff(t, tl[t]).qual || 0), 0);
   const raw = uses ? avg + bestBonus + ringQual + traitQual : 0;
+  // 上限は心得で取った値。ただし、先の土地で採った良い素材を使えば、素材の平均の1.2倍まではそれを超えて作れる
+  const cap = Math.max(skillCap, Math.min(999, Math.floor(avg * MATERIAL_CAP)));
   const quality = Math.min(cap, Math.max(uses ? 1 : 0, raw));
 
   const missing = rec.rings.map((r, i) => (r.ess && !filled[i] ? i : -1)).filter(i => i >= 0);
   // 大成功: 品質が上限を30以上あふれた調合(上限で切る前の値で見る)。心得「仕上げの技」で要るあふれが10ずつ少なくなる
   const cut = Math.max(0, raw - cap);
-  return { points, filled, unlocked, tiers, effects, ideas, uses, usesMax, avg, best, bestBonus, ringQual, traitQual, raw, quality, cap, cut, great: uses > 0 && cut >= (opts.greatCut ?? 30), pool, tl, slots, traits, grants, missing, ready: uses > 0 && !missing.length && uses <= usesMax };
+  const over = Math.max(0, raw - skillCap); // 大成功は心得の上限からのあふれで見る
+  return { points, filled, unlocked, tiers, effects, ideas, uses, usesMax, avg, best, bestBonus, ringQual, traitQual, raw, quality, cap, skillCap, over, cut, great: uses > 0 && over >= (opts.greatCut ?? 30), pool, tl, slots, traits, grants, missing, ready: uses > 0 && !missing.length && uses <= usesMax };
 }
 
 /** この環にこの品を足せるか。できない理由を返す(できるなら null) */

@@ -16,7 +16,6 @@ export function explore(keys, cleared) {
       if (c === 'B') maps.get(a).add('B');
       if (c === '>') {
         const e = AREAS[a].exits.find(e => e.x === nx && e.y === ny);
-        if (e.boss && !cleared[e.boss]) continue;
         const to = AREAS[e.to], back = to.exits.find(z => z.id === e.entry);
         assert.ok(back, a + ' → ' + e.to + ': 対の出入口がない');
         for (const [ex, ey] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (walkable(e.to, back.x + ex, back.y + ey, keys) && tileAt(e.to, back.x + ex, back.y + ey) !== '>') q.push([e.to, back.x + ex, back.y + ey]);

@@ -87,11 +87,12 @@ test('何も入れていないときは、最高も上乗せも0で品質0', () 
   assert.equal(ev.quality, 0);
 });
 
-test('章の上限と大成功の仕組みは変わらない(上限200でraw281→品質200・切り捨て81・大成功)', () => {
+test('素材の平均の1.2倍までは心得の上限を超えて作れる。大成功は心得の上限からのあふれで見る', () => {
   const ev = evaluate('salve', oneHigh('salve', 900), { cap: 200, chapter: 8 });
   assert.equal(ev.raw, 281);
-  assert.equal(ev.quality, 200);
-  assert.equal(ev.cut, 81);
+  assert.equal(ev.cap, Math.max(200, Math.floor(ev.avg * 1.2)));
+  assert.equal(ev.quality, Math.min(ev.cap, 281));
+  assert.equal(ev.cut, 281 - ev.quality);
   assert.equal(ev.great, true);
 });
 

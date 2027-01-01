@@ -3,6 +3,8 @@ import { MATERIALS, RECIPES, TRAITS, TRAIT_POOLS, SIDE_TRAITS, CYCLE_TRAITS, tra
 import { evaluate, makeItem, whyNot, defOf, toolStats, catsOf, pointsOf, elemBonus } from './alchemy.js';
 import { AREAS, CHAPTERS, NODE_TOOL } from './world.js';
 import { HIDDEN_BY_ID } from './data/hidden_materials.js';
+import { GATE_KIND, RAFT_COST, pressDevice, guardDown } from './gates.js';
+export { pressDevice, guardDown };
 
 /** 隠し採取ポイントの条件がそろっているか(天気・章・探索道具の所持。決定的に判定する) */
 export function hiddenOpen(s, id) {
@@ -17,7 +19,7 @@ export const TOOL_FOR = NODE_TOOL;
 export function newGame() {
   const s = { v: 3, chapter: 0, won: false, sp: 30, gem: 0, uid: 1, inv: [], recipes: [...START.recipes], skills: [], lv: 1, exp: 0,
     equip: { weapon: null, armor: null, charm: null }, tools: { sickle: null, axe: null, net: null }, pouch: [null, null, null, null, null, null],
-    party: [null, null], parts: {}, opened: {}, traitSeen: {}, fav: {}, favR: {}, dupPot: false, hp: 0, area: 'atelier', pos: [4, 5], visited: { atelier: true }, made: {}, cleared: {}, rematch: {}, bond: {}, eliteFirst: {}, eliteWins: {}, codexClaim: {}, feats: {}, featClaim: {}, foeWins: {}, foeBounty: {}, requests: { done: {} }, market: { ch: 0, counts: {} }, weather: 'sun', weatherArea: 'atelier', opts: {}, seen: {}, foeSeen: {}, chests: {}, ngp: 0 };
+    party: [null, null], parts: {}, opened: {}, gates: {}, gateProg: {}, gateShown: {}, traitSeen: {}, fav: {}, favR: {}, dupPot: false, hp: 0, area: 'atelier', pos: [4, 5], visited: { atelier: true }, made: {}, cleared: {}, rematch: {}, bond: {}, eliteFirst: {}, eliteWins: {}, codexClaim: {}, feats: {}, featClaim: {}, foeWins: {}, foeBounty: {}, requests: { done: {} }, market: { ch: 0, counts: {} }, weather: 'sun', weatherArea: 'atelier', opts: {}, seen: {}, foeSeen: {}, chests: {}, ngp: 0 };
   for (const [id, q, n] of START.items) for (let i = 0; i < n; i++) s.inv.push({ uid: s.uid++, id, q: q + (i % 3) * 3, traits: i === 0 && (id === 'dew' || id === 'sunleaf') ? ['q1'] : [] });
   s.hp = heroStats(s).maxhp;
   for (const it of s.inv) s.seen[it.id] = true;
@@ -219,9 +221,13 @@ export function setPart(s, ally, uid) {
   if (had) delete s.parts[ally][slot]; else s.parts[ally][slot] = uid;
   return true;
 }
+/** どこまで来たか。主を倒していなくても、先の地方へ行けば、その地方の作り方を覚えられる */
+export const reach = s => Math.max(s.chapter, ...Object.keys(s.visited || {}).map(id => (/^r\d/.test(id) ? +id[1] : 0)));
+/** いま目指している章(まだ倒していない主のうち、いちばん手前) */
+export const goalChapter = s => { const i = CHAPTERS.findIndex(c => !s.cleared[c.boss]); return i < 0 ? CHAPTERS.length - 1 : i; };
 /** 章が進むと思いつくレシピ(仲間と部品) */
 export function unlock(s) {
-  const got = Object.keys(RECIPES).filter(id => RECIPES[id].unlock && RECIPES[id].unlock <= s.chapter && !s.recipes.includes(id));
+  const got = Object.keys(RECIPES).filter(id => RECIPES[id].unlock && RECIPES[id].unlock <= reach(s) && !s.recipes.includes(id));
   s.recipes.push(...got); return got;
 }
 
@@ -234,7 +240,7 @@ export const ingredients = s => s.inv.filter(i => !isUsed(s, i.uid) && (kindOf(i
 // ---- ひらめき: 指定素材を手に入れると、それを使うレシピを思いつく ----
 export function spark(s) {
   const got = [];
-  for (const [id, r] of Object.entries(RECIPES)) if (r.spark && s.seen[r.spark] && s.chapter >= r.tier && (s.ngp || 0) >= (r.cycle || 0) && !s.recipes.includes(id)) { s.recipes.push(id); got.push(id); }
+  for (const [id, r] of Object.entries(RECIPES)) if (r.spark && s.seen[r.spark] && reach(s) >= r.tier && (s.ngp || 0) >= (r.cycle || 0) && !s.recipes.includes(id)) { s.recipes.push(id); got.push(id); }
   return got;
 }
 /** 品を手に入れた記録。戻り値 = 新しく思いついたレシピ */
@@ -299,8 +305,31 @@ export function craft(s, recipeId, placements, traits, rebuildUid = null) {
 
 export const keyReady = (s, key) => s.inv.some(i => i.id === key && i.q >= RECIPES[key].need);
 /** 開いている仕掛け */
-export const openGates = s => Object.fromEntries([...CHAPTERS.map(c => [c.key, keyReady(s, c.key) || !!s.cleared[c.boss]]), ...Object.keys(s.opened).map(id => ['o:' + id, true])]);
+export const openGates = s => Object.fromEntries([...CHAPTERS.map(c => [c.key, keyReady(s, c.key) || !!s.gates?.[c.key] || !!s.cleared[c.boss]]), ...Object.keys(s.opened).map(id => ['o:' + id, true])]);
 export const hasItem = (s, id) => s.inv.some(i => i.id === id);
+/** 調合の関門を調べたら、その品の作り方を思いつく。戻り値 = 今回思いついたか */
+export function lookAtGate(s, key) {
+  if (s.recipes.includes(key)) return false;
+  s.recipes.push(key); return true;
+}
+/** 筏の材料として出せる品(分類ごと。使っている品とお気に入りは出さない)。低い品質から使う */
+export function raftStock(s) {
+  const used = new Set();
+  return RAFT_COST.map(([cat, n]) => {
+    const have = s.inv.filter(i => !used.has(i.uid) && !isKept(s, i) && MATERIALS[i.id]?.cats.includes(cat)).sort((a, b) => a.q - b.q);
+    const take = have.slice(0, n); for (const i of take) used.add(i.uid);
+    return { cat, need: n, have: have.length, take };
+  });
+}
+export function buildRaft(s) {
+  const stock = raftStock(s);
+  if (stock.some(x => x.take.length < x.need)) return false;
+  const used = new Set(stock.flatMap(x => x.take.map(i => i.uid)));
+  s.inv = s.inv.filter(i => !used.has(i.uid));
+  s.gates ||= {}; s.gates.raft = true;
+  return true;
+}
+export const gateKind = key => GATE_KIND[key];
 /** 障害物を調べる。道具があれば開け、なければ作り方を思いつく */
 export function tryObstacle(s, areaId, tool) {
   if (hasItem(s, tool)) { s.opened[areaId] = true; return { opened: true }; }
@@ -312,7 +341,8 @@ export function tryObstacle(s, areaId, tool) {
 // ---- 心得 ----
 export function skillState(s, k) {
   if (s.skills.includes(k.id) || (k.eff.recipe && s.recipes.includes(k.eff.recipe))) return 'got';
-  if (s.chapter < k.ch) return 'locked';
+  // 品質上限は主を倒した数で、作り方と心得は行った先の地方でも現れる
+  if ((k.eff.cap ? s.chapter : reach(s)) < k.ch) return 'locked';
   if (k.req && !s.skills.includes(k.req)) return 'need';
   return s.sp >= k.cost ? 'can' : 'poor';
 }
@@ -1144,7 +1174,7 @@ export function gather(s, areaId, type, useTool, rnd = Math.random) {
   for (let i = 0; i < count; i++) {
     const [lo, hi] = area.q;
     const up = 1 + b.gq + (ts.gq || 0) / 100 + (p.gq || 0) / 100 + (w === 'rain' && type === 'water' ? 0.1 : 0) + (w === 'stars' ? 0.05 : 0);
-    const q = Math.min(b.cap, Math.max(1, Math.round((lo + rnd() * (hi - lo)) * up * qMul)));
+    const q = Math.min(999, Math.max(1, Math.round((lo + rnd() * (hi - lo)) * up * qMul)));
     // 珍しい素材 = 道具の表の前半(地方の全部)から。2周目以降は、ときどき「めぐり」の素材が出る。隠しポイントが開いていれば、そちらが先に出る
     const list = tool && rnd() < rare ? [...new Set(table)] : table;
     const id = hid.length && rnd() < 0.12 ? pick(hid, rnd) : cyc.length && rnd() < 0.12 ? pick(cyc, rnd) : pick(list, rnd), it = { uid: s.uid++, id, q, traits: rollTraits(area.tier, rnd, ((ts.trait || 0) + (p.trait || 0)) / 100 + (w === 'stars' ? 0.5 : 0) + (kind === 'seeker' ? 0.8 : 0), area.sideNo ?? null, id) };
@@ -1166,7 +1196,7 @@ export function openChest(s, key, areaId, rnd = Math.random) {
   const special = all.filter(id => MATERIALS[id].source);
   const out = [];
   for (let i = 0; i < 3; i++) {
-    const id = pick(i < 2 && special.length ? special : all, rnd), it = { uid: s.uid++, id, q: Math.min(capOf(s), Math.round(area.q[1] * (1.05 + rnd() * 0.15))), traits: rollTraits(area.tier, rnd, 2, area.sideNo ?? null, id) };
+    const id = pick(i < 2 && special.length ? special : all, rnd), it = { uid: s.uid++, id, q: Math.min(999, Math.round(area.q[1] * (1.05 + rnd() * 0.15))), traits: rollTraits(area.tier, rnd, 2, area.sideNo ?? null, id) };
     s.inv.push(it); out.push(it);
   }
   out.ideas = note(s, out);
@@ -1209,12 +1239,12 @@ export function victory(s, ids, rnd = Math.random) {
     const n = e.boss ? 3 : e.elite ? 2 : (rnd() < 0.7 + (p.dropUp || 0) / 100 ? 1 : 0) + (rnd() < (p.dropUp || 0) / 100 ? 1 : 0);
     const [lo, hi] = AREAS[`r${e.tier}m0`].q;
     for (let i = 0; i < n; i++) {
-      const id = pick(e.drops, rnd), it = { uid: s.uid++, id, q: Math.min(capOf(s), Math.round(lo + (hi - lo) * (e.boss ? 1.4 : rnd()))), traits: rollTraits(e.tier, rnd, 0, e.elite ? e.side : null, id) };
+      const id = pick(e.drops, rnd), it = { uid: s.uid++, id, q: Math.min(999, Math.round(lo + (hi - lo) * (e.boss ? 1.4 : rnd()))), traits: rollTraits(e.tier, rnd, 0, e.elite ? e.side : null, id) };
       s.inv.push(it); drops.push(it);
     }
     // その敵だけの落とし物
     if (e.boss || e.elite || rnd() < 0.3 + (p.dropUp || 0) / 200) {
-      const it = { uid: s.uid++, id: e.rare, q: Math.min(capOf(s), Math.round(lo + (hi - lo) * (0.7 + rnd() * 0.6))), traits: rollTraits(e.tier, rnd, 1, e.elite ? e.side : null, e.rare) };
+      const it = { uid: s.uid++, id: e.rare, q: Math.min(999, Math.round(lo + (hi - lo) * (0.7 + rnd() * 0.6))), traits: rollTraits(e.tier, rnd, 1, e.elite ? e.side : null, e.rare) };
       s.inv.push(it); drops.push(it);
     }
     // 寄り道の主の初回勝利: SP・ジェムと、その主だけの落とし物をもう1個。再戦では出ない
@@ -1222,7 +1252,7 @@ export function victory(s, ids, rnd = Math.random) {
     if (e.elite && !s.eliteFirst[id]) {
       s.eliteFirst[id] = true;
       s.sp += ELITE_FIRST_SP; s.gem += ELITE_FIRST_GEM;
-      const it = { uid: s.uid++, id: e.rare, q: Math.min(capOf(s), Math.round(lo + (hi - lo) * (0.7 + rnd() * 0.6))), traits: rollTraits(e.tier, rnd, 1, e.side, e.rare) };
+      const it = { uid: s.uid++, id: e.rare, q: Math.min(999, Math.round(lo + (hi - lo) * (0.7 + rnd() * 0.6))), traits: rollTraits(e.tier, rnd, 1, e.side, e.rare) };
       s.inv.push(it); drops.push(it);
       eliteFirst.push({ id, name: e.name, sp: ELITE_FIRST_SP, gem: ELITE_FIRST_GEM, item: it });
     }
@@ -1234,12 +1264,12 @@ export function victory(s, ids, rnd = Math.random) {
       if (tier > 0) {
         s.sp += b.sp; s.gem += b.gem;
         for (let i = 0; i < b.drops; i++) {
-          const did = pick(e.drops, rnd), it = { uid: s.uid++, id: did, q: Math.min(capOf(s), Math.round(lo + (hi - lo) * rnd())), traits: rollTraits(e.tier, rnd, 0, e.side, did) };
+          const did = pick(e.drops, rnd), it = { uid: s.uid++, id: did, q: Math.min(999, Math.round(lo + (hi - lo) * rnd())), traits: rollTraits(e.tier, rnd, 0, e.side, did) };
           s.inv.push(it); drops.push(it);
         }
         let extraRare = null;
         if (b.rare) {
-          extraRare = { uid: s.uid++, id: e.rare, q: Math.min(capOf(s), Math.round(lo + (hi - lo) * (0.7 + rnd() * 0.6))), traits: rollTraits(e.tier, rnd, 1, e.side, e.rare) };
+          extraRare = { uid: s.uid++, id: e.rare, q: Math.min(999, Math.round(lo + (hi - lo) * (0.7 + rnd() * 0.6))), traits: rollTraits(e.tier, rnd, 1, e.side, e.rare) };
           s.inv.push(extraRare); drops.push(extraRare);
         }
         eliteRematch.push({ id, name: e.name, wins: wins + 1, tier, tierName: ELITE_TIER_NAMES[tier], sp: b.sp, gem: b.gem, extraDrops: b.drops, extraRare: !!extraRare });
@@ -1255,16 +1285,17 @@ export function victory(s, ids, rnd = Math.random) {
   let advanced = null;
   // すでに倒した主との再戦は、勝つたびに数えて強くする(章は進まない)
   for (const id of ids) if (ENEMIES[id]?.boss && s.cleared[id]) { s.rematch ||= {}; s.rematch[id] = (s.rematch[id] || 0) + 1; }
-  const ch = CHAPTERS[s.chapter];
-  if (!s.won && ch && ids.includes(ch.boss)) {
-    s.cleared[ch.boss] = true;
-    s.sp += 30 + 15 * s.chapter;
-    if (s.chapter === CHAPTERS.length - 1) { s.won = true; advanced = { end: true }; }
+  // 主はどの順で倒してもよい。倒した数だけ、品質上限の心得が現れる
+  const idx = CHAPTERS.findIndex(c => ids.includes(c.boss) && !s.cleared[c.boss]);
+  if (idx >= 0) {
+    s.cleared[CHAPTERS[idx].boss] = true;
+    s.sp += 30 + 15 * idx;
+    if (idx === CHAPTERS.length - 1) { s.won = true; advanced = { end: true }; }
     else {
-      s.chapter++;
-      const next = CHAPTERS[s.chapter].key;
-      if (!s.recipes.includes(next)) s.recipes.push(next);
-      advanced = { chapter: s.chapter, cap: CAPS[s.chapter], recipe: next, learned: unlock(s) };
+      s.chapter = Math.min(CHAPTERS.length - 1, s.chapter + 1);
+      const next = CHAPTERS[goalChapter(s)].key;
+      if (gateKind(next) === 'craft' && !s.recipes.includes(next)) s.recipes.push(next);
+      advanced = { chapter: s.chapter, boss: idx, cap: CAPS[s.chapter], recipe: s.recipes.includes(next) ? next : null, learned: unlock(s) };
     }
   }
   // 勝利に参加した仲間との絆が深まる(種類ごと。同じ種類が二人いても1戦で+1)。敗北・逃走では増えない
@@ -1341,6 +1372,9 @@ export function load(text) {
       if (out.skills.includes('dup')) { out.skills = out.skills.filter(k => k !== 'dup'); out.sp += 60; }
       // 障害物ができる前に行った寄り道は、開いたままにする
       if (s.v < 3) for (const [id, a] of Object.entries(AREAS)) if (a.barrier && a.exits.some(e => e.to.startsWith('s') && out.visited?.[e.to])) out.opened[id] = true;
+      // 仕掛けの記録がない古い記録: もう開いている関門は、開く場面を出さない
+      out.gates ||= {}; out.gateProg ||= {};
+      if (!out.gateShown) out.gateShown = Object.fromEntries(Object.entries(openGates(out)).filter(([k, v]) => v && !k.startsWith('o:')));
       unlock(out); out.v = 3;
     }
     return out;

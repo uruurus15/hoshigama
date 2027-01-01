@@ -39,7 +39,7 @@ test('大成功の調合は中間素材がもう1個、ほかの品はSPが1.5�
   for (const id of ['dew', 'sunleaf', 'redberry']) s.inv.push({ uid: s.uid++, id, q: 999, traits: [] });
   const b = autoPlace('salve', G.ingredients(s), G.mixOpts(s));
   assert.ok(evaluate('salve', b.placements, G.mixOpts(s, b.traits)).great);
-  const exp = Math.round(G.spFor(s, 'salve', 100) * 1.5);
+  const q = evaluate('salve', b.placements, G.mixOpts(s, b.traits)).quality, exp = Math.round(G.spFor(s, 'salve', q) * 1.5);
   const r2 = G.craft(s, 'salve', b.placements, b.traits);
   assert.ok(r2.ok && r2.great, r2.why);
   assert.equal(r2.sp, exp);
@@ -58,9 +58,11 @@ test('加算は環と特性。上限で切る', () => {
   const free = evaluate('neutral', pl, { cap: 999, traits: ['q2'] });
   assert.equal(free.traitQual, 20);
   assert.equal(free.quality, 90 + free.ringQual + 20);
+  // 素材の平均90の1.2倍 = 108 までは、心得の上限100を超えられる
   const capped = evaluate('neutral', pl, { cap: 100, traits: ['q2'] });
-  assert.equal(capped.quality, 100);
-  assert.equal(capped.cut, free.quality - 100);
+  assert.equal(capped.cap, 108);
+  assert.equal(capped.quality, 108);
+  assert.equal(capped.cut, free.quality - 108);
 });
 test('持っていない特性は引き継げない', () => {
   const ev = evaluate('neutral', [{ ring: 0, item: it(1, 'dew', 50) }], { traits: ['q3'] });
@@ -105,7 +107,7 @@ test('主を倒すと上限の心得が現れ、SPで取ると上限が上がる
   const s = G.newGame(); s.sp = 0;
   assert.equal(G.capOf(s), 100);
   assert.equal(G.learn(s, 'cap1'), false);
-  G.victory(s, ['toad'], () => 0.5);
+  G.victory(s, ['puyo'], () => 0.5);
   assert.equal(s.chapter, 0);
   G.victory(s, [CHAPTERS[0].boss], () => 0.5);
   assert.equal(G.capOf(s), 100, '倒しただけでは上がらない');
@@ -572,9 +574,9 @@ test('ユノの殴り・突きでは敵の防御は半分だけ効く', () => {
   assert.equal(dmgOf('attack'), 122, '殴りは((150-30)+15)の9割。樫の星杖は術杖');
   assert.equal(dmgOf('skill'), 320, '突きは(320-30)+30');
 });
-test('星喰いの体力は54000', () => {
+test('星喰いの体力は62000', () => {
   // 育った英雄(攻撃2387・主への傷+58%)と仲間の総力で4手で倒れてしまったため、36000から1.5倍にした
-  assert.equal(ENEMIES.eater.hp, 54000);
+  assert.equal(ENEMIES.eater.hp, 62000);
   assert.equal(ENEMIES.eater.boss, true);
 });
 test('道具がないと障害物は開かず、作り方を思いつく', () => {

@@ -6,6 +6,7 @@ import { RECIPES, SKILLS, CAPS } from '../src/data.js';
 import { AREAS, CHAPTERS } from '../src/world.js';
 import { ELITE_IDS } from '../src/data/enemies.js';
 import { startBattle, act, canAct } from '../src/battle.js';
+import { ORDER, GUARDS } from '../src/gates.js';
 
 const NOCRAFT = !!process.env.NOCRAFT;
 // GUARD=1: 道具が使えないときは殴らず身を守る(守るだけで楽に勝てないかの確認)
@@ -56,7 +57,7 @@ function learnAll(s) {
   for (let i = 1; i <= s.chapter; i++) G.learn(s, 'cap' + i);
   if (s.chapter && G.capOf(s) < CAPS[s.chapter]) return; // まず上限
   const key = CHAPTERS[s.chapter].key;
-  for (const id of needs(s, key)) recipe(id);
+  if (G.gateKind(key) === 'craft') for (const id of needs(s, key)) recipe(id);
   if (!NOCRAFT) for (const id of s.recipes.filter(k => ['companion', 'part'].includes(RECIPES[k].kind))) for (const m of needs(s, id)) recipe(m);
   if (!NOCRAFT) for (const id of wanted(s)) { for (const m of needs(s, id)) recipe(m); recipe(id); }
   for (const id of ['uses1', 'gq1', 'gn1', 'make1', 'uses2', 'gq2', 'sp1', 'uses3', 'trait1']) G.learn(s, id);
@@ -170,16 +171,28 @@ export function bossReady(s) {
   return s.pouch.some(uid => { const i = uid && G.find(s, uid); return i && RECIPES[i.id]?.kind === 'item' && i.stats?.dmg && RECIPES[i.id].tier >= need; });
 }
 
+/** 仕掛けの関門は、手順どおりに解く(筏は採った材料で組む) */
+function openGate(s, key) {
+  const kind = G.gateKind(key);
+  if (kind === 'craft') { G.lookAtGate(s, key); return; }
+  if (kind === 'lanterns' || kind === 'chime') for (const i of ORDER[key]) G.pressDevice(s, key, i);
+  if (kind === 'levers') for (const i of [1, 2, 3]) G.pressDevice(s, key, i);
+  if (kind === 'guards') for (let i = 0; i < GUARDS; i++) G.guardDown(s, key, i);
+  if (kind === 'deliver') G.buildRaft(s);
+}
+
 export function chapterRun(s, rnd, limit = 60) {
   const ch = CHAPTERS[s.chapter], c = s.chapter;
   let trashN = 0, trashLost = 0, losses = 0;
   const sp0 = s.sp + spent(s);
   for (let n = 1; n <= limit; n++) {
     gatherRound(s, rnd);
+    openGate(s, ch.key);
     learnAll(s);
     for (const id of ['neutral', 'paper']) stock(s, id);
-    for (const m of needs(s, ch.key)) stock(s, m, 3);
-    if (!G.keyReady(s, ch.key)) { const snap = JSON.stringify(s); const r = mix(s, ch.key, 'quality'); if (r?.ok && r.item.q < RECIPES[ch.key].need) Object.assign(s, JSON.parse(snap)); }
+    const craftGate = G.gateKind(ch.key) === 'craft';
+    if (craftGate) for (const m of needs(s, ch.key)) stock(s, m, 3);
+    if (craftGate && !G.keyReady(s, ch.key)) { const snap = JSON.stringify(s); const r = mix(s, ch.key, 'quality'); if (r?.ok && r.item.q < RECIPES[ch.key].need) Object.assign(s, JSON.parse(snap)); }
     if (!NOCRAFT) { for (const id of wanted(s)) if (s.recipes.includes(id)) { for (const m of needs(s, id)) stock(s, m, 3); upgrade(s, id); } arrangePouch(s); formParty(s); }
     G.rest(s);
     const groups = AREAS[ch.area].enemies;
@@ -190,7 +203,7 @@ export function chapterRun(s, rnd, limit = 60) {
       if (b.over === 'win') { s.hp = b.hero.hp; G.victory(s, g, rnd); } else trashLost++;
       G.rest(s);
     }
-    if (!G.keyReady(s, ch.key)) continue;
+    if (!G.openGates(s)[ch.key]) continue;
     if (n < 3 && !bossReady(s)) continue; // 主力の道具がまだない: もう1周準備する(3周目では挑む)
     const { b, turns } = fight(s, [ch.boss], rnd);
     if (b.over === 'win') {

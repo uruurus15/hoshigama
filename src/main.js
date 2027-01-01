@@ -11,6 +11,7 @@ import { drawScene } from './scene.js';
 import { drawTitleBack, drawVortex, drawFloating, drawTitleFront, drawLogo, drawWorkshop } from './atelierart.js';
 import { $, html, actions, toast, rateText, openMenu, openMix, openMap, openSettings, openDup, openShop, itemCard, esc } from './ui.js';
 import { OBSTACLES } from './world.js';
+import { RIDDLE, ORDER, GOAL_TEXT, RAFT_COST } from './gates.js';
 import { drawAlly } from './companion.js';
 import { STORY } from './story.js';
 import { songFor, stepFor } from './audio/scene.js';
@@ -54,13 +55,21 @@ const loadSave = () => {
 };
 
 const field = new Field({
-  state: () => state, open: () => G.openGates(state),
+  state: () => state,
+  // 開く場面を見せるまでは、地図の上では閉じたまま
+  open: () => { const o = G.openGates(state); for (const k in o) if (!k.startsWith('o:') && !state.gateShown?.[k]) o[k] = false; return o; },
   onGather(area, type, tool) {
     const items = G.gather(state, area, type, tool);
     sound(`gather_${type}${tool ? '_tool' : ''}`); sound('get', { after: 0.25 }); save(); hud(); ideaToast(items.ideas);
     return items.map(i => ({ ...i, name: G.nameOf(i.id) }));
   },
   onEnemy(ids, ent) { beginBattle(ids, ent); },
+  onBoss(ent) {
+    const def = ENEMIES[ent.ids[0]], done = state.cleared[ent.ids[0]];
+    field.stun(ent); ent.cool = 0; toMenu();
+    const root = html(`<div class="box center" style="width:440px"><h2>${def.name}</h2><p style="margin:10px 0">${done ? 'もう一度挑む? 主は前より強くなっている。' : '星のかけらを抱えた主だ。挑む? 今は戦わずに、先へ進んでもいい。'}</p><div class="row" style="justify-content:center"><button class="big main" data-act="fight">挑む</button><button class="big" data-act="close">今はやめる</button></div></div>`);
+    actions(root, { fight: () => { html(''); beginBattle(ent.ids, ent); }, close: () => backToField() });
+  },
   onChest(area, key) {
     const items = G.openChest(state, key, area);
     if (!items) return;
@@ -70,14 +79,37 @@ const field = new Field({
     ideaToast(items.ideas);
   },
   onExit(exit) {
-    // 主が残っているあいだは先へ進めない
-    if (exit.boss && !state.cleared[exit.boss]) { field.cx += exit.id === 'east' ? -0.6 : 0; field.stop(); toast(`${ENEMIES[exit.boss].name}が道をふさいでいる`); return; }
     goArea(exit.to, exit.entry);
   },
   onAtelier: () => openAtelier(),
   onStep: tile => { const a = AREAS[field.area]; sound(`step_${stepFor({ theme: a.theme, look: a.look, tile })}`); },
   onPillar: () => { sound('travel'); toMenu(); openMap(ctx); },
-  onBlocked: key => talk(STORY.blocked[key], () => backToField()),
+  onBlocked(key) {
+    if (G.gateKind(key) === 'craft') {
+      const idea = G.lookAtGate(state, key); if (idea) save();
+      return talk(idea ? [...STORY.blocked[key], ['yuno', `……そうだ、「${RECIPES[key].name}」の作り方を思いついた!`]] : STORY.blocked[key], () => { if (idea) sound('idea'); backToField(); });
+    }
+    if (key === 'raft') return talk(STORY.blocked.raft, openRaft);
+    talk(STORY.blocked[key], () => backToField());
+  },
+  onSign(key) {
+    talk([['memo', RIDDLE[key]]], () => { backToField(); if (key === 'bell') ORDER.bell.forEach((i, n) => sound('star', { after: 0.2 + n * 0.55, semi: BELL_NOTES[i] })); });
+  },
+  onDevice(key, i) {
+    const r = G.pressDevice(state, key, i); save();
+    if (key === 'bell') sound('star', { semi: BELL_NOTES[i] });
+    else if (key === 'lantern') sound(r.ok ? 'link' : 'deny');
+    else { (field.pulls ||= {})[field.area + i] = (field.pulls[field.area + i] || 0) + 1; sound('obstacle'); }
+    if (r.reset) { sound('deny', { after: 0.4 }); toast(key === 'bell' ? '歌がとぎれた。はじめから' : 'すべての灯が消えた。順がちがうようだ'); }
+    if (r.solved) sound('great', { after: 0.5 });
+  },
+  pending: key => !!G.openGates(state)[key] && !state.gateShown?.[key],
+  onCutscene(key, phase) {
+    if (phase === 'start') { sound('rise'); sound('gate', { after: 0.6 }); hud(); $('#hud').hidden = true; }
+    if (phase === 'burst') { sound('obstacle'); sound('great', { after: 0.35 }); }
+    if (phase === 'done') jingle('great');
+    if (phase === 'end') { (state.gateShown ||= {})[key] = true; save(); hud(); }
+  },
   onObstacle(area, tile, x, y) {
     const o = OBSTACLES[tile], r = G.tryObstacle(state, area, o.tool);
     if (r.opened) { sound('obstacle'); field.ground = null; field.opening(x, y, tile); save(); toast(o.open); return; }
@@ -90,6 +122,17 @@ const field = new Field({
     talk(STORY.dupPot, () => backToField());
   },
 });
+
+const BELL_NOTES = [0, 4, 7, 12];
+function openRaft() {
+  toMenu();
+  const stock = G.raftStock(state), ready = stock.every(x => x.have >= x.need);
+  const root = html(`<div class="box center" style="width:440px"><h2>筏を組む</h2><p class="sub">調合はいらない。集めた材料を結んで、湖に浮かべよう。</p>
+    <div style="margin:10px 0">${stock.map(x => `<p class="${x.have >= x.need ? 'good' : 'warn'}">${CATS[x.cat]}の素材 ${Math.min(x.have, x.need)} / ${x.need}</p>`).join('')}</div>
+    <p class="sub">使うのは品質の低いものから。お気に入りと装備中の品は使わない。</p>
+    <div class="row" style="justify-content:center;margin-top:8px"><button class="big main" data-act="build" ${ready ? '' : 'disabled'}>組んで浮かべる</button><button class="big" data-act="close">あとで</button></div></div>`);
+  actions(root, { build: () => { if (G.buildRaft(state)) { sound('done2'); save(); } backToField(); }, close: () => backToField() });
+}
 
 const ctx = {
   state: () => state, save: () => { save(); hud(); }, saveOptions, sound,
@@ -120,15 +163,18 @@ function goArea(areaId, entry) {
 const toMenu = () => { mode = 'menu'; field.stop(); };
 function backToField() { mode = 'field'; field.stop(); html(''); playMusic('field'); hud(); }
 
+/** 画面の上の目標: 関門が閉じていれば開け方、開いていれば主 */
+const goalText = ch => (G.openGates(state)[ch.key] ? `${ENEMIES[ch.boss].name}を倒す(素通りもできる)` : G.gateKind(ch.key) === 'craft' ? `${G.nameOf(ch.key)} 品質${RECIPES[ch.key].need}` : GOAL_TEXT[ch.key]);
+
 function hud() {
   const el = $('#hud');
   el.hidden = !state || mode === 'title' || mode === 'battle' || mode === 'stir';
   if (el.hidden) return;
-  const st = G.heroStats(state), ch = CHAPTERS[state.chapter];
+  const st = G.heroStats(state), ch = CHAPTERS[G.goalChapter(state)];
   const capNext = state.chapter && G.capOf(state) < CAPS[state.chapter];
   el.innerHTML = `<span><b>${AREAS[field.area]?.name || ''}</b></span><span>天気 ${G.weatherName(state.weather)}</span><span>${G.cycleLabel(state)}</span><span>Lv${state.lv}</span><span class="hpbar"><i style="width:${Math.min(100, state.hp / st.maxhp * 100)}%"></i></span><span>${Math.min(state.hp, st.maxhp)}/${st.maxhp}</span>
     <span>品質上限 <b>${G.capOf(state)}</b>${capNext ? ' <span class="badge">心得で上げられる</span>' : ''}</span><span>SP <b>${state.sp}</b></span>${G.bonuses(state).dup ? `<span>ジェム <b>${state.gem}</b></span>` : ''}<span class="grow"></span>
-    <span class="goal">${state.won ? '自由に調合' : '目標: ' + G.nameOf(ch.key) + (G.keyReady(state, ch.key) || state.cleared[ch.boss] ? ' ✓' : ` 品質${RECIPES[ch.key].need}`)}</span>
+    <span class="goal">${state.won ? '自由に調合' : '目標: ' + goalText(ch)}</span>
     <button data-act="note">ノート</button><button data-act="map">地図</button><button class="quiet" data-act="set">設定</button>`;
   actions(el, {
     note: () => { if (mode !== 'field') return; toMenu(); openMenu(ctx); },
@@ -363,6 +409,7 @@ function endBattle() {
   for (const f of r.eliteFirst || []) toast(`初めて「${f.name}」に勝った! 初回報酬 SP+${f.sp}・ジェム+${f.gem}・「${G.nameOf(f.item.id)}」`);
   for (const f of r.eliteRematch || []) toast(`「${f.name}」再戦${f.wins}回目(${f.tierName})に勝利! SP+${f.sp}・ジェム+${f.gem}${f.extraDrops ? `・落とし物+${f.extraDrops}` : ''}${f.extraRare ? '・専用素材+1' : ''}`);
   const bossWin = ids.some(id => ENEMIES[id].boss);
+  if (battleEnt?.guard != null) { const gr = G.guardDown(state, AREAS[field.area].gate, battleEnt.guard); toast(gr.solved ? '番人がすべてしずまった。風がやんでいく' : `風の番人をしずめた。あと${gr.left}組`); }
   field.remove(battleEnt); save(); jingle(bossWin ? 'bossdown' : 'victory'); playMusic('field');
   if (r.ups) sound('levelup', { after: bossWin ? 10 : 6.5 });
   mode = 'menu'; hud();
@@ -371,11 +418,11 @@ function endBattle() {
   actions(root, { close: () => {
     if (!r.advanced) return backToField();
     jingle('chapter');
-    const next = r.advanced.end ? STORY.ending : STORY['chapter' + r.advanced.chapter];
+    const next = r.advanced.end ? STORY.ending : STORY['chapter' + (r.advanced.boss + 1)];
     talk(next, () => {
       if (r.advanced.end) return showEnding();
       toMenu(); hud();
-      const root2 = html(`<div class="box center" style="width:460px"><h2>大釜にかけらが戻った</h2><p style="margin:8px 0">心得に「品質上限${r.advanced.cap}」が現れた。SP で取ると上限が上がる。</p><p>新しいレシピ「${RECIPES[r.advanced.recipe].name}」も思いついた。</p>${r.advanced.learned.length ? `<p class="good">仲間や強化パーツの作り方も思いついた: ${r.advanced.learned.map(i => RECIPES[i].name).join('、')}</p>` : ''}<div class="row" style="justify-content:center;margin-top:10px"><button class="big main" data-act="skill">心得を開く</button><button class="big" data-act="close">つづける</button></div></div>`);
+      const root2 = html(`<div class="box center" style="width:460px"><h2>大釜にかけらが戻った</h2><p style="margin:8px 0">心得に「品質上限${r.advanced.cap}」が現れた。SP で取ると上限が上がる。</p>${r.advanced.recipe ? `<p>新しいレシピ「${RECIPES[r.advanced.recipe].name}」も思いついた。</p>` : ''}${r.advanced.learned.length ? `<p class="good">仲間や強化パーツの作り方も思いついた: ${r.advanced.learned.map(i => RECIPES[i].name).join('、')}</p>` : ''}<div class="row" style="justify-content:center;margin-top:10px"><button class="big main" data-act="skill">心得を開く</button><button class="big" data-act="close">つづける</button></div></div>`);
       actions(root2, { skill: () => openMenu(ctx, 'skill'), close: () => backToField() });
     });
   } });

@@ -4,6 +4,7 @@ import { MATERIALS } from './data.js';
 import { REGION_ENEMIES, BOSS_IDS, ELITE_IDS } from './data/enemies.js';
 import { SIDE_TIER } from './data/materials.js';
 import { HIDDEN, hiddenId } from './data/hidden_materials.js';
+import { GATE_KIND, DEVICES, GUARDS } from './gates.js';
 
 export const REGIONS = [];
 export const AREAS = {};
@@ -67,7 +68,9 @@ function build({ w, h, seed, kind, gate, boss, exits }) {
   const hub = [Math.floor((gate ? gx : w) / 2), mid];
   for (const e of exits) if (!(gate && e.side === 'right')) carve(hub, inward(at[e.side]));
   if (gate) {
-    for (let y = 1; y < h - 1; y++) { m[y][gx] = solid; m[y][gx + 1] = solid; }
+    // 仕切り: 橋と筏は川と湖、熱よけの靴は溶岩の川、ほかは壁
+    const wall = gate === 'plank' || gate === 'raft' ? '~' : gate === 'boots' ? 'Z' : solid;
+    for (let y = 1; y < h - 1; y++) { m[y][gx] = wall; m[y][gx + 1] = wall; }
     carve(hub, [gx - 1, mid]);
     for (const y of [mid, mid + 1]) { m[y][gx] = 'G'; m[y][gx + 1] = 'G'; }
     for (let y = -1; y <= 2; y++) { set(gx - 1, mid + y, '.'); set(gx + 2, mid + y, '.'); }
@@ -116,6 +119,18 @@ function build({ w, h, seed, kind, gate, boss, exits }) {
   if (foes < 4) place('E', 4 - foes, 1, wild());
   for (const c of 'btrw') {
     place(c, Math.round(w * h / 110), 2);
+  }
+  // 関門の仕掛け(灯籠・鳴り石・レバーと手引きの石碑、番人の立つ所)。仕掛けの手前に置く
+  if (gate) {
+    const put = (c, n) => {
+      for (let i = 0; i < n; i++) {
+        const near = () => free().filter(p => left(p) && p[0] > 2 && p[1] > 2 && p[1] < h - 3);
+        if (!place(c, 1, 2, near()) && !place(c, 1, 1, near()) && !place(c, 1, 0, near())) throw new Error(`仕掛けが置けない: ${gate} ${c}`);
+      }
+    };
+    const kind = GATE_KIND[gate];
+    if (kind === 'lanterns' || kind === 'chime' || kind === 'levers') { put('Q', 1); put('D', DEVICES[gate]); }
+    if (kind === 'guards') put('M', GUARDS);
   }
   return { map: m.map(row => row.join('')), exits: exits.map(e => ({ ...e, x: at[e.side][0], y: at[e.side][1] })) };
 }

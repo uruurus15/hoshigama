@@ -1,7 +1,7 @@
 // path.js — 通れるかどうかと道探し(画面に依存しない)
 import { AREAS } from './world.js';
 
-export const BLOCK = 'T#~HhPCXU';
+export const BLOCK = 'T#~HhPCXUZDQ';
 export const isObstacle = c => !!c && 'RVIF'.includes(c);
 export const tileAt = (areaId, x, y) => AREAS[areaId].map[y]?.[x] ?? '#';
 export const isNode = c => 'btrw'.includes(c);

@@ -120,7 +120,7 @@ export function sound(name, o = {}) {
   // 高さのある音はニ長調で作ってあるので、鳴っている曲の調へ移す
   const key = SONGS[wanted?.id]?.key ?? 2, shift = ((key - 2 + 17) % 12) - 5;
   // 戦闘中は曲が大きいので効果音も上げる
-  E.play(name, { v, when, pan: o.pan || 0, gain: (o.gain ?? 1) * (SONGS[wanted?.id]?.restart ? (/^(ok|back|move|deny)$/.test(name) ? 1.5 : 1.25) : 1), rate: TUNED.test(name) ? 2 ** (shift / 12) : 0.97 + Math.random() * 0.06 });
+  E.play(name, { v, when, pan: o.pan || 0, gain: (o.gain ?? 1) * (SONGS[wanted?.id]?.restart ? (/^(ok|back|move|deny)$/.test(name) ? 1.5 : 1.25) : 1), rate: o.semi != null ? 2 ** ((o.semi + shift) / 12) : TUNED.test(name) ? 2 ** (shift / 12) : 0.97 + Math.random() * 0.06 });
   const d = DUCK[name] ?? (name.startsWith('art_') ? 1.1 : 0);
   if (d) E.duckFor(d, 0.55, when);
 }
