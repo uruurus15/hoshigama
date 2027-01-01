@@ -36,7 +36,7 @@ function bands(d, o, g = 1) {
   fft(re, im);
   return ED.map(f => { let s = 0; for (let k = Math.max(1, Math.round(f / 1.122 / SR * N)); k <= f * 1.122 / SR * N; k++) s += re[k] ** 2 + im[k] ** 2; return s + 1e-9; });
 }
-const sfx = Object.fromEntries(SFX.map(n => { const r = render(n, 0), d = new Float32Array(r.length + N); d.set(r, N / 2); let best = -1, at = 0; for (let o = 0; o < d.length; o += N / 4) { let e = 0; for (let i = o; i < o + N; i++) e += (d[i] || 0) ** 2; if (e > best) { best = e; at = o; } } return [n, bands(d, at, VOL_SE)]; }));
+const sfx = Object.fromEntries(SFX.map(n => { const r = render(n, 0), d = new Float32Array(r.length + N); d.set(r, N / 2); let best = -1, at = 0; for (let o = 0; o < d.length; o += N / 4) { let e = 0; for (let i = o; i < o + N; i++) e += ((d[i] || 0) * (0.5 - 0.5 * Math.cos(2 * Math.PI * (i - o) / N))) ** 2; if (e > best) { best = e; at = o; } } return [n, bands(d, at, VOL_SE)]; }));
 
 const DUCK = /^(boss_appear|revive|great|break|done|levelup|chest|gate|obstacle|art_)/;
 const FIELD = /^(gather|step|get|chest|obstacle|travel|gate|move|ok|back|deny|page|equip|idea|levelup|learn)/;
