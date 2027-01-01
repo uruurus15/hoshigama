@@ -3,7 +3,7 @@ import * as G from './game.js';
 import { Field, T } from './field.js';
 import { AREAS, CHAPTERS } from './world.js';
 import { ENEMIES, RECIPES, CAPS, CATS } from './data.js';
-import { startBattle, act, canAct, itemCost, CC_MAX, SKILL_COST, STATUS_NAME } from './battle.js';
+import { startBattle, act, canAct, itemCost, turnOrder, CC_MAX, SKILL_COST, STATUS_NAME } from './battle.js';
 import { drawHero, newHero, drawCauldron } from './hero.js';
 import { iconURL } from './art.js';
 import { drawEnemy, HEAD } from './foes.js';
@@ -430,7 +430,7 @@ function drawBattle() {
     const top = y - (def.boss || def.elite ? 212 : max(142, (HEAD[def.sprite] || 0) * sc + 34));
     const v = shown.e[e.key];
     bar(x - 70, top, 140, shownEnemy[e.key] / e.maxhp, '#ff6a5a'); bar(x - 70, top + 12, 140, v.broken ? 1 : v.br / (e.brNeed || e.brMax), v.broken ? '#8ff0ff' : '#f2cf3f', 5);
-    text(`${def.name}${v.broken ? '(崩れ)' : ''}`, x, top - 6, 14);
+    text(`${foeName(b, e)}${v.broken ? '(崩れ)' : ''}`, x, top - 6, 14);
     const sts = v.st.map(s => STATUS_NAME[s]).join(' ');
     // 弱点は戦ったことのある敵だけ。まだの敵は ??? のまま(弱点なしの敵も、まだなら ???)
     text(G.weakText(state, e.id) + (sts ? '  ' + sts : ''), x, top + 30, 11, '#ffe8a0');
@@ -492,7 +492,47 @@ function drawBattle() {
     text(ENEMIES[b.enemies[0].id].name, W / 2 + (1 - min(1, u * 3)) * 200, 184, 40, '#fff'); g.globalAlpha = 1;
   }
   hints([['ok', '決定'], ['up', 'ねらう敵'], ['pause', '設定']], W - 10, 28, 'right');
+  if (intro <= 0 && !b.over) drawTurnOrder(b);
   for (const p of anim.pops) { g.globalAlpha = min(1, (60 - p.t) / 15); text(p.text, p.x, p.y - min(30, p.t * 2), p.size, p.color); g.globalAlpha = 1; }
+}
+/** 同じ名前の敵が並ぶときは A・B・C を付ける */
+function foeName(b, e) {
+  const name = ENEMIES[e.id].name, same = b.enemies.filter(x => x.id === e.id);
+  return same.length > 1 ? `${name} ${'ABCDE'[same.indexOf(e)]}` : name;
+}
+/** いま合わせているボタンの行動(行動順の予告に使う) */
+function aimedAction(b) {
+  const el = document.querySelector(document.body.classList.contains('keys') ? '.actions button.focus' : '.actions button:hover');
+  if (!el || el.disabled || busy()) return null;
+  const type = el.dataset.act;
+  return ['attack', 'skill', 'art', 'guard', 'item'].includes(type) ? { type, slot: +el.dataset.arg, target: b.target } : null;
+}
+const orderHero = newHero();
+const STOP_NAME = { broken: '崩れ', freeze: '凍結', para: 'しびれ', sleep: '眠り' };
+/** 行動順: 左がいま。右へ順に番が来る */
+function drawTurnOrder(b) {
+  const a = aimedAction(b), list = turnOrder(b, a, 10), x0 = 372, y = 42, w = 52, step = 57;
+  g.beginPath(); g.roundRect(x0 - 10, y - 6, W - x0 - 2, 74, 12); fill(g, 'rgba(24,16,48,0.82)'); line(g, '#ffd878', 2);
+  list.forEach((u, i) => {
+    const x = x0 + i * step, now = i === 0, mine = u.side === 'hero', e = u.side === 'enemy' ? b.enemies.find(q => q.key === u.key) : null, m = u.side === 'ally' ? b.allies.find(q => q.key === u.key) : null;
+    const ghost = !!(a && u.next);
+    const lift = ghost ? sin(frame * 0.15) * 3 - 3 : 0;
+    g.save(); g.beginPath(); g.roundRect(x, y + lift, w, 48, 8);
+    fill(g, e ? (u.big ? '#a8283c' : '#5a2a48') : mine ? '#2c6a5a' : '#2a4a7a');
+    g.save(); g.clip();
+    if (u.stop) g.globalAlpha = 0.45;
+    const cx = x + w / 2, by = y + lift + 46;
+    if (mine) drawHero(g, orderHero, cx, by + 14, { dir: 'right', pose: 'idle', k: 0, f: 0, scale: 1.9 });
+    else if (m) drawAlly(g, m, cx, by, { f: 0, act: 'idle', k: 0, scale: 0.6 });
+    else { const def = ENEMIES[e.id], big = def.boss || def.elite, sc = big ? 1.35 : 1.75; drawEnemy(g, def, cx, by + (big ? 32 : 6), { f: 0, act: 'idle', k: 0, scale: sc, key: 'order' + u.key }); }
+    g.restore();
+    g.beginPath(); g.roundRect(x, y + lift, w, 48, 8);
+    line(g, ghost ? '#fff27a' : now ? '#ffffff' : u.delayed ? '#7fe0ff' : e && e.key === b.target && b.enemies.length > 1 ? '#ffd35c' : 'rgba(255,255,255,0.35)', ghost || now ? 3 : 1.6);
+    g.restore();
+    if (e && b.enemies.filter(q => q.id === e.id).length > 1) text('ABCDE'[b.enemies.filter(q => q.id === e.id).indexOf(e)], x + 9, y + lift + 13, 13, '#ffe08a');
+    const tag = now ? 'いま' : ghost ? '次のユノ' : u.big ? '大技!' : u.stop ? STOP_NAME[u.stop] : u.delayed ? '遅れ' : '';
+    if (tag) text(tag, x + w / 2, y + 63 + lift, 11, ghost ? '#fff27a' : u.big ? '#ff9a8a' : u.stop || u.delayed ? '#9fe8ff' : '#fff');
+  });
 }
 function bar(x, y, w, v, color, h = 8) { g.fillStyle = 'rgba(20,12,40,0.8)'; g.fillRect(x - 2, y - 2, w + 4, h + 4); g.fillStyle = color; g.fillRect(x, y, w * max(0, min(1, v)), h); }
 function text(t, x, y, size, color = '#fff', align = 'center') { g.font = `800 ${size}px "BIZ UDPGothic","Meiryo",sans-serif`; g.textAlign = align; g.lineWidth = 4; g.lineJoin = 'round'; g.strokeStyle = '#2b1638'; g.strokeText(t, x, y); g.fillStyle = color; g.fillText(t, x, y); g.textAlign = 'left'; }

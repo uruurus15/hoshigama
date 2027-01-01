@@ -145,6 +145,51 @@ function useItem(b, it, target, events, rnd) {
   if (rec.target === 'ally') events.push({ type: 'buff' });
 }
 
+/** この行動のあと、ユノの次の番が来るまでの長さ(1 = ふつう) */
+export function actionCost(b, a) {
+  const h = b.hero;
+  if (a?.type === 'guard') return 0.7;
+  if (a?.type === 'item') { const x = b.pouch[a.slot]?.stats; return x?.haste ? Math.max(0.2, 1 - 0.35 * x.haste) : 1; }
+  if (h.wtype === 'hammer' && (a?.type === 'attack' || a?.type === 'skill')) return 1.15;
+  return 1;
+}
+
+/** 行動順の予測。a = 選んでいる行動(省くと、ふつうの行動をしたとして並べる)。
+    先頭はいまのユノ。{key, side:'hero'|'ally'|'enemy', next: ユノの次の番, big: 主の大技, stop: 動けない理由, delayed: この行動で遅れる} を n 個。
+    確率で起きること(凍結・崩し・しびれ)は入れない。必ず起きる遅らせ(道具の鈍足・押し戻し、銛の奥義)は入れる */
+export function turnOrder(b, a = null, n = 10) {
+  const h = b.hero, order = [{ key: 'hero', side: 'hero' }];
+  if (b.over) return order;
+  const foes = alive(b).map(e => ({ e, key: e.key, t: e.t, turns: e.turns, broken: e.broken, hold: Object.fromEntries(['freeze', 'para', 'sleep'].filter(k => e.st[k]).map(k => [k, e.st[k].n])) }));
+  const mates = standing(b).map(m => ({ key: m.key, t: m.t, step: 100 / m.spd }));
+  if (a) {
+    const target = b.enemies.find(e => e.key === a.target && e.hp > 0) || alive(b)[0];
+    const rec = a.type === 'item' && b.pouch[a.slot] ? RECIPES[b.pouch[a.slot].id] : null, x = rec ? b.pouch[a.slot].stats || {} : {};
+    for (const f of foes) {
+      let d = 0;
+      if (rec && (rec.target === 'all' || (rec.target === 'one' && f.e === target))) {
+        if (x.slow) d += 100 / f.e.spd * 0.35 * x.slow;
+        if (x.push) d += 100 / f.e.spd * (x.push / 100) * (f.e.boss ? 0.5 : 1);
+      }
+      if (a.type === 'art' && h.art?.id === 'harpoon' && f.e === target) d += 100 / f.e.spd * (f.e.boss ? 0.4 : 0.8);
+      if (d) { f.t += d; f.delayed = true; }
+    }
+  }
+  let heroT = h.t + 100 / h.spd * actionCost(b, a), first = true;
+  const lowest = list => list.reduce((best, x) => (!best || x.t < best.t ? x : best), null);
+  while (order.length < n) {
+    const foe = lowest(foes), mate = lowest(mates);
+    if (mate && mate.t <= heroT && (!foe || mate.t <= foe.t)) { order.push({ key: mate.key, side: 'ally' }); mate.t += mate.step; continue; }
+    if (!foe || foe.t > heroT) { order.push({ key: 'hero', side: 'hero', next: first }); first = false; heroT += 100 / h.spd; continue; }
+    foe.turns++; foe.t += 100 / foe.e.spd;
+    let stop = foe.broken ? 'broken' : null; foe.broken = false;
+    for (const k in foe.hold) if (foe.hold[k] > 0) { foe.hold[k]--; stop ||= k; }
+    order.push({ key: foe.key, side: 'enemy', stop, big: !stop && !!foe.e.boss && foe.turns % 3 === 0, delayed: !!foe.delayed });
+    foe.delayed = false;
+  }
+  return order;
+}
+
 export function act(b, a, rnd = Math.random) {
   if (!canAct(b, a)) return null;
   const events = [], h = b.hero, p = h.p;
@@ -152,6 +197,7 @@ export function act(b, a, rnd = Math.random) {
   let cost = 1;
   h.guard = false;
   b.turns++;
+  cost = actionCost(b, a);
   if (a.type === 'run') { b.over = 'run'; return events; }
   // 自分の状態異常
   for (const k of ['burn', 'poison']) if (h.st[k]) {
@@ -188,14 +234,12 @@ export function act(b, a, rnd = Math.random) {
     if (wt === 'spear') for (const e of alive(b)) if (e !== main) hit(b, e, amount * 0.35, events, { elem });
   }
   if (a.type === 'art') { b.cc -= h.art.cost; useArt(b, h.art.id, target, atk, def, strike, events, rnd); }
-  if (wt === 'hammer' && (a.type === 'attack' || a.type === 'skill')) cost = 1.15;
-  if (a.type === 'guard') { h.guard = true; b.cc = Math.min(CC_MAX, b.cc + 3 + (h.atype === 'robe' ? 1 : 0)); cost = 0.7; events.push({ type: 'guard' }); }
+  if (a.type === 'guard') { h.guard = true; b.cc = Math.min(CC_MAX, b.cc + 3 + (h.atype === 'robe' ? 1 : 0)); events.push({ type: 'guard' }); }
   if (a.type === 'item') {
     const it = b.pouch[a.slot];
     b.cc -= itemCost(b, it);
     events.push({ type: 'use', item: it.id });
     useItem(b, it, target, events, rnd);
-    if (it.stats.haste) cost = Math.max(0.2, 1 - 0.35 * it.stats.haste);
   }
   for (const k of ['atk', 'def', 'crit', 'counter']) if (h[k + 'N'] > 0) h[k + 'N']--;
   if (h.shield > 0) h.shield--;
