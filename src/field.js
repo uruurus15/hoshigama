@@ -385,8 +385,7 @@ export class Field {
       if (q.key === 'raft' && p > 0) { const m = this.mooring(q, gear, d); drawCraft(g, m.x, m.y, this.byItem(q) ? 'board' : 'raft', f, span(p, 0.05, 0.9), m.moving); }
       // 護符でくぐるときは、炎をユノのうしろに描く
       items.push({ y: gear === 'ward' || d?.gear === 'ward' ? q.Y - 1 : q.Y + 14, d: () => drawGateWall(g, q, p, f, fxList) });
-      // 舟板は装いの側でも描かない(上で描いている)
-      if (d) items.push({ y: d.y, d: () => { g.save(); drawTraveler(g, this.ghost, d.x, d.y, { dir: 'right', pose: d.walking ? 'walk' : 'idle', f, scale: 2.1 }, d.gear === 'board' || d.gear === 'raft' ? 'raft' : d.gear, f); g.restore(); } });
+      if (d) items.push({ y: d.y, d: () => { g.save(); drawTraveler(g, this.ghost, d.x, d.y, { dir: 'right', pose: d.walking && d.gear !== 'board' && d.gear !== 'raft' ? 'walk' : 'idle', f, scale: 2.1 }, d.gear === 'board' ? 'raft' : d.gear, f); g.restore(); } });
     }
     for (const [i, d] of this.devices.entries()) items.push({ y: d.y * T + T - (d.c === 'M' ? T : 0), d: () => this.drawDevice(g, d, i) });
     const spots = landmarkSpots(map), hidden = (x, y) => spots.some(([lx, ly]) => abs(x - lx) <= 1 && y - ly >= -1 && y - ly <= 1);

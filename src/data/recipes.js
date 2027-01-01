@@ -238,7 +238,12 @@ for (const [[id, name, tier, color], rings] of rows(weapons)) add(id, { name, ki
 for (const [[id, name, tier, color], rings] of rows(armors)) add(id, { name, kind: 'armor', tier: +tier, icon: 'coat', color, uses: 5 + Math.floor(+tier / 3), desc: '身を守る服。' }, rings);
 for (const [[id, name, tier, color], rings] of rows(charms)) add(id, { name, kind: 'charm', tier: +tier, icon: 'charm', color, uses: 5 + Math.floor(+tier / 3), desc: '身につける飾り。' }, rings);
 for (const [[id, name, tier, icon, color], rings] of rows(tools)) add(id, { name, kind: 'tool', tool: icon, tier: +tier, icon, color, uses: 4 + Math.floor(+tier / 2), desc: '採取道具。同じ種類は一つだけ持てる。' }, rings);
-for (const [[id, name, tier, icon, color], rings] of rows(keys)) add(id, { name, kind: 'key', tier: +tier, need: KEY_NEED[+tier], icon, color, uses: 5 + Math.floor(+tier / 2), desc: `先へ進むための大事な品。品質${KEY_NEED[+tier]}以上が要る。` }, rings);
+/** 鍵の品が何をするか。関門の絵と開き方は、この説明のとおりにする(field.js / gateart.js) */
+const KEY_USE = {
+  plank: '落ちた橋に架ける板。', lantern: '掲げると濃い霧が晴れる灯。', raft: '乗ると水の上を走る板。', boots: '履くと溶岩の上を歩ける靴。', veil: 'かざすと砂嵐の中を歩ける天幕。',
+  bell: '鳴らすと音の封じが解ける鐘。', ember: '厚い氷を融かす、消えない火。', charmfire: '身につけると火の中をくぐれる護符。', starkey: '星の塔の扉を開ける鍵。',
+};
+for (const [[id, name, tier, icon, color], rings] of rows(keys)) add(id, { name, kind: 'key', tier: +tier, need: KEY_NEED[+tier], icon, color, uses: 5 + Math.floor(+tier / 2), desc: `${KEY_USE[id]}品質${KEY_NEED[+tier]}以上が要る。` }, rings);
 
 // ---- 追加のレシピ(指定素材つき) ----
 const hashOf = s => { let h = 7; for (const c of s) h = (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0; return h; };

@@ -33,14 +33,13 @@ const boot = (g, x, y, dir) => {
   g.beginPath(); g.roundRect(x - 8, y - 19, 15, 6, 2); fill(g, '#ffd35c'); line(g, '#6a4408', 1.6);
 };
 
-/** 装いを込みでユノを描く。gear: boots / board / raft / canopy / ward / climb / float / null */
+/** 装いを込みでユノを描く。gear: boots / raft(乗り物は field.js が下に描く) / canopy / ward / climb / float / null */
 export function drawTraveler(g, H, x, y, o, gear, f) {
   let lift = 0;
-  if (gear === 'board' || gear === 'raft') lift = 3 - sin(f * 0.06) * 2;
+  if (gear === 'raft') lift = 3 - sin(f * 0.06) * 2;
   if (gear === 'float') lift = 20 + sin(f * 0.09) * 5;
   if (gear === 'climb') { o = { ...o, dir: 'up' }; lift = 6 + Math.abs(sin(f * 0.16)) * 6; }
   g.save();
-  if (gear === 'board') drawCraft(g, x, y - 2, 'board', f, 1, o.pose === 'walk');
   if (gear === 'boots') {
     for (let i = 0; i < 3; i++) { const u = (f * 0.028 + i / 3) % 1; g.beginPath(); g.ellipse(x, y - 1, 12 + u * 24, 4 + u * 9, 0, 0, TAU); line(g, `rgba(255,240,150,${0.9 * (1 - u)})`, 3); }
     glow(g, x, y - 4, 30, '#8ae8ff', 0.55);
