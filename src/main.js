@@ -303,8 +303,6 @@ function impactSound(c) {
   if (st && STATUS_SFX[st.st]) sound(STATUS_SFX[st.st], { after: 0.18 });
   if (has('adown')) sound('ally_down', { after: 0.25 });
   if (has('revive')) sound('revive', { after: 0.3 });
-  const chief = battle.enemies.find(e => e.boss);
-  if (chief && chief.hp > 0 && shownEnemy[chief.key] <= chief.maxhp / 2) playMusic('battle', { boss: true, final: isFinal(), half: true });
 }
 const ELEM_SFX = { fire: 1, ice: 1, bolt: 1, wind: 1 };
 function craftSound(item) {
@@ -322,6 +320,9 @@ function updateBattle() {
     if (anim.t === floor(DUR[c.type] * (c.type === 'item' ? 0.72 : 0.52))) {
       impactSound(c);
       applyEvents(c);
+      // 主の体力が半分を切ったら、曲を厚く速く
+      const chief = battle.enemies.find(e => e.boss);
+      if (chief && shownEnemy[chief.key] > 0 && shownEnemy[chief.key] <= chief.maxhp / 2) playMusic('battle', { boss: true, final: isFinal(), half: true });
     }
     if (anim.t >= DUR[c.type]) {
       anim.cur = null;

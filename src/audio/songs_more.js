@@ -10,6 +10,7 @@ export const MORE = {
   hill: {
     name: 'どんぐりの丘', g: 1.08, bpm: 90, meter: 3, key: 9, scale: [9, 11, 1, 2, 4, 6, 8, 3], form: 'I A B A2 C A3', loop: 1,
     parts: {
+      obbl: P('clarinet', 'mel2', { g: 0.3, pan: 0.26 }),
       lead: P('ocarina', 'mel', { g: 0.4, pan: -0.06 }),
       fill: P('celesta', 'fill', { g: 0.22, pan: 0.3, around: 76 }),
       arp: P('lute', 'arp', { g: 0.38, pan: -0.34, pat: [0, 2, 3, 1, 2, 3], lo: 52 }),
@@ -22,8 +23,8 @@ export const MORE = {
     },
     sections: {
       I: S('A | D/A | A | E7', undefined, 'arp bass pad tamb', { dyn: [0.75, 1] }),
-      A: S('A | E/G# | F#m | C#m | D | A/C# | Bm7 | E7', 'e5:1 a5 (b5)c#6:1! b5 | b5:1 g#5 e5:1.5 | f#5:1 a5 c#6:1 a5 | g#5:1.5 e5:1.5 | f#5:1 g#5 a5:1 b5 | c#6:1! b5 a5:1 e5 | d5 e5 f#5 a5:1 f#5 | g#5:1.5 b5:1 r', 'lead fill arp bass pad tamb frame harp marimba'),
-      B: S('D | E | C#m7 | F#m | D | B7 | E7sus4 | E7', 'a5:1.5 f#5:1 a5 | (a5)b5:1.5! g#5:1.5 | e5:1 g#5 b5:1 g#5 | a5:1.5 c#5:1.5 | d5:1 e5 f#5:1 a5 | b5:1.5 d#5 f#5 b5 | a5:1.5 b5:1.5! | g#5:1 f#5 e5:1 r', 'lead:flute fill:glock arp:harp bass pad tamb frame marimba'),
+      A: S('A | E/G# | F#m | C#m | D | A/C# | Bm7 | E7', 'e5:1 a5 (b5)c#6:1! b5 | b5:1 g#5 e5:1.5 | f#5:1 a5 c#6:1 a5 | g#5:1.5 e5:1.5 | f#5:1 g#5 a5:1 b5 | c#6:1! b5 a5:1 e5 | d5 e5 f#5 a5:1 f#5 | g#5:1.5 b5:1 r', 'lead arp bass pad tamb frame harp marimba obbl', { mel2: 'r:1.5 c#5 b4 a4 | r:1 g#4 a4 b4 c#5 | c#5:1.5 a4:1 b4 | e4 f#4 g#4 c#5:1.5 | d5:2 c#5 b4 | r e4 a4:1 g#4 a4 | b4:1 a4 g#4 f#4:1 | r:1 g#4 b4 d5:1' }),
+      B: S('D | E | C#m7 | F#m | D | B7 | E7sus4 | E7', 'a5:1.5 f#5:1 a5 | (a5)b5:1.5! g#5:1.5 | e5:1 g#5 b5:1 g#5 | a5:1.5 c#5:1.5 | d5:1 e5 f#5:1 a5 | b5:1.5 d#5 f#5 b5 | a5:1.5 b5:1.5! | g#5:1 f#5 e5:1 r', 'lead:flute arp:harp bass pad tamb frame marimba obbl', { mel2: 'f#4:1.5 a4 d5 c#5 | b4:2 a4 g#4 | r:1 e5 d5 c#5 b4 | c#5:1.5 b4 a4 f#4 | r:1.5 a4 b4 c#5 | d#5:1 c#5 b4:1 a4 | a4:3 | r b4 c#5 d5 e5 d5' }),
       A2: S('A | E/G# | F#m | C#m | D | A/C# | Bm7 | E7', 'e5 a5 b5 c#6:1 b5 | b5:1 g#5 e5 f#5 g#5 | f#5 g#5 a5 c#6:1 a5 | g#5:1.5 e5:1.5 | f#5 g#5 a5 b5 a5 b5 | (d6)c#6:1! b5 a5:1 e5 | d5 f#5 a5 b5:1 a5 | g#5:1.5 e5:1 r', 'lead:flute fill:clarinet arp bass pad tamb frame harp marimba'),
       C: S('F#m | D | A | E | F#m | D | Bm7 | E7', 'c#6:1.5! a5:1.5 | f#5 a5 d6 c#6:1.5 | e5:1 a5 c#6:1 e6 | d6 c#6 b5 g#5:1.5 | a5:1 g#5 f#5:1 c#5 | d5 f#5 a5 d6:1! a5 | b5:1 a5 f#5:1 d5 | e5:1.5 r:1.5', 'lead fill:glock arp bass pad tamb frame harp marimba'),
       A3: S('A | E/G# | F#m | C#m | D | A/C# | Bm7 | E7', 'e5:1 a5 c#6:1 b5 | b5:1 g#5 e5:1.5 | f#5:1 a5 c#6:1 a5 | g#5:1.5 e5:1.5 | f#5:1 g#5 a5:1 b5 | c#6:1 d6 e6:1 c#6 | b5 a5 f#5 d5:1 f#5 | e5:1.5 g#5:1 r', 'lead fill:marimba arp bass pad tamb frame harp'),
@@ -32,6 +33,7 @@ export const MORE = {
   forest: {
     name: '古い森', g: 1.11, bpm: 84, meter: 4, key: 4, scale: [4, 6, 7, 9, 11, 1, 2], form: 'I A B A2 C', loop: 1,
     parts: {
+      obbl: P('flute', 'mel2', { g: 0.3, pan: 0.26 }),
       lead: P('clarinet', 'mel', { g: 0.42, pan: -0.08 }),
       fill: P('flute', 'fill', { g: 0.24, pan: 0.3, around: 76, rev: 0.45 }),
       arp: P('marimba', 'arp', { g: 0.34, pan: -0.36, pat: [0, 1, 2, 1, 3, 2, 1, 2], lo: 52 }),
@@ -44,8 +46,8 @@ export const MORE = {
     },
     sections: {
       I: S('Em | A/E | Em | A/E', undefined, 'arp bass pad wood', { dyn: [0.75, 1] }),
-      A: S('Em | A/E | Em | D | Em | G | A | Bm', 'b4:1.5 e5 f#5:1 g5:1 | e5:2.5 c#5 e5:1 | g5:1 f#5 e5 b4:2 | a4:1 d5 e5 f#5:2 | (f#5)g5:1.5! a5 b5:1 g5:1 | d5:2 g5 a5 b5:1 | c#6:1.5! b5 a5:1 e5:1 | f#5:3 r:1', 'lead fill arp bass pad wood frame harp glass'),
-      B: S('G | D | A | Em | G | A | Bm7 | Bm', 'd5:1 g5 a5 b5:2 | a5:1.5 f#5 d5:2 | c#5:1 e5 a5 c#6:2! | b5:3 r:1 | b5:1 a5 g5 d5:1 g5:1 | a5:1.5 g5 e5:2 | d5:1 f#5 a5 b5:1 a5:1 | f#5:2 r:2', 'lead:flute fill:marimba arp:harp bass pad wood frame glass'),
+      A: S('Em | A/E | Em | D | Em | G | A | Bm', 'b4:1.5 e5 f#5:1 g5:1 | e5:2.5 c#5 e5:1 | g5:1 f#5 e5 b4:2 | a4:1 d5 e5 f#5:2 | (f#5)g5:1.5! a5 b5:1 g5:1 | d5:2 g5 a5 b5:1 | c#6:1.5! b5 a5:1 e5:1 | f#5:3 r:1', 'lead arp bass pad wood frame harp glass obbl', { mel2: 'r:2 b5 a5 g5:1 | a5:1.5 g5 f#5 e5 c#5:1 | r:1 b5:1 a5 g5 f#5:1 | f#5:1 e5 d5 a4:2 | r:2.5 e5 f#5 g5 | b5:1.5 a5 g5:2 | r e5 f#5 g5 a5:1 c#6:1 | b5 a5 f#5 d5 b4:2' }),
+      B: S('G | D | A | Em | G | A | Bm7 | Bm', 'd5:1 g5 a5 b5:2 | a5:1.5 f#5 d5:2 | c#5:1 e5 a5 c#6:2! | b5:3 r:1 | b5:1 a5 g5 d5:1 g5:1 | a5:1.5 g5 e5:2 | d5:1 f#5 a5 b5:1 a5:1 | f#5:2 r:2', 'lead:flute arp:harp bass pad wood frame glass obbl', { mel2: 'b4:2 d5:1 c#5 b4 | a4:1.5 b4 d5 e5 f#5:1 | r:1 e5 f#5 e5:2 | r g4 a4 b4 e5 f#5 g5:1 | d5:3 e5 f#5 | e5:1 d5 c#5:1 b4 a4:1 | f#4:1.5 a4 b4:1 d5:1 | r:2 c#5 b4 a4 f#4' }),
       A2: S('Em | A/E | Em | D | Em | G | A | Bm', 'b4:1 d5 e5 f#5:1 g5:1 | e5:2 c#5 d5 e5:1 | g5 a5 f#5 e5 b4:2 | a4 d5 e5 d5 f#5:2 | g5:1.5 a5 b5 a5 g5:1 | d5:1 e5 g5 a5 b5:1.5 | (d6)c#6:1.5! b5 a5 g5 e5:1 | f#5:3 r:1', 'lead:ocarina fill:clarinet arp bass pad wood frame harp'),
       C: S('Em | D | C#m7b5 | A | Em | D | A | Em', 'e5:1 g5 b5 e6:2! | d6:1.5 a5 f#5:2 | g5:1 e5 c#5 b4:2 | c#5:2 e5 a5 c#6:1 | b5:1.5 g5 e5:1 b4:1 | d5:1 f#5 a5 d6:2 | c#6:1 b5 a5 e5:1 a5:1 | e5:3 r:1', 'lead fill arp bass pad wood frame harp glass'),
     },
@@ -53,6 +55,7 @@ export const MORE = {
   lake: {
     name: '月映しの湖', g: 1.22, bpm: 66, meter: 3, key: 5, scale: [5, 7, 9, 11, 0, 2, 4], form: 'I A B A2 C', loop: 1,
     parts: {
+      obbl: P('clarinet', 'mel2', { g: 0.3, pan: 0.26 }),
       lead: P('flute', 'mel', { g: 0.4, pan: -0.06, rev: 0.5 }),
       fill: P('celesta', 'fill', { g: 0.2, pan: 0.34, around: 81, rev: 0.6 }),
       arp: P('harp', 'arp', { g: 0.4, pan: -0.34, pat: [0, 2, 3, 4, 3, 2], lo: 50, rev: 0.45 }),
@@ -66,8 +69,8 @@ export const MORE = {
     },
     sections: {
       I: S('Fmaj7 | G/F | Fmaj7 | G/F', undefined, 'arp pluck pad bass', { dyn: [0.75, 1] }),
-      A: S('Fmaj7 | G/F | Fmaj7 | G/F | Dm7 | Am7 | G | C7sus4,C', 'a5:1.5 e5:1.5 | d5 g5 a5 b5:1.5 | c6:1.5! a5:1 e5 | g5:3 | f5:1 a5 c6:1 d6 | (d6)e6:1.5! c6:1.5 | b5:1 a5 g5:1 d5 | f5:1.5 e5:1.5', 'lead fill arp bass pluck pad strings choir tri shaker'),
-      B: S('Am | Em | F | C/E | Dm7 | G7 | Cmaj7 | C', 'c5 d5 e5 a5:1.5 | g5:1.5 f5 e5 d5 | a5:1 b5 c6:1.5 | g5:2 e5:1 | f5 g5 a5 d6 c6:1! | b5:1 g5 d5:1.5 | e5 g5 b5 c6:1.5 | e5:1.5 r:1.5', 'lead:ocarina fill:glass arp pluck pad strings choir tri shaker'),
+      A: S('Fmaj7 | G/F | Fmaj7 | G/F | Dm7 | Am7 | G | C7sus4,C', 'a5:1.5 e5:1.5 | d5 g5 a5 b5:1.5 | c6:1.5! a5:1 e5 | g5:3 | f5:1 a5 c6:1 d6 | (d6)e6:1.5! c6:1.5 | b5:1 a5 g5:1 d5 | f5:1.5 e5:1.5', 'lead arp bass pluck pad strings choir tri shaker obbl', { mel2: 'r:1.5 a4 b4 c5 | b4:2 d5:1 | r c5 d5 e5:1.5 | d5:1 c5 b4 a4 g4 | a4:1.5 f4:1 g4 | r:1 e5 d5 c5 b4 | g4:1 b4 c5 d5:1 | f4 g4 a4 g4:1.5' }),
+      B: S('Am | Em | F | C/E | Dm7 | G7 | Cmaj7 | C', 'c5 d5 e5 a5:1.5 | g5:1.5 f5 e5 d5 | a5:1 b5 c6:1.5 | g5:2 e5:1 | f5 g5 a5 d6 c6:1! | b5:1 g5 d5:1.5 | e5 g5 b5 c6:1.5 | e5:1.5 r:1.5', 'lead:ocarina arp pluck pad strings choir tri shaker obbl', { mel2: 'r:1 c5 b4 a4:1 | b4:1.5 g4:1.5 | r f4 a4 c5 e5 d5 | c5:2 d5 e5 | f5:1.5 e5 d5 c5 | d5:1 f5 e5 d5 b4 | r:1.5 g4 b4 d5 | c5:1 b4 g4 e4:1' }),
       A2: S('Fmaj7 | G/F | Fmaj7 | G/F | Dm7 | Am7 | G | C7sus4,C', 'a5 b5 a5 e5:1.5 | d5 g5 a5 b5 a5 b5 | c6:1.5 b5 a5 e5 | g5:1.5 a5 b5 d6 | f5 g5 a5 c6:1 d6 | e6:1.5! d6 c6 a5 | b5 c6 b5 g5:1 d5 | f5:1.5 e5:1.5', 'lead:musicbox fill:flute arp bass pluck pad strings choir tri'),
       C: S('F | Em7 | Dm7 | G | F | C/E | G | Fmaj7', '(d6)e6:1.5! c6:1.5 | d6:1 b5 g5:1.5 | c6:1 a5 f5:1.5 | b5:3 | a5 c6 f6 e6:1.5! | c6:1 g5 e5:1.5 | d5 g5 b5 d6:1.5 | a5:2 r:1', 'lead fill arp bass pluck pad strings choir tri shaker'),
     },
@@ -75,6 +78,7 @@ export const MORE = {
   mine: {
     name: '鉱石の坑道', bpm: 92, meter: 4, key: 0, scale: [0, 2, 3, 5, 7, 8, 10, 11], form: 'I A B A2 C', loop: 1,
     parts: {
+      obbl: P('clarinet', 'mel2', { g: 0.3, pan: 0.26 }),
       lead: P('horn', 'mel', { g: 0.42, pan: -0.08 }),
       fill: P('glock', 'fill', { g: 0.1, pan: 0.36, around: 84, rev: 0.6 }),
       arp: P('marimba', 'arp', { g: 0.42, pan: -0.32, pat: [0, null, 2, 0, null, 3, 2, null], lo: 45 }),
@@ -88,15 +92,16 @@ export const MORE = {
     },
     sections: {
       I: S('Cm | Ab/C | Cm | G7', undefined, 'arp bass pad wood', { dyn: [0.7, 1] }),
-      A: S('Cm | Cm/Bb | Ab | G7 | Cm | Eb | Fm | G', 'c4:1.5 d4 eb4:1 g4:1 | f4:1 eb4 d4 c4:2 | ab4:1.5! g4 eb4:2 | d4:2 b3:1 d4:1 | eb4:1 f4 g4 c5:2! | bb4:1.5 ab4 g4:1 eb4:1 | f4:1 g4 ab4 c5:1 ab4:1 | g4:3 r:1', 'lead fill arp bass pad wood frame timp clar lute'),
-      B: S('Ab | Bb | Eb | Cm | Fm | Cm/Eb | Dm7b5 | G7', 'c5:1.5 eb5 ab5:2 | f5:1.5 d5 bb4:2 | g5:1 f5 eb5 bb4:2 | c5:3 r:1 | (g5)ab5:1.5! g5 f5:1 c5:1 | eb5:1.5 d5 c5:1 g4:1 | f4:1 ab4 c5 f5:1 d5:1 | d5:2 b4:2', 'lead:clarinet fill arp:lute bass pad wood frame timp'),
+      A: S('Cm | Cm/Bb | Ab | G7 | Cm | Eb | Fm | G', 'c4:1.5 d4 eb4:1 g4:1 | f4:1 eb4 d4 c4:2 | ab4:1.5! g4 eb4:2 | d4:2 b3:1 d4:1 | eb4:1 f4 g4 c5:2! | bb4:1.5 ab4 g4:1 eb4:1 | f4:1 g4 ab4 c5:1 ab4:1 | g4:3 r:1', 'lead arp bass pad wood frame timp clar lute obbl', { mel2: 'r:2 g4 ab4 g4:1 | f4:1 r eb5 d5 c5 bb4:1 | c5:2.5 bb4 ab4:1 | r:1 g4 b4 d5 f5 eb5 d5 | c5:1.5 d5 eb5:2 | r bb4 c5 d5 eb5:1 g5:1 | f5:1 eb5 d5 c5 bb4 ab4:1 | b4:2 r d5 eb5 d5' }),
+      B: S('Ab | Bb | Eb | Cm | Fm | Cm/Eb | Dm7b5 | G7', 'c5:1.5 eb5 ab5:2 | f5:1.5 d5 bb4:2 | g5:1 f5 eb5 bb4:2 | c5:3 r:1 | (g5)ab5:1.5! g5 f5:1 c5:1 | eb5:1.5 d5 c5:1 g4:1 | f4:1 ab4 c5 f5:1 d5:1 | d5:2 b4:2', 'lead:clarinet arp:lute bass pad wood frame timp obbl:horn', { mel2: 'c4:3 eb4:1 | d4:1.5 f4 bb4:1 ab4:1 | r:2 g4 f4 eb4:1 | eb4:1 d4 c4 g3:2 | ab3:1 c4 f4 ab4:2 | g4:1.5 f4 eb4 d4 c4:1 | d4:2 f4:1 ab4:1 | g4 f4 d4 b3 d4:2' }),
       A2: S('Cm | Cm/Bb | Ab | G7 | Cm | Eb | Fm | G', 'c4 d4 eb4 d4 eb4:1 g4:1 | f4 g4 eb4 d4 c4:2 | ab4:1 bb4 ab4 g4 eb4:1.5 | d4:1.5 c4 b3:1 d4:1 | eb4 d4 eb4 g4 c5:1 d5:1 | eb5:1.5! d5 bb4:1 g4:1 | f4 g4 ab4 bb4 c5:1 ab4:1 | g4:3 r:1', 'lead fill:marimba arp bass pad wood frame timp clar lute'),
       C: S('Cm | Ab | Fm | G | Ab | Bb | G7 | Cm', 'g4:3 c5:1 | c5:1.5! bb4 ab4:2 | ab4:1 g4 f4 c4:2 | d4:2 g4:2 | c5:1 d5 eb5:2.5! | d5:1.5 c5 bb4:2 | b4:1.5 d5 f5:2 | c5:3 r:1', 'lead fill arp bass pad wood frame timp clar lute', { dyn: [1.08, 1] }),
     },
   },
   desert: {
-    name: '砂の遺構', bpm: 94, meter: 4, key: 9, scale: [9, 10, 1, 2, 4, 5, 7], form: 'I A B A2 C', loop: 1,
+    name: '砂の遺構', g: 0.89, bpm: 94, meter: 4, key: 9, scale: [9, 10, 1, 2, 4, 5, 7], form: 'I A B A2 C', loop: 1,
     parts: {
+      obbl: P('flute', 'mel2', { g: 0.3, pan: 0.26 }),
       lead: P('clarinet', 'mel', { g: 0.44, pan: -0.06 }),
       fill: P('flute', 'fill', { g: 0.2, pan: 0.32, around: 74 }),
       arp: P('lute', 'arp', { g: 0.38, pan: -0.34, pat: [0, 3, 2, null, 0, 3, 1, 2], lo: 50, hold: 1 }),
@@ -110,8 +115,8 @@ export const MORE = {
     },
     sections: {
       I: S('A | Bb/A | A | Bb/A', undefined, 'arp bass pad frame', { dyn: [0.75, 1] }),
-      A: S('A | Bb/A | A | Gm | Dm | A7 | Bb | A', '(f5)e5:1.5! f5 e5 d5 c#5:1 | d5:1 f5 bb5 a5:2 | a4 c#5 e5 f5 e5:2 | d5:1.5 e5 bb4:2 | d5 e5 f5 g5 (bb5)a5:2! | g5:1 e5 c#5 e5:2 | f5:1 d5 f5 bb4:2 | a4:3 r:1', 'lead fill arp bass pad frame clap tamb horn marimba'),
-      B: S('Dm | Gm | C7 | F | Bb | Gm | A7 | A', 'a5:1.5! g5 f5:1 d5:1 | bb5:2 a5 g5 d5:1 | e5:1 g5 bb5 a5:1 g5:1 | a5:2 f5:2 | bb4:1 d5 f5 bb5:2 | a5 g5 f5 d5 g5:2 | e5:1 g5 a5 g5:1 e5:1 | c#5:2 e5:2', 'lead:ocarina fill:marimba arp bass pad frame clap tamb horn'),
+      A: S('A | Bb/A | A | Gm | Dm | A7 | Bb | A', '(f5)e5:1.5! f5 e5 d5 c#5:1 | d5:1 f5 bb5 a5:2 | a4 c#5 e5 f5 e5:2 | d5:1.5 e5 bb4:2 | d5 e5 f5 g5 (bb5)a5:2! | g5:1 e5 c#5 e5:2 | f5:1 d5 f5 bb4:2 | a4:3 r:1', 'lead arp bass pad frame clap tamb horn marimba obbl', { mel2: 'r:3 c#5 d5 | f5:1.5 e5 d5:1 bb4:1 | r:2.5 a5 g5 f5 | g5:1 bb5 a5 g5 f5 d5:1 | a4:2 d5:1 e5 f5 | r c#5 e5 g5 a5:1.5 g5 | bb4:1 a4 bb4 d5:2 | c#5:1 e5 f5 e5 d5 c#5:1' }),
+      B: S('Dm | Gm | C7 | F | Bb | Gm | A7 | A', 'a5:1.5! g5 f5:1 d5:1 | bb5:2 a5 g5 d5:1 | e5:1 g5 bb5 a5:1 g5:1 | a5:2 f5:2 | bb4:1 d5 f5 bb5:2 | a5 g5 f5 d5 g5:2 | e5:1 g5 a5 g5:1 e5:1 | c#5:2 e5:2', 'lead:ocarina arp bass pad frame clap tamb horn obbl', { mel2: 'f4:2 a4:1 d5:1 | r:1.5 bb4 a4 g4 d4:1 | e4:1 g4 a4 bb4:1.5 c5 | c5:3 a4:1 | r f4 bb4 c5 d5:2 | bb4:1 c5 d5 bb4 a4 g4 g4 | a4:1.5 g4 e4:2 | r:1 e4 f4 g4 a4 bb4 a4' }),
       A2: S('A | Bb/A | A | Gm | Dm | A7 | Bb | A', 'e5 f5 e5 d5 e5 f5 e5 c#5 | d5 f5 bb5 d6 a5:2 | a4 c#5 e5 f5 g5 f5 e5:1 | d5 e5 d5 bb4 g4:2 | d5 f5 a5 bb5 (bb5)a5:2! | g5 a5 g5 e5 c#5 e5 g5:1 | f5 d5 bb4 d5 f5:1 d5:1 | a4:3 r:1', 'lead fill:lute arp bass pad frame clap tamb marimba'),
       C: S('A | Bb | Gm | A | Dm | Bb | Gm,A | A', 'a5:1 (d6)c#6 a5 e5:2! | f5:1 bb5 d6 bb5:2 | g5:1.5 a5 bb5:1 d5:1 | c#5:1 e5 a5:2.5 | f5:1.5 e5 d5:1 a5:1 | bb5:1 a5 g5 f5:2 | d5:1 g5 e5 c#5:2 | a4:3 r:1', 'lead fill arp bass pad frame clap tamb horn marimba'),
     },
@@ -119,6 +124,7 @@ export const MORE = {
   glass: {
     name: '硝子の野', g: 1.22, bpm: 112, meter: 5, key: 7, scale: [7, 9, 11, 1, 2, 4, 6], form: 'I A B A2 C', loop: 1,
     parts: {
+      obbl: P('flute', 'mel2', { g: 0.3, pan: 0.26 }),
       lead: P('celesta', 'mel', { g: 0.44, pan: -0.08, rev: 0.5 }),
       fill: P('glock', 'fill', { g: 0.11, pan: 0.36, around: 84, rev: 0.6 }),
       arp: P('harp', 'arp', { g: 0.34, pan: -0.34, pat: [0, 1, 2, 3, 4, 3, 0, 2, 3, 2], lo: 52, rev: 0.4 }),
@@ -132,19 +138,20 @@ export const MORE = {
     },
     sections: {
       I: S('G | A/G | G | A/G', undefined, 'arp bass pad', { dyn: [0.75, 1] }),
-      A: S('G | A/G | F#m7 | Bm | Em7 | A | Gmaj7 | D7sus4,D', 'd6:1.5! b5 g5:1 b5:1 d6:1 | c#6:2 a5:1 e5:2 | a5:1.5 f#5 c#5:1 e5:2 | d5:3 f#5:1 b5:1 | g5:1.5 a5 b5:1 d6:2 | c#6:1.5 b5 a5:1 e5:2 | f#5:1 b5:1 d6:1 (e6)f#6:2! | d6:3 r:2', 'lead fill arp bass pad strings tri shaker box choir'),
-      B: S('Em | Bm/D | C#m7b5 | F#m | G | D/F# | Em7 | A7', 'b5:3 g5:2 | f#5:3 b4:2 | e5:1.5 g5 c#6:3! | a5:3 r:2 | b5:1 d6 b5 g5:3 | a5:1.5 f#5 d5:3 | e5:1 g5 b5 d6:3! | c#6:3 a5:2', 'lead:flute fill:celesta arp bass pad strings tri shaker box'),
+      A: S('G | A/G | F#m7 | Bm | Em7 | A | Gmaj7 | D7sus4,D', 'd6:1.5! b5 g5:1 b5:1 d6:1 | c#6:2 a5:1 e5:2 | a5:1.5 f#5 c#5:1 e5:2 | d5:3 f#5:1 b5:1 | g5:1.5 a5 b5:1 d6:2 | c#6:1.5 b5 a5:1 e5:2 | f#5:1 b5:1 d6:1 (e6)f#6:2! | d6:3 r:2', 'lead arp bass pad strings tri shaker box choir obbl', { mel2: 'r:2 d5 e5 g5:2 | a5:1 g5 e5 c#5:3 | r:1 c#5 e5 f#5:2 e5:1 | f#5:1.5 e5 d5:1 b4 c#5 d5:1 | r:3 b4 d5 e5 g5 | e5:2 c#5:1 d5 e5 a5:1 | b5:1.5 a5 g5 f#5 d5:2 | r a4 d5 e5 g5:1 f#5 e5 d5:1' }),
+      B: S('Em | Bm/D | C#m7b5 | F#m | G | D/F# | Em7 | A7', 'b5:3 g5:2 | f#5:3 b4:2 | e5:1.5 g5 c#6:3! | a5:3 r:2 | b5:1 d6 b5 g5:3 | a5:1.5 f#5 d5:3 | e5:1 g5 b5 d6:3! | c#6:3 a5:2', 'lead:flute arp bass pad strings tri shaker box obbl:clarinet', { mel2: 'r:1 b4 e5 g5:3 | d5:2 c#5 b4 f#4:2 | g4:3 b4:1 c#5:1 | r c#5 d5 c#5 a4:1 f#4:2 | d5:1.5 c#5 b4:1 g4:2 | r:2 a4 d5 f#5:2 | g5:1 f#5 e5 d5:1 b4:2 | a4:1 c#5 e5 g5 f#5 e5:2' }),
       A2: S('G | A/G | F#m7 | Bm | Em7 | A | Gmaj7 | D7sus4,D', 'd6 e6 d6 b5 g5:1 b5:1 d6:1 | c#6:1 b5 c#6 a5:1 e5:2 | a5 b5 a5 f#5 c#5:1 e5:2 | d5:1 f#5 b5 d6:1 c#6:1 b5:1 | g5 a5 b5 a5 b5:1 d6:2 | e6:1.5! c#6 a5:1 e5:2 | f#5 a5 b5 c#6 d6:1 f#6:2 | d6:3 r:2', 'lead:musicbox fill:flute arp:lute bass pad strings tri shaker choir'),
       C: S('Gmaj7 | A | Bm | F#m | Em7 | F#m7 | A7sus4 | A', '(e6)f#6:3! d6:2 | e6:3 c#6:2 | d6:1.5 c#6 b5:3 | a5:3 c#6:2 | b5:1 a5 g5 d5:3 | c#5:1 e5 a5 c#6:3 | d6:2 e6:3! | c#6:3 r:2', 'lead fill arp bass pad strings tri shaker box choir'),
     },
   },
   volcano: {
-    name: '火の道', g: 0.93, bpm: 104, meter: 3.5, key: 2, scale: [2, 4, 5, 7, 9, 10, 0, 1], form: 'I A B A2 C A3', loop: 1,
+    name: '火の道', g: 0.83, bpm: 104, meter: 3.5, key: 2, scale: [2, 4, 5, 7, 9, 10, 0, 1], form: 'I A B A2 C A3', loop: 1,
     parts: {
+      obbl: P('clarinet', 'mel2', { g: 0.3, pan: 0.26 }),
       lead: P('ocarina', 'mel', { g: 0.4, pan: -0.06, legato: 0.85 }),
       brass: P('horn', 'mel', { g: 0.3, pan: 0.2, oct: -1 }),
       fill: P('clarinet', 'fill', { g: 0.2, pan: 0.3, around: 67 }),
-      arp: P('lute', 'arp', { g: 0.36, pan: -0.36, pat: [0, 2, 0, 3, 0, 2, 1], lo: 50, hold: 0.9 }),
+      arp: P('lute', 'arp', { g: 0.3, pan: -0.36, pat: [0, 2, 0, 3, 0, 2, 1], lo: 50, hold: 0.9 }),
       bass: P('pizz', 'bass', { g: 0.54, line: [[0, 0.5, 'r', 1], [1, 0.5, 'o', 0.7], [2, 0.5, 'r', 0.95], [2.5, 0.5, '5', 0.6], [3, 0.5, 'n', 0.7]] }),
       pad: P('strings', 'pad', { g: 0.13, around: 55 }),
       stab: P('strings', 'comp', { lv: 1, g: 0.2, pan: -0.18, lo: 57, strum: 0, rhythm: [[0, 0.7, 0.8], [2, 0.7, 0.75]] }),
@@ -155,8 +162,8 @@ export const MORE = {
     },
     sections: {
       I: S('Dm | Bb/D | Dm | A7', undefined, 'arp bass pad timp hat', { dyn: [0.75, 1] }),
-      A: S('Dm | Dm/C | Bb | C | Dm | Gm | Bb | A', 'd5:1! f5 a5 d5:1.5 | e5 f5 e5 d5 a4:1.5 | bb4:1 d5:1 f5:1.5 | g5:1 e5 c5 g5:1.5 | a5:1 f5 d5 a5:1.5! | bb5:1 a5 g5 d5:1.5 | f5 g5 a5 bb5 d6:1.5! | c#6:2 a5:1.5', 'lead brass fill arp bass pad stab timp hat snare choir'),
-      B: S('Gm | A7 | Dm | C | Bb | C | Em7b5 | A7', 'g5:2 bb5:1.5 | a5:1 e5 c#5 e5:1.5 | f5:2 d5:1.5 | e5:1 g5:1 c6:1.5! | d6:2 bb5:1.5 | c6 bb5 a5 g5 e5:1.5 | g5:1 bb5:1 e5:1.5 | a5:2 r:1.5', 'lead fill:lute arp bass pad stab timp hat snare'),
+      A: S('Dm | Dm/C | Bb | C | Dm | Gm | Bb | A', 'd5:1! f5 a5 d5:1.5 | e5 f5 e5 d5 a4:1.5 | bb4:1 d5:1 f5:1.5 | g5:1 e5 c5 g5:1.5 | a5:1 f5 d5 a5:1.5! | bb5:1 a5 g5 d5:1.5 | f5 g5 a5 bb5 d6:1.5! | c#6:2 a5:1.5', 'lead brass arp bass pad stab timp hat snare choir obbl', { mel2: 'r:2 f4 e4 d4 | a4:1.5 g4 f4:1 e4 | r d4 f4 bb4:2 | c5:1 bb4 a4 g4 e4 d4 | f4:2 r a4 g4 | d4 g4 bb4 c5 d5:1.5 | f4:1 bb4 d5:1 bb4:1 | e4:2 c#4 e4 a4' }),
+      B: S('Gm | A7 | Dm | C | Bb | C | Em7b5 | A7', 'g5:2 bb5:1.5 | a5:1 e5 c#5 e5:1.5 | f5:2 d5:1.5 | e5:1 g5:1 c6:1.5! | d6:2 bb5:1.5 | c6 bb5 a5 g5 e5:1.5 | g5:1 bb5:1 e5:1.5 | a5:2 r:1.5', 'lead arp bass pad stab timp hat snare obbl', { mel2: 'r:1.5 d4 g4 a4 bb4 | c#5:1 bb4 a4:2 | a4 g4 f4 e4 d4:1.5 | r:2 e4 g4 c5 | bb4:1.5 a4 f4:1 d4 | e4 f4 g4 a4 bb4 c5:1 | bb4:2 g4:1.5 | a4:1 g4 e4 c#4:1.5' }),
       A2: S('Dm | Dm/C | Bb | C | Dm | Gm | Bb | A', 'd5 e5 f5 a5 d5:1.5 | e5 f5 g5 f5 e5 d5 a4 | bb4 d5 f5 d5 f5:1.5 | g5 f5 e5 c5 g5:1.5 | a5 g5 f5 d5 a5:1.5 | bb5 d6 bb5 g5 d5:1.5 | f5:1 a5:1 d6:1.5! | c#6 b5 c#6 e6 a5:1.5', 'lead fill arp bass pad stab timp hat snare choir'),
       C: S('F | C | Dm | Am | Bb | Gm | A7sus4 | A', 'a5:2! f5:1.5 | g5:2 c6:1.5 | f6:1 e6 d6 a5:1.5 | c6:2 e5:1.5 | f5:1 bb5:1 d6:1.5! | bb5:1 g5:1 d5:1.5 | d5:2 e5:1.5 | e5:1 c#5:1 r:1.5', 'lead brass fill arp bass pad stab timp hat snare choir'),
       A3: S('Dm | Dm/C | Bb | C | Dm | Gm | Bb | A', 'd5:1 f5 a5 d6:1.5 | c6 bb5 a5 f5 d5:1.5 | d5:1 f5:1 bb5:1.5 | c6:1 g5 e5 c6:1.5 | d6:1 a5 f5 d5:1.5 | g5:1 bb5 a5 g5:1.5 | bb5 a5 bb5 d6 f6:1.5! | e6:1 c#6:1 a5:1.5', 'lead:clarinet brass fill:marimba arp bass pad stab timp hat snare'),
@@ -165,6 +172,7 @@ export const MORE = {
   tower: {
     name: '星見の塔', g: 1.36, bpm: 86, meter: 4, key: 11, scale: [11, 1, 2, 4, 6, 7, 9, 10], form: 'I A B A2 C', loop: 1,
     parts: {
+      obbl: P('horn', 'mel2', { g: 0.3, pan: 0.26 }),
       lead: P('choir', 'mel', { g: 0.24, pan: -0.06, rev: 0.6, legato: 1 }),
       fill: P('celesta', 'fill', { g: 0.24, pan: 0.34, around: 78, rev: 0.6 }),
       arp: P('harp', 'arp', { g: 0.36, pan: -0.34, pat: [0, 1, 2, 3, 4, 5, 6, 4], lo: 47, rev: 0.45 }),
@@ -178,8 +186,8 @@ export const MORE = {
     },
     sections: {
       I: S('Bm | G/B | Bm | F#7', undefined, 'arp pluck pad bass', { dyn: [0.7, 1] }),
-      A: S('Bm | G | Em | F# | Bm | D | C | F#', 'f#4:2 b4:2 | d5:2! b4:1 g4:1 | e4:1.5 f#4 g4:2 | f#4:3 r:1 | b4:1.5 c#5 d5:2! | a4:2 f#4:1 a4:1 | g4:2 e4:1 c5:1 | a#4:3 r:1', 'lead fill arp bass pluck pad timp tri horn glass'),
-      B: S('G | D/F# | Em7 | Bm | G | A | C#m7b5 | F#7', 'b5:1.5 a5 g5:1 d5:1 | a5:3 f#5:1 | g5:1.5 f#5 e5:1 b4:1 | d5:2 f#5:2 | g5:1 b5 d6 b5:2! | c#6:1.5 b5 a5:2 | g5:1 e5 c#5 b4:2 | a#4:2 c#5:2', 'lead:flute fill:glass arp pluck pad bass timp tri horn'),
+      A: S('Bm | G | Em | F# | Bm | D | C | F#', 'f#4:2 b4:2 | d5:2! b4:1 g4:1 | e4:1.5 f#4 g4:2 | f#4:3 r:1 | b4:1.5 c#5 d5:2! | a4:2 f#4:1 a4:1 | g4:2 e4:1 c5:1 | a#4:3 r:1', 'lead arp bass pluck pad timp tri horn glass obbl', { mel2: 'r:2 d4 e4 f#4:1 | g4:1.5 f#4 d4:2 | r:1 b3 c#4 e4:1 g4:1 | a#3:1 c#4 e4 c#4:2 | d4:3 c#4 b3 | r d4 e4 f#4 a4:2 | e4:1 g4:1 e4 d4 c4:1 | c#4:1.5 e4 f#4 e4 c#4:1' }),
+      B: S('G | D/F# | Em7 | Bm | G | A | C#m7b5 | F#7', 'b5:1.5 a5 g5:1 d5:1 | a5:3 f#5:1 | g5:1.5 f#5 e5:1 b4:1 | d5:2 f#5:2 | g5:1 b5 d6 b5:2! | c#6:1.5 b5 a5:2 | g5:1 e5 c#5 b4:2 | a#4:2 c#5:2', 'lead:flute arp pluck pad bass timp tri horn obbl', { mel2: 'b3:1 d4 e4 d4:2 | r:1.5 a3 d4 e4 f#4:1 | g4:2 e4 d4 b3:1 | f#4:1 e4 d4:1 b3 c#4 d4 | d4:4 | r c#4 e4 a4 e4:2 | c#4:1.5 d4 e4:1 g4:1 | f#4:2 e4:1 a#3:1' }),
       A2: S('Bm | G | Em | F# | Bm | D | C | F#', 'f#4:1.5 a4 b4:2 | d5:1.5 c#5 b4:1 g4:1 | e4:1 f#4 g4 a4 b4:1.5 | a#4:3 r:1 | b4:1 c#5 d5 e5 f#5:1.5 | e5 d5 a4:1 f#4:1 a4:1 | g4:1 c5:1 e5:2 | c#5:3 r:1', 'lead fill:musicbox arp bass pluck pad timp tri horn'),
       C: S('Bm | F#,Bm | Bm | Em | G | Em | F# | Bm', '(c#6)d6:1.5! e6 d6 b5 c#6:1 | f#5:1 g5 a#5 b5:2 | d6:1.5 e6 d6 b5 f#6:1 | g6:2! e6 f#6 e6:1 | d6:2 b5:2 | b5:1 g5 e5 g5:2 | a#5:2 c#6:2 | b5:3 r:1', 'lead:ocarina fill arp bass pluck pad timp tri horn glass', { dyn: [1.08, 1] }),
     },
@@ -187,9 +195,10 @@ export const MORE = {
   title: {
     name: 'ユノと星の大釜', bpm: 84, meter: 4, key: 2, scale: [2, 4, 6, 7, 9, 11, 1, 8], form: 'I A B A2 C', loop: 1,
     parts: {
+      obbl: P('clarinet', 'mel2', { g: 0.3, pan: 0.26 }),
       lead: P('flute', 'mel', { g: 0.42, pan: -0.06, rev: 0.45 }),
       fill: P('celesta', 'fill', { g: 0.22, pan: 0.32, around: 78, rev: 0.55 }),
-      arp: P('harp', 'arp', { g: 0.38, pan: -0.34, pat: [0, 2, 3, 4, 5, 4, 3, 2], lo: 50, rev: 0.4 }),
+      arp: P('harp', 'arp', { g: 0.38, pan: -0.34, pat: [0, 2, 4, 6, 5, 4, 2, 1], lo: 50, rev: 0.4 }),
       bass: P('strings', 'bass', { g: 0.22, line: [[0, 2, 'r', 0.9], [2, 2, '5', 0.7]], lo: 40 }),
       pluck: P('pizz', 'bass', { g: 0.4, line: [[0, 1, 'r', 0.9], [2, 1, '5', 0.6]] }),
       pad: P('strings', 'pad', { g: 0.15, around: 60, rev: 0.45 }),
@@ -200,43 +209,45 @@ export const MORE = {
     },
     sections: {
       I: S('D | G/D | D | A7', undefined, 'arp pad tri', { dyn: [0.7, 1] }),
-      A: S(THEME_CH, THEME, 'lead fill arp pluck bass pad tri'),
-      B: S('Bm | F#m | G | D | Em | Bm | E7 | A', 'b5:1.5 c#6 d6:1 b5:1 | c#6:2 a5:2 | b5:1 a5 g5 d5:2 | f#5:3 r:1 | g5:1.5 f#5 e5:1 b5:1 | d6:2! b5:1 f#5:1 | g#5:1 b5 d6 c#6:1 b5:1 | a5:3 r:1', 'lead:ocarina fill arp pluck bass pad horn tri timp'),
-      A2: S(THEME_CH, THEME, 'lead:horn fill:glock arp pluck bass pad choir tri timp', { with: { lead: { oct: -1, g: 0.4 } } }),
+      A: S(THEME_CH, THEME, 'lead arp pluck bass pad tri obbl', { mel2: 'r:2 a4 b4 a4:1 | g4:1 a4 b4 a4:2 | r:1 a4 b4 c#5 b4 a4:1 | d4:1 e4 f#4 a4:2 | b4:2.5 a4 g4:1 | r f#4 a4 d5 f#5:2 | g4:1.5 a4 c#5 b4 a4:1 | r:1 f#4 g4 a4 b4 a4:1' }),
+      B: S('Bm | F#m | G | D | Em | Bm | E7 | A', 'b5:1.5 c#6 d6:1 b5:1 | c#6:2 a5:2 | b5:1 a5 g5 d5:2 | f#5:3 r:1 | g5:1.5 f#5 e5:1 b5:1 | d6:2! b5:1 f#5:1 | g#5:1 b5 d6 c#6:1 b5:1 | a5:3 r:1', 'lead:ocarina arp pluck bass pad horn tri timp obbl', { mel2: 'd4:2 f#4:1 b4:1 | r:1.5 c#4 f#4 g4 a4:1 | b4:1 a4 g4 b4:2 | r:1 a4 b4 a4 g4 f#4:1 | e4:3 f#4 g4 | f#4:1 b4 c#5 d5:2 | r b4 d5 b4 g#4:2 | a4:1.5 b4 c#5 b4 a4:1' }),
+      A2: S(THEME_CH, THEME, 'lead:horn arp pluck bass pad choir tri timp obbl:flute', { with: { lead: { oct: -1, g: 0.4 } }, mel2: 'a5:3 g5 f#5 | e5:1 g5 e5 f#5:2 | r:2 a5 b5 c#6:1 | d6:1.5 c#6 a5:2 | b5:1 d6 c#6 b5:2 | r:1 f#5 a5 d6 e6 f#6:1 | e6:1.5 d6 c#6 a5 e5:1 | f#5:4' }),
       C: S('G | A | F#m7 | Bm | G | Em7 | A7sus4 | A7', '(c#6)d6:2! b5:2 | e6:1.5 c#6 a5:2 | c#6:1.5 a5 e5:2 | d5:1 f#5 b5:2.5 | b5:1 d6:1 g6:2! | e6:1.5 d6 b5:2 | d6:2 e6:2 | c#6:3 r:1', 'lead fill arp pluck bass pad horn choir tri timp'),
     },
   },
   boss: {
-    name: '大きな影', bpm: 150, meter: 4, key: 0, restart: true, scale: [0, 2, 3, 5, 7, 8, 10, 11, 1], form: 'I A B A2 C A3 B2', loop: 1,
+    name: '大きな影', g: 1.0, bpm: 150, meter: 4, key: 0, restart: true, scale: [0, 2, 3, 5, 7, 8, 10, 11, 1], form: 'I A B A2 C A3 B2', loop: 1,
     parts: {
+      obbl: P('clarinet', 'mel2', { g: 0.3, pan: 0.26 }),
       lead: P('ocarina', 'mel', { g: 0.38, pan: -0.05, legato: 0.85 }),
       brass: P('horn', 'mel', { g: 0.34, pan: 0.18, oct: -1 }),
       fill: P('clarinet', 'fill', { g: 0.22, pan: 0.3, around: 67 }),
       ost: P('lute', 'arp', { g: 0.4, pan: -0.36, pat: [0, 0, 1, 0, 2, 0, 1, 0], lo: 48, hold: 0.9 }),
       stab: P('strings', 'comp', { g: 0.24, pan: -0.16, lo: 55, strum: 0, rhythm: [[0, 0.4, 0.9], [0.75, 0.4, 0.6], [1.5, 0.4, 0.8], [2.5, 0.9, 0.7]] }),
-      bass: P('pizz', 'bass', { g: 0.54, line: [[0, 0.5, 'r', 1], [0.5, 0.5, 'r', 0.6], [1, 0.5, 'o', 0.8], [1.5, 0.5, 'r', 0.6], [2, 0.5, 'r', 0.95], [2.5, 0.5, 'r', 0.6], [3, 0.5, 'o', 0.8], [3.5, 0.5, 'n', 0.7]] }),
+      bass: P('pizz', 'bass', { g: 0.45, line: [[0, 0.5, 'r', 1], [0.5, 0.5, 'r', 0.6], [1, 0.5, 'o', 0.8], [1.5, 0.5, 'r', 0.6], [2, 0.5, 'r', 0.95], [2.5, 0.5, 'r', 0.6], [3, 0.5, 'o', 0.8], [3.5, 0.5, 'n', 0.7]] }),
       low: P('strings', 'bass', { g: 0.22, line: [[0, 4, 'r', 0.9]], lo: 36 }),
-      kick: P('kick', 'perc', { g: 0.4, pat: 'x..x..x.', fill: 'x.x.x.xx' }),
+      kick: P('kick', 'perc', { g: 0.33, pat: 'x..x..x.', fill: 'x.x.x.xx' }),
       snare: P('snare', 'perc', { g: 0.3, pan: 0.08, pat: '..x...x.', fill: '..x.xxxx' }),
       hat: P('shaker', 'perc', { g: 0.36, pan: 0.42, pat: 'xoxoxoxo' }),
       timp: P('timp', 'perc', { g: 0.3, pan: -0.2, pat: 'x.......', fill: 'x...x.xx' }),
       crash: P('crash', 'perc', { g: 0.3, pat: '.', fill: '...x' }),
-      choir: P('choir', 'pad', { lv: 7, g: 0.16, around: 62, rev: 0.5 }),
-      bell: P('glock', 'mel', { lv: 7, g: 0.1, pan: 0.36 }),
+      choir: P('choir', 'pad', { lv: 7, g: 0.22, around: 62, rev: 0.5 }),
+      bell: P('glock', 'mel', { lv: 7, g: 0.14, pan: 0.36 }),
     },
     sections: {
       I: S('Cm | Db/C | Cm | G7', undefined, 'ost bass low timp kick crash', { dyn: [0.8, 1.05] }),
-      A: S('Cm | Db/C | Cm | Db/C | Ab | Fm | Dm7b5 | G7', 'c5:1! g5:1 ab5 g5:1.5 | f5 g5 ab5:1 db6:2 | c6:1.5 bb5 g5:1 eb5:1 | f5:1.5 eb5 db5:2 | eb5 ab5 c6:1 bb5 ab5 eb5:1 | f5 ab5 c6:1 f6:2! | d6:1.5 c6 ab5:1 f5:1 | g5:2 b4 d5 g5:1', 'lead brass fill ost stab bass low kick snare hat timp choir bell'),
-      B: S('Fm | Cm | Ab | Eb | Fm | Db | G | G7', 'ab5:3 f5:1 | g5:3 eb5:1 | c6:1.5 bb5 ab5:2 | bb5:3 g5:1 | c6:1 ab5 f5 ab5:2 | db6:1.5! c6 ab5:2 | d6:2 b5:2 | g5:1 f5 d5 b4:2', 'lead:clarinet fill:lute ost:marimba bass low stab kick hat crash choir'),
+      A: S('Cm | Db/C | Cm | Db/C | Ab | Fm | Dm7b5 | G7', 'c5:1! g5:1 ab5 g5:1.5 | f5 g5 ab5:1 db6:2 | c6:1.5 bb5 g5:1 eb5:1 | f5:1.5 eb5 db5:2 | eb5 ab5 c6:1 bb5 ab5 eb5:1 | f5 ab5 c6:1 f6:2! | d6:1.5 c6 ab5:1 f5:1 | g5:2 b4 d5 g5:1', 'lead brass ost stab bass low kick snare hat timp choir bell obbl', { mel2: 'r:2 eb4 f4 eb4:1 | f4:1.5 eb4 db4:2 | r:1 c4 d4 eb4 f4 g4:1 | ab4:3 f4:1 | c4:1 eb4 f4 eb4:2 | r c4 f4 g4 ab4:2 | f4:1.5 g4 ab4 bb4 ab4:1 | g4:1 f4 d4 b3:1 d4:1' }),
+      B: S('Fm | Cm | Ab | Eb | Fm | Db | G | G7', 'ab5:3 f5:1 | g5:3 eb5:1 | c6:1.5 bb5 ab5:2 | bb5:3 g5:1 | c6:1 ab5 f5 ab5:2 | db6:1.5! c6 ab5:2 | d6:2 b5:2 | g5:1 f5 d5 b4:2', 'lead:clarinet ost:marimba bass low stab kick hat crash choir obbl', { mel2: 'r:1 c4 d4 eb4 f4 c4:1 | eb4:1.5 d4 c4:2 | ab3:2 c4:1 eb4 f4 | g4:1 f4 eb4 bb3:2 | r:1.5 c4 f4 g4 ab4:1 | f4:3 ab4:1 | b3:1 d4 g4 f4:2 | d4 eb4 d4 b3 g3:2' }),
       A2: S('Cm | Db/C | Cm | Db/C | Ab | Fm | Dm7b5 | G7', 'c5 d5 eb5 g5 ab5 g5:1.5 | f5 ab5 db6 c6 ab5:2 | c6 d6 c6 bb5 g5:1 eb5:1 | f5 g5 f5 eb5 db5:2 | eb5 ab5 c6 eb6 c6 ab5 eb5:1 | f5 ab5 c6 ab5 f6:2! | d6 c6 ab5 f5 d5:1 f5:1 | g5:2 b5 d6 g6:1', 'lead fill ost stab bass low kick snare hat timp choir bell'),
       C: S('Cm | Bb | Ab | G | Cm | Eb | Db | G', '(d6)eb6:2! c6:1 g5:1 | d6:2 bb5:1 f5:1 | c6:1.5 eb6 ab5:2 | b5:3 r:1 | c6 d6 eb6:1 d6 c6 g5:1 | bb5:1 eb6 g6 eb6:2! | f6:1.5 db6 ab5:2 | g5\' r g5\' r g5:1! r:1', 'lead brass fill ost stab bass low kick snare hat timp crash choir bell', { dyn: [1, 1.1] }),
-      A3: S('Cm | Db/C | Cm | Db/C | Ab | Fm | Dm7b5 | G7', 'c5:1! g5:1 ab5 g5:1.5 | f5 g5 ab5:1 db6:2 | c6:1.5 bb5 g5:1 eb5:1 | f5:1.5 eb5 db5:2 | eb5 ab5 c6:1 bb5 ab5 eb5:1 | f5 ab5 c6:1 f6:2! | d6:1.5 c6 ab5:1 f5:1 | g5:2 b4 d5 g5:1', 'lead:clarinet brass fill:glock ost:harp stab bass low kick hat timp choir'),
-      B2: S('Fm | Cm | Ab | Eb | Fm | Db | G | G7', 'ab5:3 f5:1 | g5:3 eb5:1 | c6:1.5 bb5 ab5:2 | bb5:3 g5:1 | c6:1 ab5 f5 ab5:2 | db6:1.5! c6 ab5:2 | d6:2 b5:2 | g5:1 f5 d5 b4:2', 'lead brass fill ost stab bass low kick snare hat timp crash choir bell', { dyn: [1, 1.1] }),
+      A3: S('Cm | Db/C | Cm | Db/C | Ab | Fm | Dm7b5 | G7', 'c5:1! g5:1 ab5 g5:1.5 | f5 g5 ab5:1 db6:2 | c6:1.5 bb5 g5:1 eb5:1 | f5:1.5 eb5 db5:2 | c6:1 ab5 eb5 c6:2 | c6:1.5 bb5 ab5:1 f5:1 | f5 ab5 c6 d6 f6:1.5 d6 | g5 b5 d6:1 g6:2!', 'lead:clarinet brass fill:glock ost:harp stab bass low kick hat timp choir'),
+      B2: S('Fm | Cm | Ab | Eb | Fm | Db | G | G7', 'ab5:3 f5:1 | g5:3 eb5:1 | c6:1.5 bb5 ab5:2 | bb5:3 g5:1 | f5:1 ab5 c6 f6:2 | f6:1.5 eb6 db6:1 ab5:1 | g5 b5 d6 g6 f6:1 d6:1 | b5:1 d6 f6 g6:2!', 'lead brass fill ost stab bass low kick snare hat timp crash choir bell', { dyn: [1, 1.1] }),
     },
   },
   final: {
-    name: '星を喰うもの', bpm: 152, meter: 4, key: 2, restart: true, scale: [2, 4, 5, 7, 9, 10, 0, 1, 3, 6, 11], form: 'I A B A2 C A3 B2', loop: 1,
+    name: '星を喰うもの', g: 0.98, bpm: 152, meter: 4, key: 2, restart: true, scale: [2, 4, 5, 7, 9, 10, 0, 1, 3, 6, 11], form: 'I A B A2 C A3 B2', loop: 1,
     parts: {
+      obbl: P('clarinet', 'mel2', { g: 0.3, pan: 0.26 }),
       lead: P('horn', 'mel', { g: 0.4, pan: -0.05, oct: -1 }),
       high: P('ocarina', 'mel', { g: 0.3, pan: 0.16 }),
       sing: P('choir', 'mel', { g: 0.13, pan: -0.2, oct: -1, rev: 0.6 }),
@@ -244,9 +255,9 @@ export const MORE = {
       ost: P('lute', 'arp', { g: 0.38, pan: -0.36, pat: [0, 1, 2, 1, 3, 1, 2, 1], lo: 50, hold: 0.9 }),
       harp: P('harp', 'arp', { g: 0.24, pan: 0.38, pat: [4, 3, 2, 1], lo: 57, step: 1, hold: 1.2 }),
       stab: P('strings', 'comp', { g: 0.22, pan: -0.14, lo: 57, strum: 0, rhythm: [[0, 0.9, 0.85], [1.5, 0.4, 0.6], [2, 0.9, 0.7], [3.5, 0.4, 0.6]] }),
-      bass: P('pizz', 'bass', { g: 0.52, line: [[0, 0.5, 'r', 1], [0.5, 0.5, 'o', 0.6], [1, 0.5, 'r', 0.75], [1.5, 0.5, 'o', 0.6], [2, 0.5, 'r', 0.95], [2.5, 0.5, 'o', 0.6], [3, 0.5, '5', 0.8], [3.5, 0.5, 'n', 0.7]] }),
+      bass: P('pizz', 'bass', { g: 0.44, line: [[0, 0.5, 'r', 1], [0.5, 0.5, 'o', 0.6], [1, 0.5, 'r', 0.75], [1.5, 0.5, 'o', 0.6], [2, 0.5, 'r', 0.95], [2.5, 0.5, 'o', 0.6], [3, 0.5, '5', 0.8], [3.5, 0.5, 'n', 0.7]] }),
       low: P('strings', 'bass', { g: 0.22, line: [[0, 4, 'r', 0.9]], lo: 36 }),
-      kick: P('kick', 'perc', { g: 0.4, pat: 'x...x.x.' }),
+      kick: P('kick', 'perc', { g: 0.33, pat: 'x...x.x.' }),
       snare: P('snare', 'perc', { g: 0.3, pan: 0.08, pat: '..x...x.', fill: 'o.xxxxxx' }),
       hat: P('shaker', 'perc', { g: 0.34, pan: 0.42, pat: 'xoxoxoxo' }),
       timp: P('timp', 'perc', { g: 0.3, pan: -0.2, pat: 'x...o...', fill: 'x.x.xxxx' }),
@@ -255,17 +266,18 @@ export const MORE = {
     },
     sections: {
       I: S('Dm | Bb/D | Gm/D | A7', undefined, 'ost harp bass low timp crash', { dyn: [0.8, 1.05] }),
-      A: S('Dm | Bb | Gm | A | Dm | C | Bb | A', 'a5:2! d6:2 | f6:1.5 e6 d6:2 | bb5:1 d6 g6 f6:1 d6:1 | e6:2 c#6:2 | d6:1.5 a5 f5:1 a5:1 | g5:1.5 c6 e6:2! | d6:1 c6 bb5 f5:2 | e5:1 a5 c#6 e6:2', 'lead high fill ost harp stab bass low kick snare hat timp choir'),
-      B: S('Gm | Dm | Eb | Bb | Gm | Em7b5 | A7sus4 | A', 'd6:3 bb5:1 | a5:3 f5:1 | g5:1 bb5:1 eb6:2! | d6:3 r:1 | bb5:1 a5 g5 d6:2 | e6:1.5 bb5 g5:2 | a5:2 d6:2 | c#6:3 r:1', 'high sing fill ost harp bass low stab kick hat crash'),
+      A: S('Dm | Bb | Gm | A | Dm | C | Bb | A', 'a5:2! d6:2 | f6:1.5 e6 d6:2 | bb5:1 d6 g6 f6:1 d6:1 | e6:2 c#6:2 | d6:1.5 a5 f5:1 a5:1 | g5:1.5 c6 e6:2! | d6:1 c6 bb5 f5:2 | e5:1 a5 c#6 e6:2', 'lead high ost harp stab bass low kick snare hat timp choir obbl', { mel2: 'r:2 d4 e4 f4:1 | d4:1.5 f4 bb4:2 | r g4 a4 bb4 d5:1 c5 bb4 | a4:3 g4 e4 | f4:1 e4 d4:1 f4 a4:1 | g4:2 e4 g4 c5:1 | r:1 d5 c5 bb4 a4 f4:1 | a4:1.5 g4 e4 c#4 e4:1' }),
+      B: S('Gm | Dm | Eb | Bb | Gm | Em7b5 | A7sus4 | A', 'd6:3 bb5:1 | a5:3 f5:1 | g5:1 bb5:1 eb6:2! | d6:3 r:1 | bb5:1 a5 g5 d6:2 | e6:1.5 bb5 g5:2 | a5:2 d6:2 | c#6:3 r:1', 'high sing ost harp bass low stab kick hat crash obbl', { mel2: 'bb4:2 a4 g4 d4:1 | r:1.5 d4 f4 g4 a4:1 | g4:1 bb4 c5 bb4:2 | f4:1.5 g4 f4 d4 bb3:1 | d4:4 | r g4 bb4 d5 e5:2 | d5:1 e5 d5 a4:2 | c#5:1 b4 a4 e4:2' }),
       A2: S('Dm | Bb | Gm | A | Dm | C | Bb | A', 'a5 d6 e6 f6 e6 d6 a5:1 | f6 e6 d6 bb5 d6:2 | bb5 d6 g6 a6 g6 f6 d6:1 | e6 c#6 a5 c#6 e6:2 | d6 e6 d6 a5 f5 a5 d6:1 | g5 c6 e6 g6 e6:2! | d6 c6 bb5 d6 f6 d6 bb5:1 | e5 a5 c#6 e6 a6:2', 'high lead fill ost harp stab bass low kick snare hat timp choir'),
       C: S(THEME_CH, THEME, 'high lead sing fill ost harp stab bass low kick snare hat timp crash choir', { dyn: [1.05, 1.1] }),
-      A3: S('Dm | Bb | Gm | A | Dm | C | Bb | A', 'a5:2! d6:2 | f6:1.5 e6 d6:2 | bb5:1 d6 g6 f6:1 d6:1 | e6:2 c#6:2 | d6:1.5 a5 f5:1 a5:1 | g5:1.5 c6 e6:2! | d6:1 c6 bb5 f5:2 | e5:1 a5 c#6 e6:2', 'sing high fill ost:marimba harp bass low stab kick hat timp choir'),
-      B2: S('Gm | Dm | Eb | Bb | Gm | Em7b5 | A7sus4 | A', 'd6:3 bb5:1 | a5:3 f5:1 | g5:1 bb5:1 eb6:2! | d6:3 r:1 | bb5:1 a5 g5 d6:2 | e6:1.5 bb5 g5:2 | a5:2 d6:2 | c#6:3 r:1', 'lead high sing fill ost harp stab bass low kick snare hat timp crash choir'),
+      A3: S('Dm | Bb | Gm | A | Dm | C | Bb | A', 'a5:2! d6:2 | f6:1.5 e6 d6:2 | bb5:1 d6 g6 f6:1 d6:1 | e6:2 c#6:2 | f6:1 e6 d6 a5:2 | c6 e6 g6:1 e6 c6 g5:1 | bb5 d6 f6 bb6:1.5 a6:1 | e6:1 c#6 a5 e6:2!', 'sing high fill ost:marimba harp bass low stab kick hat timp choir'),
+      B2: S('Gm | Dm | Eb | Bb | Gm | Em7b5 | A7sus4 | A', 'd6:3 bb5:1 | a5:3 f5:1 | g5:1 bb5:1 eb6:2! | d6:3 r:1 | g5 bb5 d6 g6:1.5 f6:1 | e6:1 g6 bb6 g6:2 | e6:1.5 d6 a5:1 e6:1 | a6:2! e6 c#6 r:1', 'lead high sing fill ost harp stab bass low kick snare hat timp crash choir'),
     },
   },
   ending: {
     name: '大釜の灯', bpm: 88, meter: 4, key: 2, scale: [2, 4, 6, 7, 9, 11, 1, 0], form: 'I A B A2 C', loop: 1,
     parts: {
+      obbl: P('clarinet', 'mel2', { g: 0.3, pan: 0.26 }),
       lead: P('ocarina', 'mel', { g: 0.4, pan: -0.06, rev: 0.45 }),
       fill: P('musicbox', 'fill', { g: 0.2, pan: 0.32, around: 76, rev: 0.5 }),
       arp: P('lute', 'arp', { g: 0.34, pan: -0.34, pat: [0, 1, 2, 3, 4, 3, 2, 1], lo: 52 }),
@@ -280,10 +292,33 @@ export const MORE = {
     },
     sections: {
       I: S('G | A/G | F#m7 | A7', undefined, 'arp harp pad tri', { dyn: [0.7, 1] }),
-      A: S('G | D/F# | Em7 | A | Bm | G | Em7,A7 | D', 'b5:2! d6:2 | a5:1.5 f#5 d5:2 | g5:1 a5 b5 e5:2 | c#5:1 e5 a5:2.5 | (c#6)d6:1.5! c#6 b5:2 | g5:1 b5 d6 b5:2 | e5:1 g5:1 c#5:1 e5:1 | d5:3 r:1', 'lead fill arp harp bass pad horn shaker frame tri'),
-      B: S('Bm | F#m | G | D | C | G/B | A7sus4 | A', 'f#5:3 b5:1 | a5:3 c#6:1 | b5:1.5 a5 g5:2 | f#5:3 r:1 | e5:1 g5:1 c6:2! | b5:3 d5:1 | e5:2 d5:2 | c#5:3 r:1', 'lead:flute fill arp bass pad horn choir frame tri'),
+      A: S('G | D/F# | Em7 | A | Bm | G | Em7,A7 | D', 'b5:2! d6:2 | a5:1.5 f#5 d5:2 | g5:1 a5 b5 e5:2 | c#5:1 e5 a5:2.5 | (c#6)d6:1.5! c#6 b5:2 | g5:1 b5 d6 b5:2 | e5:1 g5:1 c#5:1 e5:1 | d5:3 r:1', 'lead arp harp bass pad horn shaker frame tri obbl', { mel2: 'r:2 d4 e4 g4:1 | f#4:3 e4 d4 | r:1 b3 d4 e4 f#4 g4:1 | a4:1.5 g4 e4:2 | f#4:2 b4 a4 f#4:1 | r d4 g4 a4 b4:2 | g4:1 b4 a4:1.5 g4 e4 | f#4:1 a4 b4 a4 g4 f#4:1' }),
+      B: S('Bm | F#m | G | D | C | G/B | A7sus4 | A', 'f#5:3 b5:1 | a5:3 c#6:1 | b5:1.5 a5 g5:2 | f#5:3 r:1 | e5:1 g5:1 c6:2! | b5:3 d5:1 | e5:2 d5:2 | c#5:3 r:1', 'lead:flute arp bass pad horn choir frame tri obbl', { mel2: 'd4:1.5 c#4 b3:2 | r:1 c#4 e4 f#4 e4 c#4:1 | d4:3 g4:1 | r a3 d4 e4 f#4:1 a4:1 | g4:2 e4 d4 c4:1 | d4:1 g4 a4 b4:1.5 a4 | a4:4 | r:1.5 e4 a4 b4 c#5:1' }),
       A2: S('G | D/F# | Em7 | A | Bm | G | Em7,A7 | D', 'b5:1 c#6 d6 e6:1 d6:1 | a5 b5 a5 f#5 d5:2 | g5 a5 b5 g5 e5:2 | c#5 d5 e5 g5 a5:2 | d6 e6 d6 c#6 b5:2 | g5 a5 b5 d6 g6:1! d6:1 | e5 g5 b5 g5 c#5 e5 a5:1 | d5:3 r:1', 'lead:clarinet fill:celesta arp harp bass pad horn shaker frame tri'),
       C: S(THEME_CH, THEME, 'lead fill:celesta arp harp bass pad horn choir shaker frame tri', { dyn: [1.1, 1.04] }),
     },
   },
 };
+
+// 段ごとの伴奏の型(B とサビ C で、分散和音と低音の形を替える)
+const FIGURES = {
+  hill: { B: [[0, 1, 2, 3, 2, 1], [[0, 1.5, 'r', 1], [1.5, 1, '3', 0.7]]], C: [[0, 3, 4, 3, 2, 1], [[0, 0.5, 'r', 1], [1, 0.5, 'r', 0.6], [1.5, 0.5, '5', 0.8], [2.5, 0.5, 'n', 0.5]]] },
+  forest: { B: [[0, 2, 3, 4, 3, 2, 1, 2], [[0, 2, 'r', 1], [2, 1.5, '3', 0.7]]], C: [[3, 2, 1, 0, 1, 2, 3, 4], [[0, 1, 'r', 1], [1.5, 0.5, 'r', 0.6], [2, 1.5, '5', 0.75], [3.5, 0.5, 'n', 0.5]]] },
+  lake: { B: [[0, 1, 2, 3, 4, 5], [[0, 1.5, 'r', 0.8], [1.5, 1.5, '3', 0.5]]], C: [[3, 4, 5, 4, 3, 2], [[0, 0.5, 'r', 0.8], [1, 0.5, '5', 0.5], [2, 0.5, 'o', 0.5]]] },
+  mine: { B: [[0, null, 1, 2, null, 3, null, 1], [[0, 1.5, 'r', 1], [2, 1.5, '3', 0.7], [3.5, 0.5, 'n', 0.5]]], C: [[0, 0, null, 3, 0, 0, null, 2], [[0, 0.5, 'r', 1], [1, 0.5, 'o', 0.6], [2, 0.5, 'r', 0.9], [2.5, 0.5, '5', 0.6], [3, 0.5, 'n', 0.6]]] },
+  desert: { B: [[0, 1, 2, 3, 2, 1, null, 1], [[0, 2, 'r', 1], [2, 1, '5', 0.7], [3.5, 0.5, 'n', 0.5]]], C: [[0, 0, 3, null, 0, 0, 4, 3], [[0, 0.5, 'r', 1], [0.75, 0.5, 'r', 0.6], [1.5, 0.5, 'o', 0.7], [2, 1, 'r', 0.9], [3, 0.5, '5', 0.6]]] },
+  glass: { B: [[0, 2, 4, 2, 3, 1, 0, 2, 4, 3], [[0, 2.5, 'r', 1], [3, 2, '3', 0.6]]], C: [[5, 4, 3, 2, 1, 0, 1, 2, 3, 4], [[0, 1, 'r', 1], [1.5, 1, 'r', 0.6], [3, 1, '5', 0.7], [4, 1, 'n', 0.5]]] },
+  volcano: { B: [[0, 1, 2, 3, 2, 1, 0], [[0, 1.5, 'r', 1], [2, 1, '3', 0.8], [3, 0.5, 'n', 0.6]]], C: [[3, 2, 1, 0, 2, 3, 4], [[0, 0.5, 'r', 1], [0.5, 0.5, 'r', 0.6], [1, 0.5, 'r', 0.8], [2, 0.5, 'o', 0.8], [3, 0.5, '5', 0.6]]] },
+  tower: { B: [[0, 2, 4, 2, 5, 2, 4, 2], [[0, 4, 'r', 0.9]]], C: [[6, 5, 4, 3, 2, 1, 2, 3], [[0, 1.5, 'r', 0.9], [1.5, 0.5, 'r', 0.5], [2, 2, '3', 0.6]]] },
+  title: { B: [[0, 1, 2, 3, 2, 1, 2, 3], [[0, 1, 'r', 0.9], [2, 1, '3', 0.6], [3.5, 0.5, 'n', 0.5]]], C: [[0, 3, 4, 5, 6, 5, 4, 3], [[0, 0.5, 'r', 0.9], [1, 0.5, 'o', 0.5], [2, 1, '5', 0.7], [3, 0.5, '5', 0.6], [3.5, 0.5, 'n', 0.5]]] },
+  boss: { B: [[0, 1, 2, 3, 2, 1, 2, 3], [[0, 1.5, 'r', 1], [1.5, 0.5, 'r', 0.6], [2, 1.5, '5', 0.8], [3.5, 0.5, 'n', 0.7]]], C: [[3, 0, 2, 0, 1, 0, 2, 0], [[0, 0.5, 'r', 1], [0.75, 0.5, 'r', 0.7], [1.5, 0.5, 'r', 0.8], [2, 0.5, 'o', 0.9], [3, 0.5, '5', 0.7], [3.5, 0.5, 'n', 0.7]]] },
+  final: { B: [[0, 0, 3, 0, 0, 3, 0, 2], [[0, 1, 'r', 1], [1, 0.5, 'r', 0.6], [2, 1, '3', 0.8], [3, 0.5, '5', 0.6], [3.5, 0.5, 'n', 0.7]]], C: [[0, 1, 2, 3, 4, 3, 2, 1], [[0, 0.5, 'r', 1], [0.5, 0.5, 'r', 0.6], [1, 0.5, 'o', 0.8], [2, 0.5, 'r', 0.9], [2.5, 0.5, 'r', 0.6], [3, 0.5, 'o', 0.8]]] },
+  ending: { B: [[0, 2, 1, 2, 3, 2, 1, 2], [[0, 2, 'r', 1], [2, 1.5, '3', 0.7], [3.5, 0.5, 'n', 0.5]]], C: [[0, 1, 2, 4, 5, 4, 2, 1], [[0, 1, 'r', 1], [1.5, 0.5, 'r', 0.5], [2, 1, '5', 0.7], [3, 1, '3', 0.5]]] },
+};
+for (const [id, secs] of Object.entries(FIGURES)) {
+  const song = MORE[id], arp = song.parts.ost ? 'ost' : 'arp', bass = song.parts.pluck ? 'pluck' : 'bass';
+  for (const [name, x] of Object.entries(song.sections)) {
+    const f = secs[name[0]];
+    if (f) x.with = { ...x.with, [arp]: { pat: f[0] }, [bass]: { line: f[1] } };
+  }
+}

@@ -4,7 +4,7 @@
 //   長調  f#5:1.5 g5 f#5 d5 e5:1 | a4:1 b4 c#5 d5:2
 //   短調  f5:1.5 g5 f5 d5 e5:1   | a4:1 bb4 c#5 d5:2
 //   3拍子 b5:1.5 c6 b5 g5        | a5:1.5 d5 e5 f#5
-// 出る場所: atelier の A、meadow の C、battle の B、snow の C(倍の長さ)。
+// 出る場所: atelier の A、meadow の C、battle の B、snow の C(倍の長さ)、tower の C(短調)、title の A・A2、final の C、ending の C。
 //
 // parts = 声部の型(src: mel 旋律 / mel2 対旋律 / counter 自動の内声 / arp / comp / bass / pad / perc)
 // sections = 段ごとの和音・旋律・対旋律・鳴らす声部("声部:楽器" で楽器を替える)・with(その段だけの型)
@@ -52,13 +52,13 @@ export const SONGS = {
     },
   },
   meadow: {
-    name: '露草の原', bpm: 108, meter: 4, key: 2, scale: [2, 4, 6, 7, 9, 11, 1], form: 'I A A2 B A3 C', loop: 1,
+    name: '露草の原', g: 0.89, bpm: 108, meter: 4, key: 2, scale: [2, 4, 6, 7, 9, 11, 1], form: 'I A A2 B A3 C', loop: 1,
     parts: {
       lead: P('flute', 'mel', { g: 0.43, pan: -0.06 }),
       shine: P('glock', 'mel', { lv: 3, g: 0.14, pan: 0.34, oct: 1, rev: 0.4 }),
       obbl: P('clarinet', 'mel2', { g: 0.34, pan: 0.26 }),
-      arp: P('harp', 'arp', { g: 0.35, pan: -0.36, pat: [0, 2, 3, 4, 5, 4, 3, 2], lo: 50 }),
-      strum: P('lute', 'comp', { lv: 1, g: 0.34, pan: 0.34, lo: 55, rhythm: [[1, 0.4, 0.75], [2.5, 0.4, 0.55], [3, 0.6, 0.7]] }),
+      arp: P('harp', 'arp', { g: 0.3, pan: -0.36, pat: [0, 2, 3, 4, 5, 4, 3, 2], lo: 50 }),
+      strum: P('lute', 'comp', { lv: 1, g: 0.29, pan: 0.34, lo: 55, rhythm: [[1, 0.4, 0.75], [2.5, 0.4, 0.55], [3, 0.6, 0.7]] }),
       bass: P('pizz', 'bass', { g: 0.5, line: [[0, 1, 'r', 1], [1.5, 0.5, 'r', 0.55], [2, 1, '5', 0.85], [3.5, 0.5, 'n', 0.6]], rev: 0.1 }),
       pad: P('strings', 'pad', { g: 0.16, around: 60, rev: 0.4 }),
       horn: P('horn', 'counter', { lv: 2, g: 0.2, pan: -0.2, around: 55 }),
@@ -119,7 +119,7 @@ export const SONGS = {
     },
   },
   battle: {
-    name: '星杖をかまえて', entries: ['I', 'A', 'B', 'C'], g: 0.92, bpm: 150, meter: 4, key: 2, restart: true, scale: [2, 4, 5, 7, 9, 10, 0, 1], form: 'I A A2 B A3 C A4', loop: 1,
+    name: '星杖をかまえて', entries: ['I', 'A', 'B', 'C'], g: 0.91, bpm: 150, meter: 4, key: 2, restart: true, scale: [2, 4, 5, 7, 9, 10, 0, 1], form: 'I A A2 B A3 C A4', loop: 1,
     parts: {
       lead: P('ocarina', 'mel', { g: 0.4, pan: -0.05, legato: 0.85 }),
       brass: P('horn', 'mel', { g: 0.28, pan: 0.18, oct: -1 }),
@@ -127,9 +127,9 @@ export const SONGS = {
       obbl: P('horn', 'mel2', { g: 0.42, pan: 0.3 }),
       ost: P('lute', 'arp', { g: 0.4, pan: -0.36, pat: [0, 0, 2, 0, 3, 0, 2, 1], lo: 50, hold: 0.9 }),
       stab: P('strings', 'comp', { g: 0.24, pan: -0.16, lo: 57, strum: 0, rhythm: [[0, 0.9, 0.85], [1.5, 0.5, 0.6], [3, 0.9, 0.7]] }),
-      bass: P('pizz', 'bass', { g: 0.54, line: [[0, 0.5, 'r', 1], [0.5, 0.5, 'r', 0.6], [1, 0.5, 'o', 0.75], [1.5, 0.5, 'r', 0.6], [2, 0.5, 'r', 0.95], [2.5, 0.5, 'r', 0.6], [3, 0.5, '5', 0.8], [3.5, 0.5, 'n', 0.7]], rev: 0.08 }),
+      bass: P('pizz', 'bass', { g: 0.45, line: [[0, 0.5, 'r', 1], [0.5, 0.5, 'r', 0.6], [1, 0.5, 'o', 0.75], [1.5, 0.5, 'r', 0.6], [2, 0.5, 'r', 0.95], [2.5, 0.5, 'r', 0.6], [3, 0.5, '5', 0.8], [3.5, 0.5, 'n', 0.7]], rev: 0.08 }),
       pad: P('strings', 'pad', { g: 0.15, around: 55 }),
-      kick: P('kick', 'perc', { g: 0.4, pat: 'x...x..ox...x...' }),
+      kick: P('kick', 'perc', { g: 0.33, pat: 'x...x..ox...x...' }),
       snare: P('snare', 'perc', { g: 0.32, pan: 0.08, pat: '....x.......x...', fill: '....x...o.o.xxxx' }),
       hat: P('shaker', 'perc', { g: 0.42, pan: 0.42, pat: 'xoxoxoxoxoxoxoxo' }),
       timp: P('timp', 'perc', { g: 0.3, pan: -0.2, pat: 'x...............', fill: 'x.......x.x.x.x.' }),
