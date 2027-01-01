@@ -26,7 +26,9 @@ export function actions(root, map) {
   root.onclick = e => {
     const t = e.target.closest('[data-act]'); if (!t || t.disabled || !root.contains(t)) return;
     const fn = map[t.dataset.act]; if (!fn) return;
-    if (!['put', 'next', 'stir'].includes(t.dataset.act)) sound(t.dataset.act === 'close' || t.dataset.act === 'back' ? 'back' : 'ok');
+    // 自分の音を持つ操作(投入・取り出し・装備・購入・習得)は、ここでは鳴らさない
+    const a = t.dataset.act;
+    if (!['put', 'unput', 'next', 'stir', 'equip', 'buy', 'learn'].includes(a)) sound(a === 'close' || a === 'back' ? 'back' : a === 'cat' || a === 'psort' ? 'page' : 'ok');
     fn(t.dataset.arg, t);
   };
 }
@@ -40,6 +42,15 @@ function keep(root, render) {
 
 const img = id => { const d = defOf(id); return `<img alt="" src="${iconURL(d.icon, d.color)}">`; };
 const rankTag = q => { const n = nextRank(q), bonus = RANKS.findIndex(r => r[1] === rankOf(q)); return `<span class="tag later" title="${n ? `品質${n[0]}でランク${n[1]}になり、属性値がさらに+1` : '最高ランク'}">ランク${rankOf(q)}${bonus ? ` 属性+${bonus}` : ''}</span>`; };
+/** 投入の音: いちばん強い属性で音色を変え、環がつながる・★が増えたら重ねる */
+function putSound(it, was, now) {
+  const el = Object.entries(itemElems(it)).sort((a, b) => b[1] - a[1])[0]?.[0] || 'wind';
+  sound(`put_${el}`);
+  const n = ev => ev.unlocked.filter(Boolean).length, t = ev => ev.tiers.reduce((a, b) => a + b, 0);
+  if (n(now) > n(was)) sound('link', { after: 0.18 });
+  if (t(now) > t(was)) sound('star', { after: 0.32 });
+  if (now.great && !was.great) sound('gem', { after: 0.45 });
+}
 const elemTags = it => Object.entries(itemElems(it)).map(([e, v]) => `<span class="tag ${e}">${ELEMS.find(x => x.id === e).name}${v}</span>`).join('') + rankTag(it.q);
 /** 装備の種類。調合のときに数値の内訳を出す */
 const GEAR_KINDS = ['weapon', 'armor', 'charm'];
@@ -220,8 +231,8 @@ export function openMenu(ctx, tab = 'bag') {
     actions(root, {
       search: (_, el) => el.focus(), cat: id => { view.cat = id; render(); }, tmode: id => { view.tmode = id; view.pick = null; render(); }, tcat: id => { view.tcat = id; render(); }, trank: id => { view.trank = id; render(); }, ecat: id => { view.ecat = id; render(); }, book: id => { view.pick = id; render(); },
       close: () => ctx.close(), tab: id => { tab = id; view.sel = null; render(); }, filter: id => { view.filter = id; render(); }, sort: () => { view.sort = view.sort === 'q' ? 'name' : 'q'; render(); }, sel: uid => { view.sel = +uid; render(); }, slot: id => { view.slot = id; render(); }, group: id => { view.group = id; render(); },
-      equip: uid => { if (!G.equip(s, +uid)) toast(`戦いの道具は${G.pouchSize(s)}個まで。どれかを外そう`); ctx.save(); render(); },
-      learn: id => { const k = SKILLS.find(x => x.id === id), st = G.skillState(s, k); if (G.learn(s, id)) { toast(k.eff.cap ? `品質の上限が ${k.eff.cap} になった` : `心得「${k.name}」を習得した`); if (k.eff.cap) sound('cap'); ctx.save(); } else if (st !== 'got') toast({ poor: 'SPが足りない', need: '前の心得が先に要る', locked: '物語を進めると取れる' }[st]); render(); },
+      equip: uid => { const ok = G.equip(s, +uid); sound(ok ? 'equip' : 'deny'); if (!ok) toast(`戦いの道具は${G.pouchSize(s)}個まで。どれかを外そう`); ctx.save(); render(); },
+      learn: id => { const k = SKILLS.find(x => x.id === id), st = G.skillState(s, k); if (G.learn(s, id)) { sound('learn'); toast(k.eff.cap ? `品質の上限が ${k.eff.cap} になった` : `心得「${k.name}」を習得した`); if (k.eff.cap) sound('levelup'); ctx.save(); } else if (st !== 'got') toast({ poor: 'SPが足りない', need: '前の心得が先に要る', locked: '物語を進めると取れる' }[st]); render(); },
       fav: id => { G.toggleFav(s, id); ctx.save(); render(); },
       deliver: id => {
         const r = G.deliver(s, id);
@@ -372,8 +383,10 @@ export function openMix(ctx, recipeId = null, rebuild = null) {
       close: () => ctx.close(), back: list, recipes: () => { list.seen = true; kind = 'material'; cat = ring.need; query = ''; list(); }, ring: i => { sel = +i; render(); if (document.body.classList.contains('keys')) focusOn(root, '[data-act="put"]'); },
       put: uid => {
         const it = G.find(s, +uid), reason = whyNot(rid, placements, sel, it, opts());
-        if (reason) return toast(reason);
-        placements.push({ ring: sel, item: it }); ctx.sound('put');
+        if (reason) { sound('deny'); return toast(reason); }
+        const was = evaluate(rid, placements, opts());
+        placements.push({ ring: sel, item: it });
+        putSound(it, was, evaluate(rid, placements, opts()));
         // 残りの回数が空いた★の環の数まで減ったら、次の★の環へ移す(使い切って詰まらないように)
         const e = evaluate(rid, placements, opts()), empty = RECIPES[rid].rings.map((r, i) => i).filter(i => RECIPES[rid].rings[i].ess && !placements.some(p => p.ring === i));
         const left = G.ingredients(s).some(i => !placements.some(p => p.item.uid === i.uid) && fits(RECIPES[rid].rings[sel], i.id));
@@ -383,7 +396,7 @@ export function openMix(ctx, recipeId = null, rebuild = null) {
         if (document.body.classList.contains('keys')) focusOn(root, root.querySelector('[data-act="put"]:not(.off)') ? '[data-act="put"]:not(.off)' : '[data-act="done"]');
       },
       unput: i => {
-        placements.splice(+i, 1);
+        sound('remove'); placements.splice(+i, 1);
         // つながりが切れた環の中身は戻す
         for (;;) { const e = evaluate(rid, placements, opts()); const bad = placements.findIndex((p, j) => j >= kept && !e.unlocked[p.ring]); if (bad < 0) break; placements.splice(bad, 1); }
         render();
@@ -399,9 +412,10 @@ export function openMix(ctx, recipeId = null, rebuild = null) {
       done: () => {
         const before = G.capOf(s);
         const r = G.craft(s, rid, placements, traits, rebuild?.uid);
-        if (!r.ok) return toast(r.why);
+        if (!r.ok) { sound('deny'); return toast(r.why); }
+        const great = evaluate(rid, placements, opts()).great;
         ctx.save();
-        ctx.stir(r.item, () => result(r, before));
+        ctx.stir({ ...r.item, great }, () => result(r, before));
       },
     });
   };
@@ -430,6 +444,7 @@ export function openMix(ctx, recipeId = null, rebuild = null) {
 
   const result = (r, cap) => {
     const it = r.item, k = G.kindOf(it.id), def = RECIPES[it.id];
+    if (k === 'key' && it.q >= def.need && !r.heard) { r.heard = true; sound('gate', { after: 0.9 }); }
     const gate = k === 'key' ? (it.q >= def.need ? `<p class="good">品質 ${def.need} 以上! これで道が開ける。</p>` : `<p class="warn">品質が ${def.need} に届いていない。もっと良い素材で作り直そう。</p>`) : '';
     const canEquip = WORN.includes(k) || (k === 'companion' && s.party.includes(null));
     const on = G.isUsed(s, it.uid);
@@ -441,7 +456,8 @@ export function openMix(ctx, recipeId = null, rebuild = null) {
       equip: () => {
         // 同じ道具の古い方は入れ替える
         if (k === 'item') { const old = s.pouch.findIndex(u => u && G.find(s, u)?.id === it.id); if (old >= 0) s.pouch[old] = null; }
-        if (!G.equip(s, it.uid)) return toast(`戦いの道具は${G.pouchSize(s)}個まで。ノートの装備で外そう`);
+        if (!G.equip(s, it.uid)) { sound('deny'); return toast(`戦いの道具は${G.pouchSize(s)}個まで。ノートの装備で外そう`); }
+        sound('equip');
         ctx.save(); toast(k === 'companion' ? '仲間に加わった' : '身につけた'); result(r, cap);
       },
       again: () => start(rid), back: list, close: () => ctx.close(),
@@ -552,7 +568,8 @@ export function openShop(ctx) {
       buy: id => {
         const before = s.recipes.length;
         const r = G.buyFromShop(s, id);
-        if (!r.ok) { toast(r.why); return render(); }
+        if (!r.ok) { sound('deny'); toast(r.why); return render(); }
+        sound('buy');
         const ideas = s.recipes.slice(before);
         toast(`「${G.nameOf(id)}」を買った(SP ${r.price})${ideas.map(x => ` ひらめいた!「${RECIPES[x].name}」`).join('')}`);
         ctx.save(); render();

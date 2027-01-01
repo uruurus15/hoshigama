@@ -13,7 +13,8 @@ import { $, html, actions, toast, rateText, openMenu, openMix, openMap, openSett
 import { OBSTACLES } from './world.js';
 import { drawAlly } from './companion.js';
 import { STORY } from './story.js';
-import { sound, music, unlock, setMuted, isMuted, setVolume, getVolume } from './sound.js';
+import { songFor, stepFor } from './audio/scene.js';
+import { sound, music, jingle, unlock, setMuted, isMuted, setVolume, getVolume } from './sound.js';
 import { onAction, pollPad, axis, isDown, moveFocus, press, refocus, keyName } from './input.js';
 import { glow, star, oval, fill, line, grad, sin, cos, abs, min, max, lerp, PI, TAU, floor } from './draw.js';
 
@@ -32,6 +33,13 @@ let state = null;
 let mode = 'title'; // title field menu battle dialog stir travel
 let frame = 0, stir = null, battle = null, fade = 0, travelTo = null, banner = null, skipStir = false;
 
+// ---------- 音 ----------
+function playMusic(kind, o = {}) {
+  const areaId = state ? field.area : '', s = songFor({ kind, areaId, theme: AREAS[areaId]?.theme, ...o });
+  music(s.id, s.lv, s.tempo);
+}
+const isFinal = () => battle.enemies.some(e => e.id === 'eater');
+
 // ---------- 記録と設定 ----------
 const OPT_KEY = 'hoshigama.options';
 function saveOptions() { try { localStorage.setItem(OPT_KEY, JSON.stringify({ bgm: getVolume('bgm'), se: getVolume('se'), mute: isMuted(), skipStir })); } catch { /* 保存できない環境 */ } }
@@ -49,14 +57,14 @@ const field = new Field({
   state: () => state, open: () => G.openGates(state),
   onGather(area, type, tool) {
     const items = G.gather(state, area, type, tool);
-    sound('get'); save(); hud(); ideaToast(items.ideas);
+    sound(`gather_${type}${tool ? '_tool' : ''}`); sound('get', { after: 0.25 }); save(); hud(); ideaToast(items.ideas);
     return items.map(i => ({ ...i, name: G.nameOf(i.id) }));
   },
   onEnemy(ids, ent) { beginBattle(ids, ent); },
   onChest(area, key) {
     const items = G.openChest(state, key, area);
     if (!items) return;
-    sound('win'); save(); toMenu(); hud();
+    sound('chest'); save(); toMenu(); hud();
     const root = html(`<div class="box center" style="width:460px"><h2>宝箱を開けた</h2><div class="col scroll" style="max-height:300px;margin:8px 0">${items.map(i => itemCard(state, i)).join('')}</div><button class="big main" data-act="close">しまう</button></div>`);
     actions(root, { close: () => backToField() });
     ideaToast(items.ideas);
@@ -67,17 +75,18 @@ const field = new Field({
     goArea(exit.to, exit.entry);
   },
   onAtelier: () => openAtelier(),
+  onStep: tile => { const a = AREAS[field.area]; sound(`step_${stepFor({ theme: a.theme, look: a.look, tile })}`); },
   onPillar: () => { sound('travel'); toMenu(); openMap(ctx); },
   onBlocked: key => talk(STORY.blocked[key], () => backToField()),
   onObstacle(area, tile, x, y) {
     const o = OBSTACLES[tile], r = G.tryObstacle(state, area, o.tool);
-    if (r.opened) { sound('burst'); field.ground = null; field.opening(x, y, tile); save(); toast(o.open); return; }
+    if (r.opened) { sound('obstacle'); field.ground = null; field.opening(x, y, tile); save(); toast(o.open); return; }
     save();
     talk([['yuno', `${o.name}だ。このままじゃ通れない。`], ['yuno', `「${RECIPES[o.tool].name}」を作れば、行けそう。${r.idea ? '……作り方を思いついた!' : ''}`]], () => backToField());
   },
   onDupPot() {
     if (state.dupPot) return;
-    state.dupPot = true; save(); sound('cap');
+    state.dupPot = true; save(); jingle('great');
     talk(STORY.dupPot, () => backToField());
   },
 });
@@ -87,8 +96,8 @@ const ctx = {
   skipStir: v => (v === undefined ? skipStir : (skipStir = v)),
   close: () => { if (battle) { paused = false; html(''); battleButtons(); } else backToField(); },
   stir(item, done) {
-    if (skipStir) { sound('done'); mode = 'menu'; hud(); done(); return; }
-    mode = 'stir'; stir = { t: 0, item, done, hero: newHero() }; hud(); sound('stir');
+    if (skipStir) { craftSound(item); mode = 'menu'; hud(); done(); return; }
+    mode = 'stir'; stir = { t: 0, item, done, hero: newHero() }; hud(); sound('stir'); sound('rise', { after: 1.3 });
     const root = html('<div class="skipbar"><button data-act="stir">演出を省略 ▶▶</button><button class="quiet" data-act="always">これからも省略する</button></div>');
     actions(root, { stir: () => finishStir(), always: () => { skipStir = true; saveOptions(); toast('設定でいつでも戻せる'); finishStir(); } });
   },
@@ -100,7 +109,7 @@ const ctx = {
 function goArea(areaId, entry) {
   field.stop();
   const before = state.weather;
-  field.enter(areaId, entry); fade = 1; banner = { text: AREAS[areaId].name, t: 0 }; music(AREAS[areaId].theme); save(); hud();
+  field.enter(areaId, entry); fade = 1; banner = { text: AREAS[areaId].name, t: 0 }; playMusic('field'); save(); hud();
   if (state.weather && state.weather !== before) {
     toast(`天気が${G.weatherName(state.weather)}になった`);
     // 相場が大きく動いた分類があれば1行添える
@@ -109,7 +118,7 @@ function goArea(areaId, entry) {
   }
 }
 const toMenu = () => { mode = 'menu'; field.stop(); };
-function backToField() { mode = 'field'; field.stop(); html(''); music(AREAS[field.area].theme); hud(); }
+function backToField() { mode = 'field'; field.stop(); html(''); playMusic('field'); hud(); }
 
 function hud() {
   const el = $('#hud');
@@ -175,7 +184,7 @@ function beginBattle(ids, ent) {
   shownAlly = Object.fromEntries(battle.allies.map(a => [a.key, a.hp]));
   sync(); paused = false;
   const boss = battle.enemies.some(e => e.boss);
-  intro = boss ? 130 : 40; music(boss ? 'boss' : 'battle'); sound(boss ? 'break' : 'hit'); html(''); hud();
+  intro = boss ? 130 : 40; playMusic('battle', { boss, final: isFinal() }); sound(boss ? 'boss_appear' : 'encounter'); html(''); hud();
 }
 const slotPos = i => { const n = battle.enemies.length; return n === 1 ? [690, 436] : [(n > 2 ? 560 : 590) + i * (280 / (n - 1)), 420 + (i % 2) * 40]; };
 const HX = 230, HY = 446;
@@ -237,19 +246,70 @@ function applyEvents(step) {
     if (ev.type === 'ahurt') { const [ax, ay] = allyAt(ev.who); shownAlly[ev.who] = max(0, shownAlly[ev.who] - ev.value); anim.hurt[ev.who] = 20; pop(ax + 20, ay - 90, String(ev.value), '#ff8a7a', 22); sound('hurt'); }
     if (ev.type === 'aheal') { const [ax, ay] = allyAt(ev.who); shownAlly[ev.who] = min(battle.allies.find(a => a.key === ev.who).maxhp, shownAlly[ev.who] + ev.value); pop(ax, ay - 100, '+' + ev.value, '#9fffa8', 20); }
     if (ev.type === 'adown') anim.down[ev.who] = 1;
-    if (ev.type === 'break') { pop(x, y - 140, 'ブレイク', '#8ff0ff'); sound('break'); anim.shake = 10; }
+    if (ev.type === 'break') { pop(x, y - 140, 'ブレイク', '#8ff0ff'); anim.shake = 10; }
     if (ev.type === 'down') anim.down[ev.to] = 1;
     if (ev.type === 'status') pop(x, y - 150, STATUS_NAME[ev.st], '#e8c8ff', 20);
     if (ev.type === 'skip') pop(x, y - 120, STATUS_NAME[ev.st] + 'で動けない', '#c8e8ff', 18);
-    if (ev.type === 'heal') { shownHp = min(battle.hero.maxhp, shownHp + ev.value); pop(HX, HY - 140, '+' + ev.value, '#9fffa8'); sound('heal'); }
+    if (ev.type === 'heal') { shownHp = min(battle.hero.maxhp, shownHp + ev.value); pop(HX, HY - 140, '+' + ev.value, '#9fffa8'); }
     if (ev.type === 'dot') { shownHp = max(0, shownHp - ev.value); pop(HX, HY - 130, STATUS_NAME[ev.st] + ' ' + ev.value, '#e8a0ff', 20); }
     if (ev.type === 'barrier') pop(HX + 40, HY - 150, '防壁 ' + ev.value, '#a8e8ff', 18);
     if (ev.type === 'dodge') pop(HX, HY - 120, 'かわした', '#c8f0ff', 22);
     if (ev.type === 'revive') { shownHp = ev.value; pop(HX, HY - 150, '立ち上がった', '#ffe58a'); }
     if (ev.type === 'cure') pop(HX, HY - 160, '状態回復', '#c8ffe0', 18);
     if (ev.type === 'hstatus') pop(HX, HY - 160, STATUS_NAME[ev.st], '#ffb0d0', 20);
-    if (ev.type === 'hurt') { shownHp = max(0, shownHp - ev.value); const big = ev.big; pop(HX, HY - 120, String(ev.value), '#ff8a7a', big ? 36 : 26); sound('hurt'); anim.shake = big ? 14 : 4; }
+    if (ev.type === 'hurt') { shownHp = max(0, shownHp - ev.value); const big = ev.big; pop(HX, HY - 120, String(ev.value), '#ff8a7a', big ? 36 : 26); anim.shake = big ? 14 : 4; }
   }
+}
+
+// ---------- 戦闘の音 ----------
+/** 動きはじめ: 振る音、構える音 */
+function startSound(c) {
+  const h = battle.hero, w = h.wtype || 'staff';
+  if (c.type === 'attack' || c.type === 'skill') { sound(`swing_${w}`, { after: 0.25 }); if (w === 'blade' && c.type === 'attack') sound(`swing_${w}`, { after: 0.4 }); }
+  if (c.type === 'art') sound(`art_${h.art.id || h.art.key}`, { after: 0.15 });
+  if (c.type === 'item') sound('item_use', { after: 0.15 });
+  if (c.type === 'guard') sound('guard', { after: 0.1 });
+  if (c.type === 'enemy') sound('enemy_attack');
+  if (c.type === 'skip') sound('skip', { after: 0.1 });
+  if (c.type === 'ally') sound({ attack: 'ally_attack', skill: 'ally_skill', guard: 'ally_guard', heal: 'ally_heal' }[c.act] || 'ally_attack');
+}
+const STATUS_SFX = { burn: 'st_burn', poison: 'st_poison', freeze: 'st_freeze', para: 'st_para', sleep: 'st_sleep' };
+/** 当たった瞬間: その手で起きたことを音にする */
+function impactSound(c) {
+  const h = battle.hero, w = h.wtype || 'staff', ev = c.events, has = t => ev.find(e => e.type === t);
+  const dmg = ev.filter(e => e.type === 'dmg' && !e.dot);
+  if (dmg.length) {
+    const pan = 0.25;
+    if (c.type === 'attack' || c.type === 'skill') sound(`hit_${w}`, { pan });
+    if (c.type === 'attack' && w === 'blade') sound(`hit_${w}`, { pan, after: 0.12 });
+    if (c.type === 'skill') sound(h.welem ? `elem_${h.welem}` : 'weak', { pan, after: 0.03 });
+    if (c.type === 'item') { sound('burst', { pan }); const it = RECIPES[c.item]; if (ELEM_SFX[it?.elem]) sound(`elem_${it.elem}`, { pan, after: 0.08 }); }
+    if (c.type === 'ally') sound('hit_staff', { pan, gain: 0.6 });
+    if (dmg.some(e => e.crit)) sound('crit', { pan, after: 0.04 });
+    if (dmg.some(e => e.weak)) sound('weak', { pan, after: 0.12 });
+  } else if (c.type === 'item') sound('buff');
+  if (ev.some(e => e.type === 'dmg' && e.dot)) sound('dot');
+  if (has('break')) sound('break', { after: 0.15 });
+  if (has('down')) sound('down', { after: 0.3, pan: 0.25 });
+  if (has('heal') || has('aheal')) sound('heal', { after: 0.1 });
+  if (has('cure')) sound('cure', { after: 0.2 });
+  if (has('barrier')) sound('block');
+  if (has('buff') && c.type !== 'guard') sound('barrier', { after: 0.1 });
+  if (has('dodge')) sound('dodge');
+  const hurt = ev.filter(e => e.type === 'hurt' || e.type === 'ahurt');
+  if (hurt.length) sound(hurt.some(e => e.big) ? 'hurt_big' : h.guard && has('hurt') ? 'block' : 'hurt', { pan: -0.3 });
+  if (has('dot')) sound('dot');
+  const st = has('status') || has('hstatus');
+  if (st && STATUS_SFX[st.st]) sound(STATUS_SFX[st.st], { after: 0.18 });
+  if (has('adown')) sound('ally_down', { after: 0.25 });
+  if (has('revive')) sound('revive', { after: 0.3 });
+  const chief = battle.enemies.find(e => e.boss);
+  if (chief && chief.hp > 0 && shownEnemy[chief.key] <= chief.maxhp / 2) playMusic('battle', { boss: true, final: isFinal(), half: true });
+}
+const ELEM_SFX = { fire: 1, ice: 1, bolt: 1, wind: 1 };
+function craftSound(item) {
+  const q = item?.q || 0, n = item?.great ? 'great' : q >= 100 ? 'done3' : q >= 50 ? 'done2' : 'done1';
+  sound(n);
 }
 
 function updateBattle() {
@@ -258,13 +318,15 @@ function updateBattle() {
   const c = anim.cur;
   if (c) {
     anim.t++;
+    if (anim.t === 1) startSound(c);
     if (anim.t === floor(DUR[c.type] * (c.type === 'item' ? 0.72 : 0.52))) {
-      if (c.type === 'item') sound('burst'); else if (c.type !== 'enemy' && c.events.length) sound('hit');
+      impactSound(c);
       applyEvents(c);
     }
     if (anim.t >= DUR[c.type]) {
       anim.cur = null;
       if (!anim.queue.length) {
+        if (battle.cc >= CC_MAX && shown.cc < CC_MAX) sound('cc_full');
         sync(); shownHp = battle.hero.hp; for (const e of battle.enemies) shownEnemy[e.key] = e.hp; for (const a of battle.allies) shownAlly[a.key] = a.hp;
         if (battle.over) finishDelay = 50;
         else if (!battle.enemies.some(e => e.key === battle.target && e.hp > 0)) battle.target = battle.enemies.find(e => e.hp > 0)?.key;
@@ -282,7 +344,7 @@ function updateBattle() {
 /** 素材を手に入れて思いついたレシピを知らせる */
 function ideaToast(ids) {
   if (!ids?.length) return;
-  sound('cap');
+  sound('idea');
   toast(ids.length > 2 ? `ひらめいた! 新しいレシピが${ids.length}個` : ids.map(i => `ひらめいた!「${RECIPES[i].name}」`).join(' '));
 }
 function endBattle() {
@@ -291,21 +353,23 @@ function endBattle() {
   state.hp = b.hero.hp;
   // 戦った敵を記録する(勝っても負けても逃げても)。次からは弱点が見える
   G.noteFoes(state, ids);
-  if (b.over === 'run') { field.stun(battleEnt); toast('うまく逃げた'); save(); backToField(); return; }
-  if (b.over === 'lose') { G.rest(state); goArea('atelier', 'pillar'); talk(STORY.lose, () => backToField()); return; }
+  if (b.over === 'run') { sound('flee'); field.stun(battleEnt); toast('うまく逃げた'); save(); backToField(); return; }
+  if (b.over === 'lose') { jingle('defeat'); G.rest(state); goArea('atelier', 'pillar'); talk(STORY.lose, () => backToField()); return; }
   const wasRematch = ids.some(id => state.cleared[id] && ENEMIES[id].boss);
   const r = G.victory(state, ids);
   ideaToast(r.ideas);
   for (const u of r.bondUps || []) toast(`「${u.name}」との絆がレベル${u.level}になった! 体力・攻撃・防御が上がった`);
   for (const f of r.eliteFirst || []) toast(`初めて「${f.name}」に勝った! 初回報酬 SP+${f.sp}・ジェム+${f.gem}・「${G.nameOf(f.item.id)}」`);
   for (const f of r.eliteRematch || []) toast(`「${f.name}」再戦${f.wins}回目(${f.tierName})に勝利! SP+${f.sp}・ジェム+${f.gem}${f.extraDrops ? `・落とし物+${f.extraDrops}` : ''}${f.extraRare ? '・専用素材+1' : ''}`);
-  field.remove(battleEnt); save(); sound('win'); music(AREAS[field.area].theme);
+  const bossWin = ids.some(id => ENEMIES[id].boss);
+  field.remove(battleEnt); save(); jingle(bossWin ? 'bossdown' : 'victory'); playMusic('field');
+  if (r.ups) sound('levelup', { after: bossWin ? 10 : 6.5 });
   mode = 'menu'; hud();
   const root = html(`<div class="box center" style="width:460px"><h2>${wasRematch ? '再戦に勝利' : '勝利'}</h2>${wasRematch ? '<p class="sub">主はさらに強くなって、また現れる。</p>' : ''}${(r.eliteRematch || []).map(f => `<p class="sub">寄り道の主・再戦${f.wins}回目「${f.tierName}」: SP+${f.sp}・ジェム+${f.gem}${f.extraDrops ? `・落とし物+${f.extraDrops}` : ''}${f.extraRare ? '・専用素材+1' : ''}。次はさらに少し強くなる。</p>`).join('')}<p>経験 +${r.exp}${r.ups ? ` <span class="good">レベルが ${state.lv} に上がった</span>` : ''}</p>
     <div class="col scroll" style="max-height:300px;margin:8px 0">${r.drops.map(i => itemCard(state, i)).join('') || '<p class="sub">落とし物はなかった</p>'}</div><button class="big main" data-act="close">つづける</button></div>`);
   actions(root, { close: () => {
     if (!r.advanced) return backToField();
-    sound('cap');
+    jingle('chapter');
     const next = r.advanced.end ? STORY.ending : STORY['chapter' + r.advanced.chapter];
     talk(next, () => {
       if (r.advanced.end) return showEnding();
@@ -317,7 +381,7 @@ function endBattle() {
 }
 
 function showEnding() {
-  toMenu(); hud(); music('title');
+  toMenu(); hud(); playMusic('ending');
   const best = Math.max(0, ...Object.values(state.made));
   const next = (state.ngp || 0) + 2;
   const root = html(`<div class="box center" style="width:460px"><h2>おしまい — ユノと星の大釜</h2><p style="margin:10px 0">遊んでくれてありがとう。<br>Lv ${state.lv} ・ いちばん高い品質 <span class="q">${best}</span> ・ ${G.cycleLabel(state)}</p><p class="sub">このまま続けて、すべてのレシピの品質999を目指せます。</p><p style="margin-top:10px"><button class="big main" data-act="close">アトリエへ帰る</button> <button class="big" data-act="ngp">もう一周する(${next}周目)</button></p><p class="sub">もう一周すると、図鑑の記録とお気に入りだけを引き継いで、はじめから始まります。敵は少し強くなります。2周目以降にしか採れない素材もあります。</p></div>`);
@@ -325,7 +389,7 @@ function showEnding() {
     close: () => { goArea('atelier', 'pillar'); backToField(); },
     ngp: (_, el) => {
       if (el.dataset.sure !== '1') { el.dataset.sure = '1'; el.textContent = 'いまの記録は周回の引き継ぎに使われます。もう一周する?'; return; }
-      state = G.startCycle(state); field.enter('atelier'); fade = 1; music('meadow'); save();
+      state = G.startCycle(state); field.enter('atelier'); fade = 1; playMusic('field'); save();
       talk(STORY.ngp, () => backToField());
     },
   });
@@ -461,7 +525,7 @@ const titleHero = newHero();
 let floaters = null;
 const titleIcons = () => (floaters ||= ['neutral', 'paper', 'bomb', 'ring', 'sickle3'].filter(id => RECIPES[id]).map(id => Object.assign(new Image(), { src: iconURL(RECIPES[id].icon, RECIPES[id].color) })));
 function showTitle() {
-  mode = 'title'; state = null; battle = null; fade = 0; banner = null; hud(); music('title');
+  mode = 'title'; state = null; battle = null; fade = 0; banner = null; hud(); playMusic('title');
   const has = !!loadSave();
   const root = html(`<div class="titlebox">
     <div class="col" style="align-items:center">${has ? '<button class="big main" data-act="cont">つづきから</button>' : ''}<button class="big ${has ? '' : 'main'}" data-act="new">はじめから</button></div></div>`);
@@ -469,7 +533,7 @@ function showTitle() {
     cont: () => { state = loadSave(); if (!state) return showTitle(); goArea(state.area); backToField(); },
     new: (_, el) => {
       if (has && el.dataset.sure !== '1') { el.dataset.sure = '1'; el.textContent = 'いまの記録を消して始める?'; return; }
-      state = G.newGame(); field.enter('atelier'); fade = 1; music('meadow'); save();
+      state = G.newGame(); field.enter('atelier'); fade = 1; playMusic('field'); save();
       talk(STORY.opening, () => backToField());
     },
   });
@@ -496,7 +560,7 @@ function drawStir() {
   for (let i = 0; i < 26; i++) { const u = (t * 0.011 + i / 26) % 1, a = i * 2.4 + t * 0.05; star(g, 505 + sin(a) * (30 + u * 150), 420 - u * 300, (1 - u) * 11, 0.4, 4); fill(g, i % 3 ? '#fff6b0' : rec.color); }
   if (rise > 0) { const y = 390 - rise * 170; g.save(); g.translate(640, y); g.rotate(t * 0.01); for (let i = 0; i < 12; i++) { g.rotate(TAU / 12); g.beginPath(); g.moveTo(0, 0); g.lineTo(150 * rise, -12); g.lineTo(150 * rise, 12); g.closePath(); const ray = g.createRadialGradient(0, 0, 20, 0, 0, 150 * rise + 1); ray.addColorStop(0, `rgba(255,214,90,${0.5 * rise})`); ray.addColorStop(1, 'rgba(255,214,90,0)'); fill(g, ray); } g.restore(); glow(g, 640, y, 110, '#fff3b0', rise); icon(rec, 640, y, 1.2 + rise * 1.6, sin(t * 0.08) * 0.12); }
 }
-function finishStir() { const done = stir.done; stir = null; mode = 'menu'; sound('done'); hud(); done(); }
+function finishStir() { const { done, item } = stir; stir = null; mode = 'menu'; craftSound(item); hud(); done(); }
 
 // ---------- 入力 ----------
 const DIRS = ['left', 'right', 'up', 'down'];
@@ -546,7 +610,7 @@ function tick() {
   if (mode === 'field') { const [ax, ay] = axis(); field.ax = ax; field.ay = ay; field.run = isDown('run'); field.update(); }
   if (mode === 'battle' && battle && !paused) updateBattle();
   if (mode === 'stir' && ++stir.t >= 140) finishStir();
-  if (mode === 'travel') { travelTo.t++; if (travelTo.t === 40) { field.enter(travelTo.area, 'pillar'); banner = { text: AREAS[field.area].name, t: 0 }; music(AREAS[field.area].theme); save(); } if (travelTo.t >= 76) { travelTo = null; mode = 'field'; hud(); } }
+  if (mode === 'travel') { travelTo.t++; if (travelTo.t === 40) { field.enter(travelTo.area, 'pillar'); banner = { text: AREAS[field.area].name, t: 0 }; playMusic('field'); save(); } if (travelTo.t >= 76) { travelTo = null; mode = 'field'; hud(); } }
   if (fade > 0) fade = max(0, fade - 0.05);
   if (banner && ++banner.t > 130) banner = null;
 }

@@ -181,6 +181,7 @@ export class Field {
       }
       const [x, y] = this.tile, s = this.hooks.state(); if (tileAt(this.area, x, y) === '>') { const e = AREAS[this.area].exits.find(k => k.x === x && k.y === y); if (e) { this.hooks.onExit(e); return; } }
       s.pos = [x, y];
+      if (this.moving && this.f % (this.run ? 11 : 18) === 0) this.hooks.onStep?.(tileAt(this.area, x, y));
       if (this.moving && this.run && this.f % 7 === 0) this.fx.push({ t: 0, life: 26, x: this.cx, y: this.cy + 0.2, dust: true });
     }
     this.updateEnemies();
