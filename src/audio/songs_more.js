@@ -8,7 +8,7 @@ const THEME = '(e5)f#5:1.5! g5 f#5 d5 e5:1 | a4:1 b4 c#5 d5:2 | f#5:1.5 g5 f#5 d
 
 export const MORE = {
   hill: {
-    name: 'どんぐりの丘', bpm: 90, meter: 3, key: 9, scale: [9, 11, 1, 2, 4, 6, 8, 3], form: 'I A B A2 C A3', loop: 1,
+    name: 'どんぐりの丘', g: 1.08, bpm: 90, meter: 3, key: 9, scale: [9, 11, 1, 2, 4, 6, 8, 3], form: 'I A B A2 C A3', loop: 1,
     parts: {
       lead: P('ocarina', 'mel', { g: 0.4, pan: -0.06 }),
       fill: P('celesta', 'fill', { g: 0.22, pan: 0.3, around: 76 }),
@@ -30,7 +30,7 @@ export const MORE = {
     },
   },
   forest: {
-    name: '古い森', bpm: 84, meter: 4, key: 4, scale: [4, 6, 7, 9, 11, 1, 2], form: 'I A B A2 C', loop: 1,
+    name: '古い森', g: 1.11, bpm: 84, meter: 4, key: 4, scale: [4, 6, 7, 9, 11, 1, 2], form: 'I A B A2 C', loop: 1,
     parts: {
       lead: P('clarinet', 'mel', { g: 0.42, pan: -0.08 }),
       fill: P('flute', 'fill', { g: 0.24, pan: 0.3, around: 76, rev: 0.45 }),
@@ -51,7 +51,7 @@ export const MORE = {
     },
   },
   lake: {
-    name: '月映しの湖', bpm: 66, meter: 3, key: 5, scale: [5, 7, 9, 11, 0, 2, 4], form: 'I A B A2 C', loop: 1,
+    name: '月映しの湖', g: 1.22, bpm: 66, meter: 3, key: 5, scale: [5, 7, 9, 11, 0, 2, 4], form: 'I A B A2 C', loop: 1,
     parts: {
       lead: P('flute', 'mel', { g: 0.4, pan: -0.06, rev: 0.5 }),
       fill: P('celesta', 'fill', { g: 0.2, pan: 0.34, around: 81, rev: 0.6 }),
@@ -117,7 +117,7 @@ export const MORE = {
     },
   },
   glass: {
-    name: '硝子の野', bpm: 112, meter: 5, key: 7, scale: [7, 9, 11, 1, 2, 4, 6], form: 'I A B A2 C', loop: 1,
+    name: '硝子の野', g: 1.22, bpm: 112, meter: 5, key: 7, scale: [7, 9, 11, 1, 2, 4, 6], form: 'I A B A2 C', loop: 1,
     parts: {
       lead: P('celesta', 'mel', { g: 0.44, pan: -0.08, rev: 0.5 }),
       fill: P('glock', 'fill', { g: 0.11, pan: 0.36, around: 84, rev: 0.6 }),
@@ -139,7 +139,7 @@ export const MORE = {
     },
   },
   volcano: {
-    name: '火の道', bpm: 104, meter: 3.5, key: 2, scale: [2, 4, 5, 7, 9, 10, 0, 1], form: 'I A B A2 C A3', loop: 1,
+    name: '火の道', g: 0.93, bpm: 104, meter: 3.5, key: 2, scale: [2, 4, 5, 7, 9, 10, 0, 1], form: 'I A B A2 C A3', loop: 1,
     parts: {
       lead: P('ocarina', 'mel', { g: 0.4, pan: -0.06, legato: 0.85 }),
       brass: P('horn', 'mel', { g: 0.3, pan: 0.2, oct: -1 }),
@@ -163,7 +163,7 @@ export const MORE = {
     },
   },
   tower: {
-    name: '星見の塔', bpm: 86, meter: 4, key: 11, scale: [11, 1, 2, 4, 6, 7, 9, 10], form: 'I A B A2 C', loop: 1,
+    name: '星見の塔', g: 1.36, bpm: 86, meter: 4, key: 11, scale: [11, 1, 2, 4, 6, 7, 9, 10], form: 'I A B A2 C', loop: 1,
     parts: {
       lead: P('choir', 'mel', { g: 0.24, pan: -0.06, rev: 0.6, legato: 1 }),
       fill: P('celesta', 'fill', { g: 0.24, pan: 0.34, around: 78, rev: 0.6 }),

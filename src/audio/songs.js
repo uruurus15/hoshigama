@@ -14,7 +14,7 @@ const P = (i, src, o = {}) => ({ i, src, ...o });
 
 export const SONGS = {
   atelier: {
-    name: '大釜のある部屋', bpm: 96, meter: 3, key: 7, scale: [7, 9, 11, 0, 2, 4, 6], form: 'I A A2 B D A3 C', loop: 1,
+    name: '大釜のある部屋', g: 0.94, bpm: 96, meter: 3, key: 7, scale: [7, 9, 11, 0, 2, 4, 6], form: 'I A A2 B D A3 C', loop: 1,
     parts: {
       lead: P('clarinet', 'mel', { g: 0.43, pan: -0.08 }),
       shine: P('musicbox', 'mel', { g: 0.2, pan: 0.3, rev: 0.45 }),
@@ -119,7 +119,7 @@ export const SONGS = {
     },
   },
   battle: {
-    name: '星杖をかまえて', entries: ['I', 'A', 'B', 'C'], bpm: 150, meter: 4, key: 2, restart: true, scale: [2, 4, 5, 7, 9, 10, 0, 1], form: 'I A A2 B A3 C A4', loop: 1,
+    name: '星杖をかまえて', entries: ['I', 'A', 'B', 'C'], g: 0.92, bpm: 150, meter: 4, key: 2, restart: true, scale: [2, 4, 5, 7, 9, 10, 0, 1], form: 'I A A2 B A3 C A4', loop: 1,
     parts: {
       lead: P('ocarina', 'mel', { g: 0.4, pan: -0.05, legato: 0.85 }),
       brass: P('horn', 'mel', { g: 0.28, pan: 0.18, oct: -1 }),
