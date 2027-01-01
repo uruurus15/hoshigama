@@ -14,7 +14,8 @@ const rock = (g, x, y, r, col = '#8a8090') => { poly(g, [x - r, y, x - r * 0.75,
 
 /** 開いたあとに地面に残るもの(花・光)。関門の前後に咲く */
 function bloom(g, q, p, f) {
-  const k = span(p, 0.75, 1); if (!k) return;
+  // 花が咲くのは、氷が融けた所だけ
+  const k = span(p, 0.75, 1); if (!k || q.key !== 'ember') return;
   const cols = { plank: '#fff6d8', lantern: '#c8f0ff', raft: '#ffc4da', boots: '#ffd890', veil: '#ffe05a', bell: '#d8c8ff', ember: '#aee8ff', charmfire: '#ff9a70', starkey: '#fff2a0' }[q.key];
   for (let i = 0; i < 26; i++) {
     const side = i % 2 ? 1 : -1, h = hash(i, 7), x = (side < 0 ? q.X - 8 - h * 70 : q.X + q.W + 8 + h * 70), y = q.Y + (i % 4 < 2 ? -6 - hash(i, 3) * 34 : q.H + 6 + hash(i, 5) * 34);
@@ -23,7 +24,7 @@ function bloom(g, q, p, f) {
   }
 }
 
-/** 水や溶岩にかかる道のある関門(地面の高さに描くので、ユノはその上を歩く) */
+/** 水や溶岩の上に描くもの。水も溶岩も消さない */
 export function drawGateFloor(g, q, p, f, fx) {
   const { X, Y, W, H, key } = q, T = W / 2;
   if (key === 'plank') {
@@ -46,24 +47,9 @@ export function drawGateFloor(g, q, p, f, fx) {
     // 両岸の桟橋
     for (const [x0, dir] of [[X - 20, 1], [X + W + 20, -1]]) { for (let i = 0; i < 3; i++) { g.fillStyle = i % 2 ? '#a87a4c' : '#956638'; g.fillRect(x0 + dir * i * 9 - (dir < 0 ? 9 : 0), Y + 16, 8, H - 32); } g.fillStyle = '#6a4426'; g.fillRect(x0 + dir * 22 - 4, Y + 6, 8, 20); g.fillRect(x0 + dir * 22 - 4, Y + H - 22, 8, 20); }
     if (p < 0.1) { g.beginPath(); g.moveTo(X - 2, Y + 14); g.quadraticCurveTo(X + 14, Y + 30 + sin(f * 0.04) * 3, X + 26, Y + 40); line(g, '#d8c090', 2.4); }
-    // 丸太が流れ着いて組み上がる
-    for (let i = 0; i < 8; i++) {
-      const k = ease(span(p, i * 0.07, 0.22 + i * 0.07)); if (!k) continue;
-      const y = Y + 4 + i * (H - 8) / 8, x = X - 4 - (1 - k) * 170, bob = sin(f * 0.05 + i * 0.4) * (p < 0.9 ? 2.5 : 1);
-      g.save(); g.globalAlpha = min(1, k * 2.5); g.beginPath(); g.roundRect(x, y + bob, W + 8, (H - 8) / 8 - 1, 6); fill(g, grad(g, 0, y, 0, y + 11, 0, i % 2 ? '#d09c64' : '#bc8650', 1, '#7a4c28')); line(g, '#4a2c14', 1.5); oval(g, x + W + 4, y + bob + 5, 3.4, 5); fill(g, '#e8c490'); g.restore();
-      if (fx && k >= 0.99 && !q.done['l' + i]) { q.done['l' + i] = true; emit(fx, 'drop', x + W / 2, y, 10, { w: W / 2, speed: 3.4, lift: 2.4, color: '#e0f8ff', size: 5 }); }
-    }
-    if (p > 0.65) { const k = span(p, 0.65, 0.85); g.globalAlpha = k; for (const dx of [20, W - 20]) { g.fillStyle = '#e8d8a0'; g.fillRect(X + dx - 3, Y + 2, 6, H - 4); } g.globalAlpha = 1; }
   } else if (key === 'boots') {
-    // 熱い床: 渡り口は赤く焼けている。飛び石がせり上がる
-    if (p < 1) { g.save(); g.globalCompositeOperation = 'lighter'; glow(g, X + W / 2, Y + H / 2, 110, '#ff5010', 0.45 + sin(f * 0.07) * 0.12); g.restore(); }
-    for (let i = 0; i < 8; i++) {
-      const cx = X + 13 + (i % 4) * (W - 26) / 3 + (i >= 4 ? 6 : -4), cy = Y + (i >= 4 ? H * 0.72 : H * 0.28) + hash(i, 1) * 8 - 4, k = back(span(p, 0.1 + (i % 4) * 0.14 + (i >= 4 ? 0.07 : 0), 0.35 + (i % 4) * 0.14));
-      if (k <= 0) continue;
-      oval(g, cx, cy + 5, 17 * k, 11 * k); fill(g, '#2c1c28'); oval(g, cx, cy, 17 * k, 11 * k); fill(g, grad(g, cx - 16, cy - 10, cx + 12, cy + 10, 0, '#b8a8b8', 1, '#685868')); line(g, '#2c1c28', 2);
-      g.beginPath(); g.ellipse(cx, cy, 10 * k, 5 * k, 0, 0, TAU); line(g, `rgba(140,220,255,${0.5 + sin(f * 0.06 + i) * 0.25})`, 1.6);
-      if (fx && k >= 0.9 && !q.done['s' + i]) { q.done['s' + i] = true; emit(fx, 'steam', cx, cy, 9, { speed: 2, lift: 1.4, color: '#fff4ee', size: 8, life: 60 }); emit(fx, 'ember', cx, cy, 8, { speed: 2.4, lift: 1, color: '#ffb040', size: 4 }); }
-    }
+    // 溶岩はそのまま。靴を履いたユノが上を歩く(絵は traverse.js)
+    g.save(); g.globalCompositeOperation = 'lighter'; glow(g, X + W / 2, Y + H / 2, 110, '#ff5010', 0.35 + sin(f * 0.07) * 0.12); g.restore();
   }
   bloom(g, q, p, f);
 }
@@ -77,7 +63,15 @@ export function drawGateWall(g, q, p, f, fx) {
     // 苔むした石の門と、灯の消えた大きな灯籠。霧は draw の最後に重ねる
     pillar(X - 6, 128, '#8a9a90', '#5a7a60'); pillar(X + W + 6, 128, '#8a9a90', '#5a7a60');
     poly(g, [X - 34, by - 140, cx, by - 178, X + W + 34, by - 140, X + W + 22, by - 126, X - 22, by - 126], '#4a6a58', '#1f3028', 3);
-    const lit = span(p, 0.3, 0.7);
+    // 仕掛けで開けたときは門の灯がともる。品で開けたときは、作った灯を門に下げる
+    const lit = q.byItem ? 0 : span(p, 0.3, 0.7);
+    if (q.byItem && p > 0) {
+      const a = span(p, 0, 0.25), ly = by - 112;
+      g.save(); g.globalAlpha = a; g.beginPath(); g.moveTo(cx, by - 132); g.lineTo(cx, ly - 14); line(g, '#2a2438', 3);
+      g.beginPath(); g.roundRect(cx - 16, ly - 14, 32, 38, 10); fill(g, grad(g, cx, ly - 14, cx, ly + 24, 0, '#fffbe0', 1, '#ffc850')); line(g, '#5a3a10', 2.6);
+      g.fillStyle = '#5a3a10'; g.fillRect(cx - 14, ly - 18, 28, 6); g.fillRect(cx - 14, ly + 22, 28, 6);
+      g.globalCompositeOperation = 'lighter'; glow(g, cx, ly + 5, 120 + sin(f * 0.08) * 8, '#ffd870', 0.75 * a); g.restore();
+    }
     for (const x of [X - 6, X + W + 6]) { poly(g, [x - 10, by - 96, x + 10, by - 96, x + 8, by - 70, x - 8, by - 70], lit ? '#ffe9a0' : '#3a4a48', '#1a2428', 2); if (lit) { g.save(); g.globalCompositeOperation = 'lighter'; glow(g, x, by - 83, 70 * lit, '#ffd060', 0.7 * lit); g.restore(); } }
   } else if (key === 'veil') {
     pillar(X - 8, 104, '#d8b070', '#a87c40'); pillar(X + W + 8, 142, '#c8a060', '#8a6030');
@@ -92,9 +86,23 @@ export function drawGateWall(g, q, p, f, fx) {
       g.save(); g.globalAlpha = 0.86; fill(g, grad(g, x0, by - h, x1, by, 0, '#f4feff', 0.5, '#a8dcf0', 1, '#6a98d0')); g.restore(); line(g, '#ffd35c', 3.4);
       for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(x0 + (x1 - x0) * 0.2, by - 24 - i * 44); g.lineTo(x0 + (x1 - x0) * 0.7, by - 56 - i * 44); line(g, 'rgba(255,255,255,0.75)', 3); }
     }
-    if (open < 0.3) { const sw = p ? sin(p * 70) * 0.35 * span(p, 0, 0.5) : 0; g.save(); g.translate(cx, by - 106); g.rotate(sw); g.globalAlpha = 1 - open * 3.3; poly(g, [-22, 22, -17, -6, -9, -20, 0, -24, 9, -20, 17, -6, 22, 22], grad(g, -20, -20, 20, 22, 0, '#fff0a0', 1, '#d89820'), '#7a4a08', 2.4); oval(g, 0, 27, 6); fill(g, '#ffd35c'); line(g, '#7a4a08', 2); g.restore(); }
+    if (open < 0.3) {
+      // 封印の紋(音符)。歌や鐘の音で光って砕ける
+      const hum = span(p, 0.05, 0.5);
+      g.save(); g.globalAlpha = 1 - open * 3.3; g.translate(cx, by - 92);
+      for (const r of [24, 17]) { g.beginPath(); g.arc(0, 0, r, 0, TAU); line(g, '#7a58c0', 2.6); }
+      for (let i = 0; i < 6; i++) { g.rotate(TAU / 6); g.beginPath(); g.moveTo(0, -24); g.lineTo(0, -31); line(g, '#7a58c0', 2.6); }
+      oval(g, -4, 7, 6, 4.4, -0.4); fill(g, '#7a58c0'); g.beginPath(); g.moveTo(1, 6); g.lineTo(1, -11); g.lineTo(9, -6); line(g, '#7a58c0', 3);
+      if (hum) { g.globalCompositeOperation = 'lighter'; glow(g, 0, 0, 60, '#ffe080', hum); }
+      g.restore();
+    }
+    if (q.byItem && p > 0 && p < 0.75) {
+      // 作った開き鐘が、扉の前で鳴る
+      g.save(); g.translate(cx, by - 168); g.rotate(sin(f * 0.35) * 0.5 * (1 - span(p, 0.55, 0.75))); g.globalAlpha = 1 - span(p, 0.6, 0.75);
+      poly(g, [-26, 30, -20, -4, -10, -22, 0, -27, 10, -22, 20, -4, 26, 30], grad(g, -22, -22, 22, 30, 0, '#fff0a0', 1, '#d89820'), '#7a4a08', 2.6); oval(g, 0, 36, 7); fill(g, '#ffd35c'); line(g, '#7a4a08', 2); g.restore();
+    }
     pillar(X - 20, 160, '#b8d8e8', '#ffd35c'); pillar(X + W + 20, 160, '#b8d8e8', '#ffd35c');
-    if (fx && p > 0.05 && p < 0.5 && !(q.tick % 14)) emit(fx, 'ring', cx, by - 100, 1, { speed: 0, size: 8, color: '#fff0a0', life: 40 });
+    if (fx && p > 0.05 && p < 0.5 && !(q.tick % 14)) emit(fx, 'ring', cx, by - (q.byItem ? 160 : 92), 1, { speed: 0, size: 8, color: '#fff0a0', life: 40 });
     if (fx && open > 0.05 && !q.done.crack) { q.done.crack = true; emit(fx, 'shard', cx, by - 90, 46, { w: 20, h: 70, speed: 5, lift: 2, color: ['#e8fbff', '#a8dcf0', '#fff6c0'], size: 7, life: 70 }); }
   } else if (key === 'ember') {
     // 道をふさぐ氷の塊。中に凍りついたものが見える。熾火で融ける
@@ -108,11 +116,17 @@ export function drawGateWall(g, q, p, f, fx) {
       g.restore();
       const tw = (f * 0.01) % 1; if (!p && tw < 0.25) { star(g, X + 12, by - 118, 10 * sin(tw * 4 * PI), 0.2, 4); fill(g, '#fff'); }
     }
+    if (p > 0) {
+      // 置いた熾火は、融かしたあとも消えずに燃え続ける
+      const fl = sin(f * 0.2) * 3;
+      g.save(); g.globalCompositeOperation = 'lighter'; glow(g, cx, by - 8, 42 + fl * 2, '#ff7a20', 0.9); g.restore();
+      oval(g, cx, by + 2, 17, 6); fill(g, '#3a2430'); g.beginPath(); g.moveTo(cx - 12, by); g.bezierCurveTo(cx - 14, by - 14, cx - 3, by - 16, cx + fl, by - 30 - fl); g.bezierCurveTo(cx + 5, by - 16, cx + 15, by - 14, cx + 12, by); g.closePath(); fill(g, '#ff8a20'); line(g, '#a82808', 2); oval(g, cx, by - 7, 6, 8); fill(g, '#fff0a0');
+    }
     if (p > 0.1 && p < 0.95) { g.save(); g.globalCompositeOperation = 'lighter'; glow(g, cx, by - 30, 90, '#ff8030', 0.75 * sin(span(p, 0.1, 0.95) * PI)); g.restore(); }
     if (fx && p > 0.15 && p < 0.9 && !(q.tick % 3)) { emit(fx, 'steam', cx, by - 40 * k - 10, 2, { w: 50, h: 50 * k, speed: 1, lift: 1.6, color: '#ffffff', size: 11, life: 60 }); emit(fx, 'drop', cx, by - 120 * k, 3, { w: 55, h: 30, speed: 1, color: '#c8ecff', size: 6 }); }
   } else if (key === 'charmfire') {
     // 火の壁。水門の開け方で消える本数が変わる
-    const lit = q.lit || [1, 1, 1, 1], out = ease(span(p, 0.25, 0.85));
+    const lit = q.lit || [1, 1, 1, 1], out = q.byItem ? 0 : ease(span(p, 0.25, 0.85));
     pillar(X - 20, 74, '#7a5058', '#c8603a'); pillar(X + W + 20, 74, '#7a5058', '#c8603a');
     oval(g, cx, by - 2, 58, 15); fill(g, '#2a1418');
     for (let i = 0; i < 4; i++) {
@@ -123,7 +137,7 @@ export function drawGateWall(g, q, p, f, fx) {
         if (fx && !(q.tick % 9)) emit(fx, 'ember', x, by - h, 1, { speed: 1.2, lift: 1.4, color: '#ffc040', size: 4, life: 45 });
       } else { oval(g, x, by - 4, 9, 4); fill(g, '#5a3a3a'); oval(g, x, by - 4, 4, 2); fill(g, `rgba(255,120,40,${0.4 + sin(f * 0.08 + i) * 0.3})`); }
     }
-    if (fx && p > 0.25 && p < 0.9 && !(q.tick % 3)) emit(fx, 'smoke', cx, by - 30, 2, { w: 50, speed: 1, lift: 2, color: '#6a5a68', size: 12, life: 70 });
+    if (fx && !q.byItem && p > 0.25 && p < 0.9 && !(q.tick % 3)) emit(fx, 'smoke', cx, by - 30, 2, { w: 50, speed: 1, lift: 2, color: '#6a5a68', size: 12, life: 70 });
   } else if (key === 'starkey') {
     // 星の鍵穴がある大扉。鍵が差さると光の柱が立ち、扉が開く
     const turn = span(p, 0.1, 0.45), open = ease(span(p, 0.5, 0.92)), h = 190;
@@ -145,7 +159,7 @@ export function drawGateWall(g, q, p, f, fx) {
     if (p < 0.5) { g.beginPath(); g.moveTo(x - 10, y - 43); g.lineTo(x + 10, y - 29); g.moveTo(x + 10, y - 43); g.lineTo(x - 10, y - 29); line(g, '#c03030', 4); } else { g.beginPath(); g.arc(x, y - 36, 8, 0, TAU); line(g, '#2a8a40', 4); }
   } else if (key === 'boots') {
     const x = X - 26, y = by + 8; g.fillStyle = '#5a4048'; g.fillRect(x - 3, y - 24, 6, 26); g.beginPath(); g.roundRect(x - 18, y - 44, 36, 24, 4); fill(g, '#c8a888'); line(g, '#3a2428', 2);
-    for (let i = -1; i <= 1; i++) { g.beginPath(); g.moveTo(x + i * 10, y - 26); g.quadraticCurveTo(x + i * 10 - 5, y - 33, x + i * 10, y - 39); line(g, p < 0.5 ? '#d8481e' : '#3a8ac0', 2.6); }
+    for (let i = -1; i <= 1; i++) { g.beginPath(); g.moveTo(x + i * 10, y - 26); g.quadraticCurveTo(x + i * 10 - 5, y - 33, x + i * 10, y - 39); line(g, '#d8481e', 2.6); }
   }
 }
 

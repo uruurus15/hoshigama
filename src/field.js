@@ -9,6 +9,7 @@ import { drawHero, newHero, poseLen } from './hero.js';
 import { drawGateFloor, drawGateWall, drawGateSky } from './gateart.js';
 import { emit, stepParticles, drawParticles } from './particles.js';
 import { propAt, decorateGround } from './props.js';
+import { drawTraveler, drawCraft } from './traverse.js';
 import { GATE_KIND, GOAL_TEXT, LEVERS } from './gates.js';
 import { iconURL } from './art.js';
 import { RECIPES } from './data.js';
@@ -45,6 +46,8 @@ for (const [look, base, over] of [
 export const gateOf = areaId => AREAS[areaId].gate;
 /** 関門が開く場面(コマ): カメラが寄る → 品が飛ぶ → 閃光 → 景色が変わる → 見せる → 戻る */
 const CUT = { fly: 40, burst: 92, done: 232, hold: 268, end: 310 };
+/** 身につけて通る関門は、通ってみせる分だけ長く映す */
+const DEMO = 90;
 const span = (k, a, b) => Math.max(0, Math.min(1, (k - a) / (b - a)));
 const smooth = t => t * t * (3 - 2 * t);
 const keyIcons = {};
@@ -240,34 +243,82 @@ export class Field {
     this.updateEnemies();
   }
 
+  // ---------- 通り方 ----------
+  byItem(q) { return !this.hooks.state().gates?.[q.key]; }
+  /** 身につけて通る関門の装い(地形が変わる関門は null) */
+  worn(q) {
+    const item = this.byItem(q);
+    return q.key === 'boots' ? 'boots' : q.key === 'raft' ? item ? 'board' : 'raft' : q.key === 'veil' && item ? 'canopy' : q.key === 'charmfire' && item ? 'ward' : null;
+  }
+  /** いまユノがまとうもの */
+  gearNow(open) {
+    const q = this.gate;
+    if (q && open[q.key]) {
+      const dx = this.cx - q.X / T, dy = this.cy - q.Y / T, gear = this.worn(q);
+      if ((gear === 'boots' || gear === 'board' || gear === 'raft') && dx > -0.15 && dx < 2.15 && dy > -0.3 && dy < 2.3) return gear;
+      if (gear === 'canopy' && dx > -2) return gear;
+      if (gear === 'ward' && dx > -1.4 && dx < 3.4 && dy > -2 && dy < 4) return gear;
+    }
+    const c = tileAt(this.area, ...this.tile);
+    return c === 'V' ? 'climb' : c === 'F' ? 'float' : null;
+  }
+  /** 開く場面で、装いを着けて通ってみせる姿(地図の座標)。出ていなければ null */
+  demo() {
+    const c = this.cut, q = this.gate;
+    if (!c || !q || !this.worn(q) || c.t < CUT.done || c.t > CUT.hold + DEMO) return null;
+    const u = smooth(span(c.t, CUT.done + 6, CUT.hold + DEMO - 6));
+    return { x: q.X + T * (-0.8 + 3.6 * u), y: q.Y + T * 1.25 + 14, gear: this.worn(q), walking: u > 0 && u < 1 };
+  }
+  /** 筏や舟板の置き場所: 乗っているあいだは足もと、ほかは近いほうの岸 */
+  mooring(q, gear, d) {
+    const clampX = x => max(q.X + T * 0.6, min(q.X + T * 1.4, x));
+    if (d) return { x: clampX(d.x), y: d.y - 14, moving: d.walking };
+    if (gear === 'raft' || gear === 'board') return { x: clampX(this.cx * T), y: this.cy * T + 8, moving: this.moving };
+    return { x: this.cx * T < q.X + T ? q.X + T * 0.6 : q.X + T * 1.4, y: q.Y + T * 1.1, moving: false };
+  }
+
   // ---------- 関門が開く場面 ----------
-  startCut() { this.stop(); this.moving = false; const q = this.gate; q.done = {}; q.tick = 0; this.cut = { t: 0 }; this.face(q.X + T - this.cx * T, q.Y + T - this.cy * T); this.hooks.onCutscene(q.key, 'start'); }
-  skipCut() { if (this.cut && this.cut.t < CUT.done) { this.cut.t = CUT.done - 1; this.sparks = []; } }
+  startCut() { this.stop(); this.moving = false; const q = this.gate; q.done = {}; q.tick = 0; q.byItem = this.byItem(q); this.cut = { t: 0 }; this.ghost = newHero(); this.face(q.X + T - this.cx * T, q.Y + T - this.cy * T); this.hooks.onCutscene(q.key, 'start'); }
+  skipCut() { if (this.cut && this.cut.t < CUT.done) { this.cut.t = CUT.done - 1; this.sparks = []; this.ghost = newHero(); } }
   updateCut() {
     const c = this.cut, q = this.gate, gx = q.X + T, gy = q.Y + T; c.t++; q.tick++;
     this.moving = false;
+    const [tx, ty] = this.flyTarget(q), extra = this.worn(q) ? DEMO : 0;
     if (c.t > CUT.fly && c.t < CUT.burst) {
-      const u = span(c.t, CUT.fly, CUT.burst), [x, y] = this.flyPos(u);
-      emit(this.sparks, 'mote', x, y, 2, { speed: 0.8, color: ['#fff2a0', '#c8e8ff'], size: 4, life: 30 });
-      if (c.t > CUT.burst - 24) { const a = Math.random() * TAU; emit(this.sparks, 'spark', gx + cos(a) * 90, gy - 40 + sin(a) * 90, 2, { angle: a + PI, spread: 0.1, speed: 6, gravity: 0, color: '#fff0a0', size: 4, life: 18 }); }
+      const u = span(c.t, CUT.fly, CUT.burst);
+      if (q.byItem) { const [x, y] = this.flyPos(u); emit(this.sparks, 'mote', x, y, 2, { speed: 0.8, color: ['#fff2a0', '#c8e8ff'], size: 4, life: 30 }); }
+      // 仕掛けで開けたときは、仕掛けから関門へ力が集まる
+      else for (const d of this.devices) { const k = (u * 2 + d.x * 0.13) % 1, x0 = d.x * T + T / 2, y0 = d.y * T + 6; emit(this.sparks, 'mote', x0 + (tx - x0) * k, y0 + (ty - y0) * k - sin(k * PI) * 70, 1, { speed: 0.6, color: ['#fff2a0', '#c8ffe8'], size: 5, life: 26 }); }
+      if (c.t > CUT.burst - 24) { const a = Math.random() * TAU; emit(this.sparks, 'spark', tx + cos(a) * 90, ty + sin(a) * 90, 2, { angle: a + PI, spread: 0.1, speed: 6, gravity: 0, color: '#fff0a0', size: 4, life: 18 }); }
     }
     if (c.t === CUT.burst) {
       this.shake = 13;
-      emit(this.sparks, 'ring', gx, gy - 30, 3, { speed: 0, size: 12, color: '#fff6c0', life: 38, delay: 14 });
-      emit(this.sparks, 'spark', gx, gy - 40, 44, { speed: 9, color: ['#fff6c0', '#ffd060', '#ffffff'], size: 5, life: 46 });
-      emit(this.sparks, 'twinkle', gx, gy - 40, 26, { speed: 5, color: ['#ffffff', '#c8e8ff'], size: 8, life: 70 });
+      emit(this.sparks, 'ring', tx, ty, 3, { speed: 0, size: 12, color: '#fff6c0', life: 38, delay: 14 });
+      emit(this.sparks, 'spark', tx, ty, 44, { speed: 9, color: ['#fff6c0', '#ffd060', '#ffffff'], size: 5, life: 46 });
+      emit(this.sparks, 'twinkle', tx, ty, 26, { speed: 5, color: ['#ffffff', '#c8e8ff'], size: 8, life: 70 });
       this.hooks.onCutscene(q.key, 'burst');
     }
     if (c.t > CUT.burst && c.t < CUT.done && c.t % 22 === 0) this.shake = Math.max(this.shake, 3);
     if (c.t === CUT.done) {
-      emit(this.sparks, 'twinkle', gx, gy - 20, 40, { w: 90, h: 70, speed: 2, lift: 1, color: ['#fff6b0', '#ffffff', '#ffc8e0'], size: 8, life: 80, delay: 30 });
-      emit(this.sparks, 'petal', gx, gy - 90, 36, { w: 110, h: 20, speed: 2.4, color: ['#ffc4da', '#fff6d8', '#ffe05a'], size: 6, life: 110, delay: 30 });
+      emit(this.sparks, 'twinkle', gx, gy - 20, 40, { w: 90, h: 70, speed: 2, lift: 1, color: ['#fff6b0', '#ffffff'], size: 8, life: 80, delay: 30 });
       this.hooks.onCutscene(q.key, 'done');
     }
-    if (c.t >= CUT.end) { this.cut = null; this.hooks.onCutscene(q.key, 'end'); }
+    if (c.t >= CUT.end + extra) { this.cut = null; this.hooks.onCutscene(q.key, 'end'); }
   }
-  /** 鍵の品が手もとから関門へ飛ぶ道すじ */
-  flyPos(u) { const x0 = this.cx * T, y0 = this.cy * T - 50, x1 = this.gate.X + T, y1 = this.gate.Y + T - 60, k = smooth(u); return [x0 + (x1 - x0) * k, y0 + (y1 - y0) * k - sin(u * PI) * 130]; }
+  /** 品や力が向かう先 */
+  flyTarget(q) {
+    const by = q.Y + q.H, cx = q.X + T;
+    if (q.byItem && this.worn(q)) return [this.cx * T, this.cy * T - 26];
+    const dy = { lantern: -108, bell: -168, ember: -14, starkey: -88, charmfire: -50, veil: -90 }[q.key];
+    return [cx, dy != null ? by + dy : q.Y + T];
+  }
+  /** 鍵の品の飛ぶ道すじ: 身につける品はユノへ降り、ほかは手もとから関門へ */
+  flyPos(u) {
+    const q = this.gate, [x1, y1] = this.flyTarget(q), k = smooth(u);
+    if (this.worn(q)) return [x1 + sin(k * PI * 3) * 26 * (1 - k), y1 - 150 * (1 - k)];
+    const x0 = this.cx * T, y0 = this.cy * T - 50;
+    return [x0 + (x1 - x0) * k, y0 + (y1 - y0) * k - sin(u * PI) * 130];
+  }
 
   updateEnemies() {
     for (const e of this.enemies) {
@@ -295,9 +346,10 @@ export class Field {
   // ---------- 地面(一度だけ描く) ----------
   buildGround() {
     const a = AREAS[this.area], look = a.look || a.theme;
-    const map = a.map.map(r => r.replace(/[IZ]/g, '~').replace(/[RVFXDMQ]/g, ',')), seed = a.map.join('').length % 97 + this.area.length * 17;
+    const wet = a.gate === 'plank' || a.gate === 'raft' || a.gate === 'boots', rows = wet ? a.map.map(r => r.replace(/G/g, '~')) : a.map;
+    const map = rows.map(r => r.replace(/[IZ]/g, '~').replace(/[RVFXDMQ]/g, ',')), seed = a.map.join('').length % 97 + this.area.length * 17;
     this.ground = paintGround(map, THEMES[look], look, T, seed);
-    decorateGround(this.ground.getContext('2d'), a.map, look, T, seed);
+    decorateGround(this.ground.getContext('2d'), rows, look, T, seed);
   }
 
   draw(g, cw, ch) {
@@ -310,7 +362,8 @@ export class Field {
     const q = this.gate, cut = this.cut;
     let cx = camX, cy = camY;
     if (cut) {
-      const k = smooth(span(cut.t, 0, CUT.fly)) * (1 - smooth(span(cut.t, CUT.hold, CUT.end)));
+      const worn = this.worn(q), hold = CUT.hold + (worn ? DEMO : 0), go = worn && q.byItem ? span(cut.t, CUT.burst + 30, CUT.done - 20) : span(cut.t, 0, CUT.fly);
+      const k = smooth(go) * (1 - smooth(span(cut.t, hold, hold + CUT.end - CUT.hold)));
       const tx = mw <= cw ? camX : max(0, min(mw - cw, q.X + T - cw / 2)), ty = mh <= ch ? camY : max(-40, min(mh - ch, q.Y + T - ch / 2 - 20));
       cx = round(camX + (tx - camX) * k); cy = round(camY + (ty - camY) * k);
     }
@@ -320,15 +373,20 @@ export class Field {
     g.fillStyle = '#1a1430'; g.fillRect(0, 0, cw, ch);
     g.save(); g.translate(-view[0], -view[1]); g.drawImage(this.ground, 0, 0);
     const items = [], x0 = max(0, floor(view[0] / T) - 1), x1 = min(this.W, floor((view[0] + cw) / T) + 2), y0 = max(0, floor(view[1] / T) - 1), y1 = min(this.H, floor((view[1] + ch) / T) + 3);
-    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (map[y][x] === 'Z') this.drawLava(g, x, y);
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (map[y][x] === 'Z' || (map[y][x] === 'G' && a.gate === 'boots')) this.drawLava(g, x, y);
     // 関門: 開き具合 p(0 = 閉じている、1 = 開いた)
-    let p = 0;
+    let p = 0, d = null, gear = this.gearNow(open);
     if (q) {
       p = cut ? span(cut.t, CUT.burst, CUT.done) : open[q.key] ? 1 : 0;
       if (q.key === 'charmfire') { const s = this.hooks.state(); q.lit = !s.gates?.[q.key] && s.gateProg?.[q.key] || [1, 1, 1, 1]; }
+      q.byItem = this.byItem(q); d = this.demo();
       const fxList = cut ? this.sparks : null;
       drawGateFloor(g, q, p, f, fxList);
-      items.push({ y: q.Y + 14, d: () => drawGateWall(g, q, p, f, fxList) });
+      if (q.key === 'raft' && p > 0) { const m = this.mooring(q, gear, d); drawCraft(g, m.x, m.y, this.byItem(q) ? 'board' : 'raft', f, span(p, 0.05, 0.9), m.moving); }
+      // 護符でくぐるときは、炎をユノのうしろに描く
+      items.push({ y: gear === 'ward' || d?.gear === 'ward' ? q.Y - 1 : q.Y + 14, d: () => drawGateWall(g, q, p, f, fxList) });
+      // 舟板は装いの側でも描かない(上で描いている)
+      if (d) items.push({ y: d.y, d: () => { g.save(); drawTraveler(g, this.ghost, d.x, d.y, { dir: 'right', pose: d.walking ? 'walk' : 'idle', f, scale: 2.1 }, d.gear === 'board' || d.gear === 'raft' ? 'raft' : d.gear, f); g.restore(); } });
     }
     for (const [i, d] of this.devices.entries()) items.push({ y: d.y * T + T - (d.c === 'M' ? T : 0), d: () => this.drawDevice(g, d, i) });
     const spots = landmarkSpots(map), hidden = (x, y) => spots.some(([lx, ly]) => abs(x - lx) <= 1 && y - ly >= -1 && y - ly <= 1);
@@ -365,7 +423,7 @@ export class Field {
       const p = this.pose, pose = p ? p.name : this.moving ? 'walk' : 'idle';
       let dir = this.dir;
       if (p && p.name !== 'pick' && (dir === 'up' || dir === 'down')) dir = p.at[0] + 0.5 >= this.cx ? 'right' : 'left';
-      drawHero(g, this.hero, HX, HY, { dir, pose, k: p ? p.t / p.len : 0, f: p ? p.t + f : this.moving && this.run ? f * 1.6 : f, scale: 2.1 });
+      drawTraveler(g, this.hero, HX, HY, { dir, pose, k: p ? p.t / p.len : 0, f: p ? p.t + f : this.moving && this.run ? f * 1.6 : f, scale: 2.1 }, gear === 'board' ? 'raft' : gear, f);
     } });
     items.sort((p, q) => p.y - q.y).forEach(i => i.d());
     for (const p of this.fx) {
@@ -382,7 +440,8 @@ export class Field {
       if (look === 'onsen') glow(g, X + sin(f * 0.02 + x) * 8, Y - k * 46, 18 + k * 22, '#ffffff', 0.5 * sin(k * PI));
       else for (const [dx, dy, r] of [[0, 0, 17], [18, 4, 13], [-17, 5, 12]]) glow(g, X + dx + sin(k * TAU) * 22, Y + dy, r * 1.5, '#ffffff', 0.85);
     }
-    if (q) drawGateSky(g, q, p, f, mw, mh);
+    if (q?.key === 'veil' && this.byItem(q)) this.drawStorm(g, q, f, mw, mh, view, cw, ch, [gear === 'canopy' && [HX, HY], d && [d.x, d.y]].filter(Boolean));
+    else if (q) drawGateSky(g, q, p, f, mw, mh);
     drawParticles(g, this.sparks);
     this.air(g, th.air, view[0], view[1], cw, ch, HX, HY);
     this.light(g, a.theme, view[0], view[1], cw, ch);
@@ -425,13 +484,28 @@ export class Field {
   }
 
   // ---------- 関門まわり ----------
+  /** 天幕で渡るときは砂嵐は止まない。天幕のまわりだけ、風がよける */
+  drawStorm(g, q, f, mw, mh, view, cw, ch, holes) {
+    const cv = (this.skyCv ||= document.createElement('canvas'));
+    if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
+    const s = cv.getContext('2d');
+    s.setTransform(1, 0, 0, 1, 0, 0); s.clearRect(0, 0, cw, ch); s.translate(-view[0], -view[1]);
+    drawGateSky(s, q, 0, f, mw, mh);
+    s.globalCompositeOperation = 'destination-out';
+    for (const [x, y] of holes) { const r = s.createRadialGradient(x, y - 45, 40, x, y - 45, 190); r.addColorStop(0, 'rgba(0,0,0,0.96)'); r.addColorStop(1, 'rgba(0,0,0,0)'); s.fillStyle = r; s.fillRect(x - 190, y - 235, 380, 380); }
+    s.globalCompositeOperation = 'source-over';
+    g.drawImage(cv, view[0], view[1]);
+    // 天幕に当たってそれる砂
+    for (const [x, y] of holes) for (let i = 0; i < 5; i++) { const u = (f * 0.03 + i / 5) % 1, a = PI * (0.62 + u * 0.76); g.beginPath(); g.arc(x, y - 55, 74 + (i % 2) * 10, a - 0.28, a); line(g, `rgba(255,236,190,${sin(u * PI)})`, 2.4); }
+  }
   drawLava(g, x, y) {
     const X = x * T, Y = y * T, f = this.f;
+    const lava = tx => { const c = tileAt(this.area, tx, y); return c === 'Z' || (c === 'G' && gateOf(this.area) === 'boots'); };
     g.fillStyle = grad(g, X, 0, X + T, 0, 0, '#e8501a', 0.5, '#ff8a20', 1, '#d83c14'); g.fillRect(X, Y, T + 1, T + 1);
     for (let i = 0; i < 3; i++) { const k = (f * 0.007 + hash(x + i, y)) % 1; oval(g, X + 6 + hash(x, y + i) * (T - 12), Y + 6 + hash(x + i * 3, y) * (T - 12), 2 + k * 8, 1.4 + k * 5); fill(g, `rgba(255,230,120,${0.85 * (1 - k)})`); }
     oval(g, X + T / 2 + sin(f * 0.02 + y) * 9, Y + T / 2 + cos(f * 0.017 + x) * 9, 15, 8); fill(g, 'rgba(120,24,16,0.42)');
-    if (tileAt(this.area, x - 1, y) !== 'Z') { g.fillStyle = '#3a1c20'; g.fillRect(X, Y, 5, T); }
-    if (tileAt(this.area, x + 1, y) !== 'Z') { g.fillStyle = '#3a1c20'; g.fillRect(X + T - 5, Y, 5, T); }
+    if (!lava(x - 1)) { g.fillStyle = '#3a1c20'; g.fillRect(X, Y, 5, T); }
+    if (!lava(x + 1)) { g.fillStyle = '#3a1c20'; g.fillRect(X + T - 5, Y, 5, T); }
     if (hash(x, y) > 0.6 && !((f + x * 31 + y * 17) % 40)) emit(this.sparks, 'ember', X + T / 2, Y + T / 2, 1, { w: 18, h: 18, speed: 0.6, lift: 1, color: '#ffc040', size: 3.6, life: 50 });
   }
   /** 灯籠・鳴り石・レバー・番人の風の碑 */
@@ -480,12 +554,20 @@ export class Field {
     g.beginPath(); g.roundRect(x - w / 2, y - 26, w, 52, 14); fill(g, 'rgba(30,18,56,0.9)'); line(g, '#ffd878', 2.4);
     g.beginPath(); g.moveTo(x - 10, y + 26); g.lineTo(x, y + 40); g.lineTo(x + 10, y + 26); fill(g, 'rgba(30,18,56,0.9)');
     glow(g, x - w / 2 + 30, y, 30, '#fff0b0', 0.5);
-    const img = keyIcon(q.key); if (img.complete && img.naturalWidth) g.drawImage(img, x - w / 2 + 10, y - 20, 40, 40);
+    const img = keyIcon(q.key);
+    if (kind !== 'craft') this.label(g, '!', x - w / 2 + 30, y + 11, 32, '#ffd35c');
+    else if (img.complete && img.naturalWidth) g.drawImage(img, x - w / 2 + 10, y - 20, 40, 40);
     this.label(g, text, x + 24, y + 5, 14, '#fff');
+  }
+  headline(q) {
+    const item = q.byItem;
+    return { plank: '橋が直った!', lantern: '霧が晴れた!', raft: item ? '舟板で水の上を渡れる!' : '筏が組み上がった!', boots: '靴を履けば、溶岩の上を歩ける!', veil: item ? '天幕があれば、砂嵐の中を歩ける!' : '砂嵐がやんだ!',
+      bell: '扉の封じが解けた!', ember: '熾火が厚い氷を融かした!', charmfire: item ? '護符があれば、火の中をくぐれる!' : '火が消えた!', starkey: '塔の扉が開いた!' }[q.key];
   }
   drawCutFront(g, view, cw, ch) {
     const t = this.cut.t, q = this.gate;
-    if (t > CUT.fly && t < CUT.burst) {
+    const extra = this.worn(q) ? DEMO : 0, hold = CUT.hold + extra, end = CUT.end + extra;
+    if (q.byItem && t > CUT.fly && t < CUT.burst) {
       const u = span(t, CUT.fly, CUT.burst), [x, y] = this.flyPos(u), img = keyIcon(q.key), sz = 44 + sin(u * PI) * 30;
       g.save(); g.globalCompositeOperation = 'lighter'; glow(g, x, y, 50 + u * 50, '#fff0a0', 0.8);
       g.translate(x, y); g.rotate(this.f * 0.05); for (let i = 0; i < 8; i++) { g.rotate(TAU / 8); g.beginPath(); g.moveTo(-4, 0); g.lineTo(0, -40 - u * 50); g.lineTo(4, 0); fill(g, 'rgba(255,240,170,0.35)'); } g.restore();
@@ -494,12 +576,12 @@ export class Field {
     const flash = t >= CUT.burst ? max(0, 1 - (t - CUT.burst) / 24) : 0;
     if (flash) { g.fillStyle = `rgba(255,252,230,${flash * 0.9})`; g.fillRect(view[0] - 20, view[1] - 20, cw + 40, ch + 40); }
     // 上下の黒い帯と、開いたあとの見出し
-    const bar = 46 * smooth(span(t, 0, 24)) * (1 - smooth(span(t, CUT.hold, CUT.end)));
+    const bar = 46 * smooth(span(t, 0, 24)) * (1 - smooth(span(t, hold, end)));
     g.fillStyle = '#0a0618'; g.fillRect(view[0] - 20, view[1] - 20, cw + 40, bar + 20); g.fillRect(view[0] - 20, view[1] + ch - bar, cw + 40, bar + 20);
-    if (t > CUT.done && t < CUT.end - 10) {
+    if (t > CUT.done && t < end - 10) {
       const k = smooth(span(t, CUT.done, CUT.done + 16));
-      g.globalAlpha = k * (1 - span(t, CUT.hold, CUT.end - 10));
-      this.label(g, '道が開けた!', view[0] + cw / 2, view[1] + 120 - (1 - k) * 30, 38, '#fff2a0'); g.globalAlpha = 1;
+      g.globalAlpha = k * (1 - span(t, hold, end - 10));
+      this.label(g, this.headline(q), view[0] + cw / 2, view[1] + 120 - (1 - k) * 30, 38, '#fff2a0'); g.globalAlpha = 1;
     }
   }
 
@@ -511,7 +593,7 @@ export class Field {
     this.shake = tile === 'R' ? 14 : 6;
     emit(L, 'ring', X, Y, 2, { speed: 0, size: 10, color: '#fff6c0', life: 34, delay: 10 });
     if (tile === 'R') { emit(L, 'shard', X, Y - 20, 34, { speed: 7, lift: 3, color: ['#b8a090', '#8a7060', '#d8c4a8'], size: 8, life: 70 }); emit(L, 'smoke', X, Y - 10, 18, { w: 20, speed: 3, color: '#c8b8a8', size: 13, life: 80 }); emit(L, 'spark', X, Y - 20, 30, { speed: 8, color: ['#ffd060', '#ff8030'], size: 5, life: 40 }); }
-    else if (tile === 'V') { emit(L, 'petal', X, Y, 40, { w: 20, h: 40, speed: 3, lift: 2, color: ['#8ad06a', '#5aa848', '#c8f0a0'], size: 7, life: 90, delay: 24 }); emit(L, 'twinkle', X, Y - 20, 20, { h: 40, speed: 2, color: '#e8ffc0', size: 7, delay: 30 }); }
+    else if (tile === 'V') { emit(L, 'spark', X, Y, 26, { w: 16, h: 40, speed: 4, color: ['#fff2c0', '#ffb060'], size: 4, life: 34 }); emit(L, 'twinkle', X, Y - 20, 20, { h: 40, speed: 2, color: '#e8ffc0', size: 7, delay: 30 }); }
     else if (tile === 'I') { emit(L, 'shard', X, Y, 22, { speed: 5, lift: 2, color: ['#e8fbff', '#a8dcf8'], size: 6, life: 60 }); emit(L, 'twinkle', X, Y, 30, { w: 30, h: 30, speed: 3, color: ['#ffffff', '#bfe8ff'], size: 8, life: 60, delay: 20 }); emit(L, 'steam', X, Y, 12, { w: 26, speed: 1.4, color: '#e8f8ff', size: 11, life: 70 }); }
     else { emit(L, 'mote', X, Y + 20, 34, { w: 18, speed: 1.4, lift: 3, color: ['#d0fff0', '#a0e8ff'], size: 4, life: 70, delay: 30 }); emit(L, 'petal', X, Y + 20, 16, { speed: 2, lift: 3.4, color: '#d8f8e0', size: 5, life: 70, delay: 20 }); }
   }
@@ -522,7 +604,7 @@ export class Field {
       if (u < 0.3) glow(g, X, Y, 40 + u * 220, '#ffd080', 1 - u / 0.3);
       for (let i = 0; i < 14; i++) { const an = i * 2.4, d = u * (50 + (i % 4) * 22); g.save(); g.translate(X + cos(an) * d, Y + sin(an) * d * 0.6 - sin(u * PI) * (26 + i % 5 * 8)); g.rotate(u * 9 + i); g.beginPath(); g.moveTo(-7, 4); g.lineTo(0, -7); g.lineTo(8, 3); g.closePath(); fill(g, '#9a8070'); line(g, '#33241e', 1.4); g.restore(); }
     } else if (p.ob === 'V') {
-      for (let i = 0; i < 12; i++) { const k = min(1, u * 1.8), yy = Y + 20 - k * (i * 9); oval(g, X + sin(i * 1.3 + u * 6) * 14, yy, 7, 3.6, i); fill(g, '#7acc60'); line(g, '#2a5428', 1.2); }
+      for (let i = 0; i < 4; i++) { const k = min(1, max(0, u * 2.4 - i * 0.3)); if (k) for (let n = 0; n < 3; n++) { const dx = (i % 2 ? 6 : -12) + n * 5; g.beginPath(); g.moveTo(X + dx, Y + 22 - i * 16); g.lineTo(X + dx - 3, Y + 22 - i * 16 + 13 * k); line(g, '#fff6d0', 2.6); } }
     } else if (p.ob === 'I') {
       for (let i = 0; i < 3; i++) { const k = max(0, u * 1.6 - i * 0.2); g.beginPath(); g.ellipse(X, Y, k * 70, k * 32, 0, 0, TAU); line(g, '#eaffff', 4 * (1 - u) + 1); }
       for (let i = 0; i < 8; i++) { const an = i / 8 * TAU; star(g, X + cos(an) * u * 62, Y + sin(an) * u * 34, 9 * (1 - u) + 2, 0.25, 6, an); fill(g, '#ffffff'); }
@@ -561,7 +643,8 @@ export class Field {
         g.beginPath(); g.moveTo(X + dx, Y0); g.quadraticCurveTo(X + dx + sw * 2, Y0 + T / 2, X + dx + sw, Y0 + T); line(g, '#3f7a3a', 4);
         for (let k = 0; k < 3; k++) { oval(g, X + dx + sw + (k % 2 ? 6 : -6), Y0 + 8 + k * 15, 6, 3.4, k % 2 ? 0.6 : -0.6); fill(g, '#6ab45a'); line(g, '#2a5428', 1); }
       }
-      if (open) for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(X - 13, Y0 + 12 + i * 15); g.lineTo(X + 11, Y0 + 12 + i * 15); line(g, '#4a3020', 5); line(g, '#c8955a', 2.6); }
+      // 崖はそのまま。開いたあとは、靴の爪の跡が残る
+      if (open) for (let i = 0; i < 4; i++) { const dx = i % 2 ? 8 : -10, dy = 8 + i * 12; for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(X + dx + k * 4, Y0 + dy); g.lineTo(X + dx + k * 4 - 2, Y0 + dy + 8); line(g, 'rgba(255,240,215,0.75)', 1.6); } }
       hint();
     } else if (c === 'I') {
       if (open) {
@@ -569,15 +652,15 @@ export class Field {
         g.beginPath(); g.moveTo(X0 + 8, Y0 + 30); g.lineTo(X0 + 22, Y0 + 12); g.moveTo(X0 + 28, Y0 + 38); g.lineTo(X0 + 40, Y0 + 22); line(g, 'rgba(255,255,255,0.9)', 2.4);
         const k = (f * 0.01 + hash(x, y)) % 1; if (k < 0.2) { star(g, X + 10, Y - T + 14, sin(k * 5 * PI) * 7, 0.2, 4); fill(g, '#fff'); }
       } else {
-        // 渡れそうな浅瀬の跡: 沈んだ飛び石がのぞく
-        for (const [dx, dy, r] of [[-7, 12, 9], [8, 27, 7], [-4, 40, 8]]) { const bob = sin(f * 0.05 + dy) * 1.2; oval(g, X + dx, Y0 + dy + bob, r, r * 0.55); fill(g, 'rgba(190,205,200,0.75)'); line(g, 'rgba(40,80,110,0.8)', 1.6); }
+        // 深い水が流れている
         for (let i = 0; i < 2; i++) { const k = (f * 0.012 + i * 0.5 + hash(x, y)) % 1; g.beginPath(); g.ellipse(X, Y - T / 2, 5 + k * 18, 2 + k * 7, 0, 0, TAU); line(g, `rgba(255,255,255,${0.8 * (1 - k)})`, 2); }
         hint();
       }
     } else if (c === 'F') {
       this.drawChasm(g, x, y, X, Y);
-      if (open) { g.beginPath(); g.rect(X0 + 6, Y0, T - 12, T); fill(g, 'rgba(190,240,230,0.35)'); for (let i = 0; i < 3; i++) { const k = (f * 0.02 + i / 3) % 1; g.beginPath(); g.ellipse(X, Y0 + T - k * T, 17 - k * 5, 5, 0, 0, TAU); line(g, `rgba(235,255,250,${sin(k * PI)})`, 2.4); } }
-      else { for (let i = 0; i < 4; i++) { const k = (f * 0.025 + i / 4) % 1; oval(g, X + sin(k * 9 + i) * 14, Y0 + T - k * T, 5 * (1 - k) + 1.5, 2.4, k * 4); fill(g, `rgba(190,240,220,${sin(k * PI)})`); } hint(); }
+      // 吹き上げる風は、開く前も後も同じ。羽を持ったユノが、この風に乗る
+      for (let i = 0; i < 4; i++) { const k = (f * 0.025 + i / 4) % 1; oval(g, X + sin(k * 9 + i) * 14, Y0 + T - k * T, 5 * (1 - k) + 1.5, 2.4, k * 4); fill(g, `rgba(190,240,220,${sin(k * PI)})`); }
+      hint();
     }
   }
 
