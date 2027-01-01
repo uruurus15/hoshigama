@@ -1,5 +1,6 @@
 // battle.js — タイムライン式の戦闘(画面に依存しない)。道具は使っても減らず、CC(結晶)を払って使う。
 import { ENEMIES, RECIPES, TRAITS, traitEff, lvOf } from './data.js';
+import { WEAPON_TYPES } from './data/gear.js';
 import { heroStats, find, pouchSize, allyStats, bondLevel } from './game.js';
 
 export const CC_MAX = 10;
@@ -161,8 +162,9 @@ export function act(b, a, rnd = Math.random) {
   if (b.over) return events;
   if (p.regenE) heal(b, h.maxhp * p.regenE / 100, events);
   const atk = h.atk * (1 + (h.atkN ? h.atkUp : 0) / 100);
+  const wt = h.wtype;
   const strike = (amount, o = {}) => {
-    const crit = rnd() * 100 < (p.critE || 0) + (h.critN ? h.critUp : 0);
+    const crit = rnd() * 100 < (p.critE || 0) + (h.critN ? h.critUp : 0) + (wt === 'blade' ? 10 : 0);
     const boost = 1 + ((target.boss ? p.bossE || 0 : 0) + (target.broken ? p.brokenE || 0 : 0)) / 100;
     const dealt = hit(b, target, amount * boost, events, { ...o, crit, critDmg: p.critDmg });
     if (p.leech) heal(b, dealt * p.leech / 100, events);
@@ -170,10 +172,22 @@ export function act(b, a, rnd = Math.random) {
   // ユノの殴り・突きでは、敵の防御は半分だけ効く。序盤は攻撃(14〜30)に防御(8〜22)が重く、
   // 殴りの大半を削られて主との戦いが28〜30手まで延びていたため。終盤は攻撃が防御を大きく
   // 上回るので効き目は小さい。道具・仲間の傷は別計算のまま
-  const def = defOfEnemy(target, p.pierceE || 0) * 0.5;
-  if (a.type === 'attack') { strike(Math.max(atk * 0.3, (atk * 1.5 - def) * vary(rnd) + atk * 0.15), { brk: Math.round(target.brMax * (p.brkE || 0) / 1000) }); b.cc = Math.min(CC_MAX, b.cc + 2 + (p.ccHit || 0)); }
-  if (a.type === 'skill') { b.cc -= SKILL_COST; strike(Math.max(atk * 0.8, (atk * 3.2 - def) * vary(rnd) + atk * 0.3) * (1 + (p.skillUp || 0) / 100), { brk: Math.round(target.brMax * 0.3 * (1 + (p.brkE || 0) / 100)) }); }
-  if (a.type === 'guard') { h.guard = true; b.cc = Math.min(CC_MAX, b.cc + 3); cost = 0.7; events.push({ type: 'guard' }); }
+  const def = wt === 'spear' ? 0 : defOfEnemy(target, p.pierceE || 0) * 0.5;
+  if (a.type === 'attack') {
+    const mul = WEAPON_TYPES[wt]?.mul ?? 1, hits = wt === 'blade' ? 2 : 1;
+    const brk = Math.round(target.brMax * ((p.brkE || 0) / 1000 + (wt === 'hammer' ? 0.12 : 0)));
+    for (let i = 0; i < hits && target.hp > 0; i++) strike(Math.max(atk * 0.3, (atk * 1.5 - def) * vary(rnd) + atk * 0.15) * mul, { brk: Math.round(brk / hits) });
+    b.cc = Math.min(CC_MAX, b.cc + 2 + (p.ccHit || 0) + (wt === 'staff' ? 1 : 0));
+  }
+  if (a.type === 'skill') {
+    b.cc -= SKILL_COST;
+    const amount = Math.max(atk * 0.8, (atk * 3.2 - def) * vary(rnd) + atk * 0.3) * (1 + (p.skillUp || 0) / 100);
+    const elem = h.welem || undefined, main = target;
+    strike(amount, { elem, brk: Math.round(main.brMax * 0.3 * (1 + (p.brkE || 0) / 100)) });
+    if (wt === 'spear') for (const e of alive(b)) if (e !== main) hit(b, e, amount * 0.35, events, { elem });
+  }
+  if (wt === 'hammer' && (a.type === 'attack' || a.type === 'skill')) cost = 1.15;
+  if (a.type === 'guard') { h.guard = true; b.cc = Math.min(CC_MAX, b.cc + 3 + (h.atype === 'robe' ? 1 : 0)); cost = 0.7; events.push({ type: 'guard' }); }
   if (a.type === 'item') {
     const it = b.pouch[a.slot];
     b.cc -= itemCost(b, it);
@@ -197,7 +211,7 @@ function allyTurn(b, a, events, rnd) {
   const h = b.hero, foe = () => alive(b).sort((x, y) => (y.broken - x.broken) || x.hp - y.hp)[0];
   const strike = (e, mul, o = {}) => {
     const crit = rnd() * 100 < (a.p.critE || 0);
-    const amount = Math.max(a.atk * 0.3, (a.atk * 1.5 - defOfEnemy(e, a.p.pierceE || 0)) * vary(rnd) + a.atk * 0.15) * mul * (1 + ((e.boss ? a.p.bossE || 0 : 0) + (e.broken ? a.p.brokenE || 0 : 0)) / 100) * (o.elem ? 1 + (a.p['up' + ELEM_KEY[o.elem]] || 0) / 100 : 1);
+    const amount = Math.max(a.atk * 0.3, (a.atk * 1.5 - defOfEnemy(e, a.p.pierceE || 0)) * vary(rnd) + a.atk * 0.15) * mul * (1 + ((e.boss ? a.p.bossE || 0 : 0) + (e.broken ? a.p.brokenE || 0 : 0)) / 100) * (o.elem ? 1 + (a.p['up' + ELEM_KEY[o.elem]] || 0) / 100 : 1) * (h.wtype === 'baton' ? 1.2 : 1);
     const dealt = hit(b, e, amount, events, { ...o, crit, critDmg: a.p.critDmg });
     if (a.p.leech) healAlly(a, dealt * a.p.leech / 100, events);
   };
@@ -254,11 +268,13 @@ function enemyTurns(b, events, rnd) {
       if (mates.length && !big) { let r = rnd() * total - 2; for (let i = 0; i < mates.length && r >= 0; i++) { r -= weights[i]; if (r < 0) aim = mates[i]; } }
       if (big) for (const m of mates) hitAlly(b, next, m, atk * 0.6, el0, events, rnd);
       if (aim) { hitAlly(b, next, aim, atk, el0, events, rnd); checkEnd(b, events); if (b.over) return; continue; }
+      if (h.atype === 'light' && !big && rnd() < 0.15) { events.push({ type: 'dodge', from: next.key }); continue; }
       const def = h.def * (1 + (h.defN ? h.defUp : 0) / 100);
       let dmg = Math.max(Math.ceil(atk * 0.12), Math.round((atk - def * 0.7) * vary(rnd)));
       const el = big || next.turns % 2 === 0 ? next.elem : null;
       if (el) dmg = Math.ceil(dmg * (1 - Math.min(80, p['res' + ELEM_KEY[el]] || 0) / 100));
       if (h.guard) dmg = Math.ceil(dmg * Math.max(0.2, 0.5 - (p.guardUp || 0) / 200));
+      if (big && h.atype === 'heavy') dmg = Math.ceil(dmg * 0.7);
       if (h.barrier > 0) { const used = Math.min(h.barrier, dmg); h.barrier -= used; dmg -= used; events.push({ type: 'barrier', value: used }); }
       h.hp = Math.max(0, h.hp - dmg);
       events.push({ type: 'hurt', from: next.key, value: dmg, big });

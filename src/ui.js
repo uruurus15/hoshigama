@@ -10,6 +10,7 @@ import { EFFECTS } from './data/effects.js';
 import { codexView, fold } from './codex.js';
 import { worldMapImage, SPOT } from './worldmap.js';
 import { ringSVG, gauge } from './mixview.js';
+import { gearTag, WEAPON_TYPES, ARMOR_TYPES, TOOL_TYPES } from './data/gear.js';
 
 export const $ = s => document.querySelector(s);
 export const panel = () => $('#panel');
@@ -176,6 +177,9 @@ export function openMenu(ctx, tab = 'bag') {
       ${['suncharm', 'sunstaff', 'sunmirror'].some(id => s.recipes.includes(id)) ? '<h3>第5章の看板の3品</h3><p>琥珀の耳飾り・陽炎の杖・陽鏡は、どれも砂金の延べを必須の環で使う。陽鏡は磨き硝子、陽炎の杖は琥珀油も要る。1品に砂金の延べをたくさん使うと、残りの品の段が上がらなくなる。陽鏡は戦いの道具で主との戦いで必要になるので、陽鏡を先に作るのがおすすめ。砂金の延べは1回の調合で2個できる。調合画面では、まだの看板の品に要る数と手持ちの数が見られる。</p>' : ''}
       <h3>品質のしくみ</h3><p>品質 = 投入した品の品質の<b>平均</b> + 調合の環の加算 + 引き継いだ特性の加算。上限を超えた分は切り捨て。<br>作った中間素材をもう一度入れると、平均そのものが上がる。<br>品質が上限を30以上あふれると「<b>大成功</b>」になる。中間素材はもう1個でき、ほかの品はSPが1.5倍になる。心得「仕上げの技」を取ると、大成功に要るあふれが10ずつ(最大20)少なくなる。</p>
       <h3>戦いの心得</h3><p>心得には戦いのものもある。「研いだ技」はユノの攻撃を、「鍛えた体」はユノの体力と防御を上げる。装備や仲間とは別に、ユノそのものが強くなる。</p>
+      <h3>杖・服・道具の型</h3><p>同じくらいの数値でも、型で戦い方や集め方が変わる。型は品の説明の【 】で分かる。</p>
+      ${[['杖', WEAPON_TYPES], ['服', ARMOR_TYPES], ['採取道具', TOOL_TYPES]].map(([n, types]) => `<p><b>${n}</b><br>${Object.values(types).map(t => `${t.name}: ${t.desc}`).join('<br>')}</p>`).join('')}
+      <p>杖の星くず突きは、札に書かれた属性になる。敵の弱点に合う杖を持っていくと、傷が増えて崩しやすい。</p>
       <h3>依頼ボード</h3><p>ノートの「依頼」には、村や旅先の人たちからの頼みごとが並ぶ。品を納めると SP やジェムがもらえ、頼みを終えるたびに次の頼みが届く。章が進むと依頼主が増え、2周目以降にだけ現れる依頼主もいる。</p><p>第2章からは、旬の分類の品を納める繰り返しの依頼も並ぶ。何度でも納められるが、同じ分類を納め続けると、その章のあいだ相場が下がって報酬も減る。</p>
       <h3>相場</h3><p>分類ごとに相場があり、第何章かと天気で変わる。相場が高い分類の品を依頼で納めると SP・ジェムが増え、ジェムに還すときも少し多くもらえる。同じ分類を納めたり還したりし続けると、この章のあいだ少し下がる。周回を重ねると、相場の基準が少しずつ上がる。ノートの「相場」でいまの倍率が見られる。</p>
       <h3>よろず屋</h3><p>アトリエの休憩メニューから「よろず屋」に入れる。SPで素材を買える。価格は相場で変わる。売ることはできない。心得「値切り上手」を取ると、値段が10%ずつ(最大20%)安くなる。中間素材も並ぶ(手間賃で2倍)。看板の品に要る中間素材(砂金の延べ・琥珀油・磨き硝子)は第6章から並ぶ。</p>
@@ -289,7 +293,7 @@ export function openMix(ctx, recipeId = null, rebuild = null) {
         .sort((a, b) => byCat(b) - byCat(a) || !!s.favR[b] - !!s.favR[a] || RECIPES[b].tier - RECIPES[a].tier);
     };
     const count = k => s.recipes.filter(id => RECIPES[id].kind === k).length;
-    const cards = () => match().map(id => { const r = RECIPES[id]; return `<div class="card recipe k-${r.kind}" data-act="pick" data-arg="${id}">${img(id)}<div><b>${r.name}</b> ${star(s, id, 'favR')} ${!s.won && ch.key === id ? '<span class="tag">目標</span>' : ''}${have(id) ? `<span class="count">所持${have(id)}</span>` : ''}<br>${made2(id).map(c => `<span class="tag">${CATS[c]}</span>`).join('')}${madeTags(id)}<br><span class="sub">${r.desc}</span>${GEAR_KINDS.includes(r.kind) ? baseRange(id) : fxNames(id)}<br><span class="sub">${r.rings.filter(g => g.ess).map(g => needName(g.need)).join(' + ')}${s.made[id] ? ` ・ 最高 ${s.made[id]}` : ''}</span></div></div>`; }).join('') || `<p class="sub">${kind === 'fav' ? 'レシピの ★ を押すと、ここに並ぶ。' : 'この種類のレシピはまだない。心得で覚えるか、素材を手に入れてひらめこう。'}</p>`;
+    const cards = () => match().map(id => { const r = RECIPES[id]; return `<div class="card recipe k-${r.kind}" data-act="pick" data-arg="${id}">${img(id)}<div><b>${r.name}</b> ${gearTag(r) ? `<span class="tag">${gearTag(r)}</span>` : ''} ${star(s, id, 'favR')} ${!s.won && ch.key === id ? '<span class="tag">目標</span>' : ''}${have(id) ? `<span class="count">所持${have(id)}</span>` : ''}<br>${made2(id).map(c => `<span class="tag">${CATS[c]}</span>`).join('')}${madeTags(id)}<br><span class="sub">${r.desc}</span>${GEAR_KINDS.includes(r.kind) ? baseRange(id) : fxNames(id)}<br><span class="sub">${r.rings.filter(g => g.ess).map(g => needName(g.need)).join(' + ')}${s.made[id] ? ` ・ 最高 ${s.made[id]}` : ''}</span></div></div>`; }).join('') || `<p class="sub">${kind === 'fav' ? 'レシピの ★ を押すと、ここに並ぶ。' : 'この種類のレシピはまだない。心得で覚えるか、素材を手に入れてひらめこう。'}</p>`;
     root = keep(root, () => html(`<div class="box full mix list">${head('調合 — 何を作る?', `<input type="search" class="find" data-act="search" placeholder="品・素材の名前や分類で探す" value="${esc(query)}"><span>品質の上限 <span class="q">${G.capOf(s)}</span></span>`)}
       ${chips('kind', [['all', `すべて ${s.recipes.length}`], ['fav', '★お気に入り'], ...KINDS.filter(count).map(k => [k, `${KIND_NAME[k]} ${count(k)}`]), ...(G.bonuses(s).rebuild ? [['rebuild', `リビルド ${made.length}`]] : [])], kind)}
       ${kind === 'material' ? chips('cat', [['all', 'すべての分類'], ...Object.entries(CATS).filter(([c]) => makers(c).length).map(([c, n]) => [c, `${n} ${makers(c).length}`])], cat) : ''}
@@ -410,7 +414,8 @@ export function openMix(ctx, recipeId = null, rebuild = null) {
     }).join('');
     const now = G.heroStats(s), after = G.heroStats({ ...s, inv: [...s.inv.filter(i => i.uid !== rebuild?.uid), { ...made, uid }], equip: { ...s.equip, [rec.kind]: uid } });
     const hero = [['maxhp', '体力'], ['atk', '攻撃'], ['def', '防御'], ['spd', '素早さ']].map(([k, n]) => `${n} ${Math.round(now[k])}${ev.uses && Math.round(after[k]) !== Math.round(now[k]) ? `→<b class="${after[k] > now[k] ? 'good' : 'warn'}">${Math.round(after[k])}</b>` : ''}`).join(' ・ ');
-    return `<table class="gearstats"><tr><th></th><th>基礎値/最大</th><th>できあがり</th><th>装備中</th></tr>${rows}</table>
+    const other = worn && RECIPES[worn.id].desc !== rec.desc ? `<br><span class="sub">装備中: ${RECIPES[worn.id].desc}</span>` : '';
+    return `<p>${rec.desc}${other}</p><table class="gearstats"><tr><th></th><th>基礎値/最大</th><th>できあがり</th><th>装備中</th></tr>${rows}</table>
       <span class="sub">* は品質で伸びる(いま ×${ev.uses ? qScale(made.q).toFixed(2) : '—'}。品質100で×1.00)<br>ユノ: ${hero}</span>`;
   };
 

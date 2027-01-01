@@ -1,4 +1,5 @@
 // recipes.js — レシピ。環は '必須は* 分類.効果' で並べ、属性・必要値・段の値は章から決める
+import { applyGear } from './gear.js';
 import { MATERIALS, CATS } from './materials.js';
 import { EFFECTS } from './effects.js';
 import { MIDS, ITEMS, WEAPONS, ARMORS, CHARMS, TOOLS } from './extra_recipes.js';
@@ -354,6 +355,9 @@ for (const [icon, ids] of Object.entries({
   bell: 'lullaby bellcharm chimebomb bell', ring: 'beads resocharm starcharm dragoncharm', mirror: 'sunmirror mirrorcharm', shell: 'shellcharm suncharm', box: 'blizzard ironward', pouch: 'sporebag leechjar salve',
   hammerstaff: 'staff1b pickstaff', spear: 'harpoon icelance drakestaff', blade: 'sandblade mirrorblade', feather: 'feathercharm',
 })) for (const id of ids.split(' ')) { if (!RECIPES[id]) throw new Error('絵の指定: ' + id); RECIPES[id].icon = icon; }
+
+// 杖・服・採取道具の型(戦い方・集め方の違い)
+applyGear(RECIPES);
 
 // ひらめき: ある品を作る途中で、次の品を思いつく
 for (const [from, to] of [['salve', 'mintdrop'], ['bomb', 'dewbomb'], ['staff1', 'rakestaff'], ['charm', 'beads'], ['frost', 'bubble'], ['gale', 'glowbug'], ['herbtea', 'pearlcure'], ['flare', 'smoke'], ['tonic', 'nectar'], ['chili', 'scorpionneedle'], ['elixir', 'snowwine'], ['nova', 'galaxy']]) {

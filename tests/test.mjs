@@ -569,7 +569,7 @@ test('ユノの殴り・突きでは敵の防御は半分だけ効く', () => {
     act(b, { type }, () => 0.5);
     return 900 - e.hp;
   };
-  assert.equal(dmgOf('attack'), 135, '殴りは(150-30)+15');
+  assert.equal(dmgOf('attack'), 122, '殴りは((150-30)+15)の9割。樫の星杖は術杖');
   assert.equal(dmgOf('skill'), 320, '突きは(320-30)+30');
 });
 test('星喰いの体力は54000', () => {

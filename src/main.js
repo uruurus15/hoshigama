@@ -193,7 +193,7 @@ function go(action) {
     if (ev.type === 'guard') continue;
     const last = anim.queue[anim.queue.length - 1];
     // 敵の一撃は、ユノにも仲間にも同じ動きの中で当たる
-    if (ev.type === 'hurt' || ev.type === 'ahurt') {
+    if (ev.type === 'hurt' || ev.type === 'ahurt' || ev.type === 'dodge') {
       if (last.type === 'enemy' && last.from === ev.from) last.events.push(ev);
       else anim.queue.push({ type: 'enemy', from: ev.from, events: [ev] });
       continue;
@@ -242,6 +242,7 @@ function applyEvents(step) {
     if (ev.type === 'heal') { shownHp = min(battle.hero.maxhp, shownHp + ev.value); pop(HX, HY - 140, '+' + ev.value, '#9fffa8'); sound('heal'); }
     if (ev.type === 'dot') { shownHp = max(0, shownHp - ev.value); pop(HX, HY - 130, STATUS_NAME[ev.st] + ' ' + ev.value, '#e8a0ff', 20); }
     if (ev.type === 'barrier') pop(HX + 40, HY - 150, '防壁 ' + ev.value, '#a8e8ff', 18);
+    if (ev.type === 'dodge') pop(HX, HY - 120, 'かわした', '#c8f0ff', 22);
     if (ev.type === 'revive') { shownHp = ev.value; pop(HX, HY - 150, '立ち上がった', '#ffe58a'); }
     if (ev.type === 'cure') pop(HX, HY - 160, '状態回復', '#c8ffe0', 18);
     if (ev.type === 'hstatus') pop(HX, HY - 160, STATUS_NAME[ev.st], '#ffb0d0', 20);

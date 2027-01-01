@@ -111,11 +111,17 @@ export function heroStats(s) {
     for (const t of it.traits) for (const [k, v] of Object.entries(traitEff(t, lvOf(it, t)))) add(k, v);
     for (const [k, v] of Object.entries(it.grants || {})) add(k, v);
   }
+  // 杖と服の型
+  const gearOf = kind => { const it = s.equip[kind] && find(s, s.equip[kind]); return it ? RECIPES[it.id] : null; };
+  const weapon = gearOf('weapon'), armor = gearOf('armor');
+  st.wtype = weapon?.gtype || null; st.welem = weapon?.gelem || null; st.atype = armor?.gtype || null;
+  if (st.atype === 'robe') add('ccStart', 2);
+  if (st.atype === 'work') add('healUp', 25);
   st.atk += p.atk || 0; st.def += p.def || 0; st.maxhp += p.hp || 0; st.spd += (p.spd || 0) * 0.3;
   // 戦いの心得: 研いだ技は攻撃、鍛えた体は体力・防御を上げる(装備の%加算の前に足す)
   st.atk += b.atk || 0; st.def += b.def || 0; st.maxhp += b.hp || 0;
   st.atk = Math.round(st.atk * (1 + (p.atkP || 0) / 100)); st.def = Math.round(st.def * (1 + (p.defP || 0) / 100));
-  st.maxhp = Math.round(st.maxhp * (1 + (p.hpP || 0) / 100)); st.spd = softSpd(st.spd * (1 + (p.spdP || 0) / 100));
+  st.maxhp = Math.round(st.maxhp * (1 + (p.hpP || 0) / 100)); st.spd = softSpd(st.spd * (1 + (p.spdP || 0) / 100)) * (st.atype === 'heavy' ? 0.9 : 1);
   st.p = p;
   return st;
 }
@@ -1126,16 +1132,19 @@ export function gather(s, areaId, type, useTool, rnd = Math.random) {
   // 寄り道の奥の地図の隠し採取ポイント: 条件(天気・章・探索道具の所持)がそろった日にだけ現れる
   const hid = (area.nodes[type].hidden || []).filter(id => hiddenOpen(s, id));
   // 雨は水場で多く採れて品質が上がり、霧は珍しい素材が出やすく、星降りは特性が付きやすい
-  const count = 2 + b.gn + (tool ? 1 + (ts.gn || 0) : 0) + (w === 'rain' && type === 'water' ? 1 : 0);
-  const rare = ((ts.rare || 0) + (p.rare || 0) + (w === 'fog' ? 15 : 0)) / 100;
+  // 道具の型: 大漁は数、厳選は品質、珍品狙い・特性狙いは出やすさ、天気読みは晴れでない日に強い
+  const kind = tool ? RECIPES[tool.id].gtype : null, sky = kind === 'weather' && w !== 'sun';
+  const count = Math.max(1, 2 + b.gn + (tool ? 1 + (ts.gn || 0) : 0) + (w === 'rain' && type === 'water' ? 1 : 0) + (kind === 'haul' ? 2 : kind === 'select' ? -1 : 0) + (sky ? 1 : 0));
+  const qMul = kind === 'haul' ? 0.9 : kind === 'select' ? 1.25 : sky ? 1.15 : 1;
+  const rare = ((ts.rare || 0) + (p.rare || 0) + (w === 'fog' ? 15 : 0) + (kind === 'hunter' ? 25 : 0)) / 100;
   const out = [];
   for (let i = 0; i < count; i++) {
     const [lo, hi] = area.q;
     const up = 1 + b.gq + (ts.gq || 0) / 100 + (p.gq || 0) / 100 + (w === 'rain' && type === 'water' ? 0.1 : 0) + (w === 'stars' ? 0.05 : 0);
-    const q = Math.min(b.cap, Math.max(1, Math.round((lo + rnd() * (hi - lo)) * up)));
+    const q = Math.min(b.cap, Math.max(1, Math.round((lo + rnd() * (hi - lo)) * up * qMul)));
     // 珍しい素材 = 道具の表の前半(地方の全部)から。2周目以降は、ときどき「めぐり」の素材が出る。隠しポイントが開いていれば、そちらが先に出る
     const list = tool && rnd() < rare ? [...new Set(table)] : table;
-    const id = hid.length && rnd() < 0.12 ? pick(hid, rnd) : cyc.length && rnd() < 0.12 ? pick(cyc, rnd) : pick(list, rnd), it = { uid: s.uid++, id, q, traits: rollTraits(area.tier, rnd, ((ts.trait || 0) + (p.trait || 0)) / 100 + (w === 'stars' ? 0.5 : 0), area.sideNo ?? null, id) };
+    const id = hid.length && rnd() < 0.12 ? pick(hid, rnd) : cyc.length && rnd() < 0.12 ? pick(cyc, rnd) : pick(list, rnd), it = { uid: s.uid++, id, q, traits: rollTraits(area.tier, rnd, ((ts.trait || 0) + (p.trait || 0)) / 100 + (w === 'stars' ? 0.5 : 0) + (kind === 'seeker' ? 0.8 : 0), area.sideNo ?? null, id) };
     s.inv.push(it); out.push(it);
   }
   // 功績の数え: 採った素材の個数
