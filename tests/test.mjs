@@ -508,9 +508,7 @@ test('仲間は二人まで。部品で強くなる', () => {
   for (let i = 0; i < 40 && !battle.over; i++) act(battle, { type: 'guard' }, () => 0.5);
   assert.equal(battle.over, 'win', '仲間だけでも敵は減る');
 });
-test('装備の特性による道具の威力の伸びは+50%まで', () => {
-  // 陽鏡(q500・威力768)の一撃が、装備の出目で seed 4 は約1000・seed 7 は約5000と5倍に振れ、
-  // 主との戦いの手数が 27手〜5手にばらついたため、特性ぶんの伸びに上限を設けた
+test('装備の特性による道具の威力の伸びに上限はない(強く作るほど効く)', () => {
   const dmgOf = (weaponStats, first) => {
     const s = G.newGame();
     s.inv.push({ uid: 900, id: 'stoneshot', q: 100, traits: [], stats: { dmg: 100 } });
@@ -526,12 +524,11 @@ test('装備の特性による道具の威力の伸びは+50%まで', () => {
   };
   assert.equal(dmgOf(null), 100);
   assert.equal(dmgOf({ itemUp: 30 }), 130);
-  assert.equal(dmgOf({ itemUp: 90 }), 150, 'itemUp 90でも+50%まで');
-  assert.equal(dmgOf({ itemUp: 30, upBolt: 40 }), 150, '属性の伸びも合算して+50%まで');
-  assert.equal(dmgOf({ itemUp: 90 }, { echo: 60 }), 210, 'echoは上限の別枠');
+  assert.equal(dmgOf({ itemUp: 90 }), 190);
+  assert.equal(dmgOf({ itemUp: 30, upBolt: 40 }), 170, '属性の伸びも足される');
+  assert.equal(dmgOf({ itemUp: 90 }, { echo: 60 }), 250);
 });
-test('主への一撃は体力の2割まで', () => {
-  // 弱点・崩れ・会心が重なった陽鏡の一撃(約8500)が主の体力の3分の1超を削り、手数が4手まで縮んだため
+test('主への一撃にも上限はない', () => {
   const dmgOf = (id, hp) => {
     const s = G.newGame();
     s.inv.push({ uid: 900, id: 'stoneshot', q: 100, traits: [], stats: { dmg: 500 } });
@@ -541,8 +538,8 @@ test('主への一撃は体力の2割まで', () => {
     act(b, { type: 'item', slot: 0 }, () => 0.5);
     return hp - e.hp;
   };
-  assert.equal(dmgOf(CHAPTERS[0].boss, 560), 112, '主は2割で止まる');
-  assert.equal(dmgOf('treant', 900), 500, '道中の敵には上限なし');
+  assert.equal(dmgOf(CHAPTERS[0].boss, 560), 500);
+  assert.equal(dmgOf('treant', 900), 500);
 });
 test('崩しゲージは与えた傷の4割(弱点なら8割)溜まる', () => {
   // seed 4 章5では27手のあいだ主が一度も崩れず、崩れ特効が一度も働かなかったため
@@ -1314,8 +1311,8 @@ console.log(n + ' tests OK');
   const A = await import('../src/alchemy.js');
   assert2.equal(A.limit('noPoison', 137), 100);
   assert2.equal(A.limit('resIce', 114), 80);
-  assert2.equal(A.limit('upFire', 96, 'weapon'), 50);
-  assert2.equal(A.limit('upFire', 96, 'companion'), 96, '仲間の属性の伸びは切らない');
+  assert2.equal(A.limit('upFire', 96, 'weapon'), 96, '属性の伸びは切らない');
+  assert2.equal(A.limit('itemUp', 90, 'charm'), 90);
   assert2.equal(A.limit('atk', 165, 'weapon'), 165);
   for (const [id, r] of Object.entries(RECIPES)) {
     if (!r.grant) continue;

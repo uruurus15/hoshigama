@@ -49,10 +49,7 @@ function hit(b, e, amount, events, o = {}) {
   const weak = !!o.elem && e.weak === o.elem;
   let mul = (weak ? 1.5 + (o.weakUp || 0) / 100 : 1) * (e.broken ? (e.brokenMul || 1.5) : 1);
   if (o.crit) mul *= 1.6 + (o.critDmg || 0) / 100;
-  let dmg = Math.max(1, Math.round(amount * mul));
-  // 主への一撃は体力の2割まで。弱点・崩れ・会心が重なった一撃(陽鏡で約8500)が主の体力の
-  // 3分の1超を削り、手数が運任せに4手まで縮んでいたため。道中の敵には掛けない
-  if (e.boss) dmg = Math.min(dmg, Math.max(1, Math.round(e.maxhp * 0.2)));
+  const dmg = Math.max(1, Math.round(amount * mul));
   e.hp = Math.max(0, e.hp - dmg);
   if (e.st.sleep) delete e.st.sleep;
   events.push({ type: 'dmg', to: e.key, value: dmg, weak, crit: !!o.crit });
@@ -95,10 +92,8 @@ function useItem(b, it, target, events, rnd) {
   const rec = RECIPES[it.id], x = it.stats || {}, h = b.hero, p = h.p;
   const tr = {}; for (const t of it.traits) for (const [k, v] of Object.entries(traitEff(t, lvOf(it, t)))) tr[k] = (tr[k] || 0) + v;
   const sum = k => (p[k] || 0) + (tr[k] || 0);
-  // 装備の特性による道具の威力の伸びは+50%まで。itemUp・属性の伸びは装備の出目で大きくばらつき、
-  // そのまま掛け算すると同じ道具でも一撃が数倍違い、主との戦いの手数がシードで5倍に振れたため。
-  // 上限で出目の差を圧縮し、どの装備でも道具の底上げが同じくらいになる。echo(次の道具を強める)は別枠。
-  const traitUp = Math.min(50, sum('itemUp') + (rec.elem ? sum('up' + ELEM_KEY[rec.elem]) : 0));
+  // 装備の特性による道具の威力の伸びは、上限なし。強く作った装備ほど、道具がよく効く
+  const traitUp = sum('itemUp') + (rec.elem ? sum('up' + ELEM_KEY[rec.elem]) : 0);
   const power = 1 + (traitUp + h.echo) / 100;
   const mend = 1 + (sum('healUp') + h.echo) / 100;
   if (x.dmg || x.burn || x.poison) h.echo = 0;

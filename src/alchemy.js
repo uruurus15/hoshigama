@@ -22,11 +22,9 @@ export function pointsOf(ring, item) { const v = elemsOf(item.id)[ring.elem]; re
 export const GRANT_SLOTS = 3;
 
 // ---- 効き目の頭打ち: 戦闘や採取で使い切れない分は、数値に載せない(battle.js・game.js の上限と合わせる) ----
-const LIMITS = { noBurn: 100, noPoison: 100, noFreeze: 100, noPara: 100, rare: 100, resFire: 80, resIce: 80, resBolt: 80, resWind: 80, guardUp: 50, itemUp: 50 };
-/** 属性の道具の伸びは、ユノは+50%で頭打ち。仲間は自分の属性攻撃に上限なく使うので、仲間と部品では切らない */
-const HERO_LIMITS = { upFire: 50, upIce: 50, upBolt: 50, upWind: 50 };
-export function limit(k, v, kind) {
-  const max = LIMITS[k] ?? (['weapon', 'armor', 'charm', 'tool'].includes(kind) ? HERO_LIMITS[k] : undefined);
+const LIMITS = { noBurn: 100, noPoison: 100, noFreeze: 100, noPara: 100, rare: 100, resFire: 80, resIce: 80, resBolt: 80, resWind: 80, guardUp: 50 };
+export function limit(k, v) {
+  const max = LIMITS[k];
   return max === undefined ? v : Math.min(max, v);
 }
 /** その品そのものが持つ素材効果 [効き目, 値]。中間素材でなければ null */
