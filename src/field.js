@@ -350,17 +350,20 @@ export class Field {
   }
 
   // ---------- 地面(一度だけ描く) ----------
-  buildGround() {
-    const a = AREAS[this.area], look = a.look || a.theme;
+  buildGround() { this.ground = this.paintArea(this.area); }
+  paintArea(id) {
+    const a = AREAS[id], look = a.look || a.theme;
     const wet = a.gate === 'plank' || a.gate === 'raft' || a.gate === 'boots', rows = wet ? a.map.map(r => r.replace(/G/g, '~')) : a.map;
-    const map = rows.map(r => r.replace(/[NK]/g, ',').replace(/[IZWLO]/g, '~').replace(/[RVFXDMQ]/g, ',')), seed = a.map.join('').length % 97 + this.area.length * 17;
+    const map = rows.map(r => r.replace(/[NK]/g, ',').replace(/[IZWLO]/g, '~').replace(/[RVFXDMQ]/g, ',')), seed = a.map.join('').length % 97 + id.length * 17;
     // 貝がらの入り江は、水ぎわを砂浜にして描く
-    const beach = this.area !== 'r2m3' ? map : map.map((r, y) => [...r].map((c, x) => (c === ',' && [-1, 0, 1].some(v => [-1, 0, 1].some(u => map[y + v]?.[x + u] === '~')) ? '.' : c)).join(''));
-    this.ground = paintGround(beach, THEMES[look], look, T, seed);
-    decorateGround(this.ground.getContext('2d'), rows, look, T, seed);
+    const beach = id !== 'r2m3' ? map : map.map((r, y) => [...r].map((c, x) => (c === ',' && [-1, 0, 1].some(v => [-1, 0, 1].some(u => map[y + v]?.[x + u] === '~')) ? '.' : c)).join(''));
+    const ground = paintGround(beach, THEMES[look], look, T, seed), gg = ground.getContext('2d');
+    decorateGround(gg, rows, look, T, seed);
     // 雲の海は浮き島の切れ目: 手前からのぞくと、向こう岸の崖の断面が見える
-    if (look === 'cloud') drawSkyRims(this.ground.getContext('2d'), a.map, T);
-    decorateSet(this.ground.getContext('2d'), a, T);
+    if (look === 'cloud') drawSkyRims(gg, a.map, T);
+    // 雲の上では、地上の絵を下に透かす
+    decorateSet(gg, a, T, look === 'skyway' ? this.paintArea('s7m0') : null);
+    return ground;
   }
 
   draw(g, cw, ch) {
@@ -411,8 +414,8 @@ export class Field {
       items.push({ y: q.Y - 2, d: () => drawTank(g, q, f, flow, cut && solved ? p : 0) });
     }
     for (const [px, py, kind] of a.pieces || []) items.push({ y: py * T + T, d: () => drawPiece(g, kind, px * T + T / 2, py * T + T - 2, f, this.sparks) });
-    for (const e of a.exits) if (e.stair) items.push({ y: e.y * T + T - 6, d: () => drawStairs(g, e.x * T + T / 2, e.y * T + T - 4, f, e.stair === 'up') });
-    const spots = landmarkSpots(map), hidden = (x, y) => spots.some(([lx, ly]) => abs(x - lx) <= 1 && y - ly >= -1 && y - ly <= 1);
+    for (const e of a.exits) if (e.stair) items.push({ y: e.y * T + (e.stair === 'up' ? T - 6 : 0), d: () => drawStairs(g, e.x * T + T / 2, e.y * T + T - 4, f, e.stair === 'up') });
+    const spots = a.id === 's7m0' || look === 'skyway' ? [] : landmarkSpots(map), hidden = (x, y) => spots.some(([lx, ly]) => abs(x - lx) <= 1 && y - ly >= -1 && y - ly <= 1);
     for (const [lx, ly] of spots) items.push({ y: ly * T + T + 2, d: () => drawLandmark(g, look, lx * T + T / 2, ly * T + T, f) });
     for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
       const c = map[y][x], X = x * T + T / 2, Y = y * T + T;

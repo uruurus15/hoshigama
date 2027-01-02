@@ -1,6 +1,7 @@
 // setpieces.js — 地図の名前に合う景色(置き物・地面の描き足し・空気)。
 import { fill, line, grad, glow, oval, star, sin, cos, PI, TAU } from './draw.js';
-import { hash } from './ground.js';
+import { hash, clump } from './ground.js';
+import { AREAS } from './world.js';
 import { emit } from './particles.js';
 import { shaft, roof, arched, rocks } from './landmark.js';
 
@@ -14,26 +15,22 @@ const steam = (g, x, y, f, n = 5, h = 70) => { for (let i = 0; i < n; i++) { con
 const leaves = (g, x, y, r, col, deep) => { for (const [dx, dy, s] of [[-0.7, 0.2, 0.7], [0.7, 0.2, 0.7], [0, -0.45, 0.85], [-0.35, 0.35, 0.65], [0.35, 0.35, 0.65], [0, 0.05, 0.8]]) { oval(g, x + dx * r, y + dy * r, r * s); fill(g, grad(g, x - r, y - r, x + r, y + r, 0, col, 1, deep)); line(g, '#1c3428', 1.8); } for (let i = 0; i < 40; i++) { oval(g, x + (hash(i, r) - 0.5) * r * 2.1, y + (hash(r, i) - 0.5) * r * 1.4, 4, 2.2, i); fill(g, i % 2 ? 'rgba(255,255,220,0.28)' : 'rgba(10,40,20,0.22)'); } };
 const trunk = (g, x, y, w, h) => { g.beginPath(); g.moveTo(x - w * 1.9, y); g.quadraticCurveTo(x - w * 0.8, y - 8, x - w, y - h); g.lineTo(x + w, y - h); g.quadraticCurveTo(x + w * 0.8, y - 8, x + w * 1.9, y); g.quadraticCurveTo(x, y - 7, x - w * 1.9, y); fill(g, side(g, x, w, '#a07850', '#4a3020')); line(g, INK, 2.4); for (let i = -2; i <= 2; i++) stroke(g, [x + i * w * 0.34, y - 10, x + i * w * 0.3 + (i % 2) * 3, y - h + 6], 'rgba(40,20,10,0.5)', 1.8); };
 
-/** 階段。up = 雲の上へ、down = 下の地上へ。(x, y) は乗ると移るマスの下の端 */
+/** 雲の段。手すりはない。(x, top) = 雲の上の端、そこから下へ3マス(144)で地上に着く。up = 地上から見上げた側 */
 export function drawStairs(g, x, y, f, up) {
-  oval(g, x, y, 54, 10); fill(g, 'rgba(15,8,30,0.25)');
-  const n = up ? 8 : 5;
-  for (let i = 0; i < n; i++) {
-    const w = 40 - i * (up ? 2.4 : 3), v = up ? y - 6 - i * 17 : y - 34 + i * 8, a = up ? x : x;
-    poly(g, [a - w, v, a + w, v, a + w, v + (up ? 11 : 6), a - w, v + (up ? 11 : 6)], up ? '#b8b0d8' : ['#6a6aa0', '#7a7ab0', '#9a94c4', '#bab4dc', '#dcd8f0'][i], '#4a4080', 1.6);
-    poly(g, [a - w, v, a - w + 4, v - 6, a + w - 4, v - 6, a + w, v], up ? '#fffdf0' : ['#8a8ac0', '#a0a0d0', '#c0bce0', '#e0dcf4', '#fffdf0'][i], '#4a4080', 1.6);
-    stroke(g, [a - w + 2, v, a + w - 2, v], '#ffd35c', 2.4);
+  const N = 7, top = up ? y - 140 : y - 34;
+  if (up) { oval(g, x, y, 34, 8); fill(g, 'rgba(30,30,70,0.22)'); }
+  for (let i = N - 1; i >= 0; i--) {
+    const k = i / (N - 1), v = top + (N - 1 - i) * 0 + k * 138, bob = sin(f * 0.025 + i * 0.9) * 2.2;
+    const w = up ? 34 - (1 - k) * 12 : 22 + (1 - k) * 12;
+    g.save(); g.globalAlpha = up ? 0.55 + 0.45 * k : 1 - 0.6 * k;
+    const blob = (dy, col) => { g.beginPath(); for (const [dx, r] of [[-0.62, 0.42], [0.62, 0.42], [-0.22, 0.52], [0.24, 0.5]]) { g.moveTo(x + dx * w + r * w, v + bob + dy); g.ellipse(x + dx * w, v + bob + dy, r * w, r * w * 0.28, 0, 0, TAU); } fill(g, col); };
+    blob(5, '#7078c0'); blob(0, '#ffffff');
+    oval(g, x - w * 0.18, v + bob - 3, w * 0.45, 3); fill(g, 'rgba(255,240,190,0.75)');
+    g.restore();
   }
-  for (const q of [-1, 1]) {
-    const top = up ? [x + q * 24, y - 145] : [x + q * 30, y - 52], foot = up ? [x + q * 46, y - 20] : [x + q * 46, y - 18];
-    stroke(g, [foot[0], foot[1], top[0], top[1]], '#6a4408', 6); stroke(g, [foot[0], foot[1], top[0], top[1]], '#ffd35c', 3);
-    for (const [px, py] of [foot, top]) { stroke(g, [px, py, px, py + 20], '#6a4408', 4); dot(g, px, py - 3, 5, 5, '#fff2a0', '#6a4408', 1.4); }
-  }
-  if (up) { for (const [dx, r] of [[-30, 20], [30, 20], [0, 26]]) dot(g, x + dx + sin(f * 0.015 + dx) * 2, y - 146, r, r * 0.62, '#ffffff', '#9aa0d0', 1.6); bright(g, x, y - 150, 44, '#fff6c0', 0.5); }
-  else for (const [dx, r] of [[-44, 15], [44, 15]]) dot(g, x + dx, y - 2, r, r * 0.6, '#ffffff', '#9aa0d0', 1.4);
-  // 行き先を示す矢印
-  const ay = (up ? y - 176 : y - 78) + sin(f * 0.08) * 4;
-  g.save(); g.translate(x, ay); if (!up) g.scale(1, -1); poly(g, [0, -14, 14, 2, 6, 2, 6, 13, -6, 13, -6, 2, -14, 2], '#ffe058', '#6a4408', 2.4); g.restore();
+  bright(g, x, up ? top : y - 30, 40, '#fff6c0', 0.4);
+  const ay = (up ? y - 170 : y - 70) + sin(f * 0.08) * 4;
+  g.save(); g.translate(x, ay); if (!up) g.scale(1, -1); poly(g, [0, -12, 12, 2, 5, 2, 5, 11, -5, 11, -5, 2, -12, 2], '#ffe058', '#6a4408', 2); g.restore();
 }
 
 const PIECES = {
@@ -74,8 +71,8 @@ const PIECES = {
 export function drawPiece(g, kind, x, y, f, fx) { oval(g, x, y, 66, 11); fill(g, 'rgba(15,8,30,0.22)'); PIECES[kind](g, x, y, f, fx); }
 
 // ---------- 地面の描き足し(地図に入るときに一度だけ) ----------
-export function decorateSet(g, a, T) {
-  if (a.look === 'skyway') return skyway(g, a, T);
+export function decorateSet(g, a, T, below) {
+  if (a.look === 'skyway') return skyway(g, a, T, below);
   const m = a.map, H = m.length, W = m[0].length, at = (x, y) => m[y]?.[x] ?? '#';
   const each = (test, f) => { for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (test(at(x, y), x, y)) f(x * T, y * T, x, y, hash(x, y), hash(y, x)); };
   const grass = c => c === ',', road = c => c === '.';
@@ -129,7 +126,12 @@ export function decorateSet(g, a, T) {
       }
     }
   }
-  if (a.id === 's7m0') for (const x0 of [9, 19]) ridge(g, x0 * T, H * T, x0);
+  if (a.id === 's7m0') {
+    // 雲の上の道が落とす影(上の地図と同じ位置)
+    const up = AREAS.s7m2.map;
+    up.forEach((r, y) => [...r].forEach((c, x) => { if (c !== 'O') { oval(g, x * T + 30, y * T + 40, 34, 30); fill(g, 'rgba(60,70,130,0.09)'); } }));
+    mesa(g, m, T);
+  }
   if (a.id === 'r5m3') each(grass, (X, Y, x, y, h) => { // 温室の裏庭: 花壇
     if (y % 2 || !(a.pieces || []).some(([px, py]) => Math.abs(px - x) <= 4 && y - py >= 1 && y - py <= 3)) return;
     poly(g, [X + 4, Y + 10, X + 44, Y + 10, X + 44, Y + 40, X + 4, Y + 40], '#8a6a50', '#e8dcc8', 3.4);
@@ -158,28 +160,45 @@ export function drawAir(g, id, camX, camY, cw, ch, f) {
   if (id === 'r1m3') { g.save(); g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 5; i++) { const x = camX + 80 + i * cw / 5 + sin(f * 0.006 + i) * 26; g.beginPath(); g.moveTo(x, camY); g.lineTo(x + 46, camY); g.lineTo(x - 130, camY + ch); g.lineTo(x - 240, camY + ch); g.closePath(); fill(g, grad(g, 0, camY, 0, camY + ch, 0, `rgba(255,240,150,${0.2 + sin(f * 0.02 + i * 2) * 0.06})`, 1, 'rgba(255,240,150,0.02)')); } g.restore(); }
 }
 
-/** 高い尾根: 両側は切り立った岩肌、上は草。ひとつながりに南北へ延びる */
-function ridge(g, X, len, seed) {
-  const w = 96, wob = (y, k) => sin(y * 0.031 + k) * 6 + (hash(Math.floor(y / 26), k + seed) - 0.5) * 12;
-  const strip = (l, r, k1, k2) => { g.beginPath(); g.moveTo(X + l + wob(-20, k1), -20); for (let y = 6; y <= len + 20; y += 26) g.lineTo(X + l + wob(y, k1), y); for (let y = len + 20; y >= -20; y -= 26) g.lineTo(X + r + wob(y, k2), y); g.closePath(); };
-  strip(8, w + 22, 1, 2); fill(g, 'rgba(20,30,40,0.3)');
-  strip(-6, w + 6, 1, 2); fill(g, grad(g, X, 0, X + w, 0, 0, '#c0a894', 0.5, '#8a7468', 1, '#54404a')); line(g, '#2b1638', 3);
-  // 岩肌のひだ
-  for (let y = 0; y < len; y += 17) for (const [a, dir, col] of [[-4, 1, 'rgba(45,28,40,0.6)'], [w + 4, -1, 'rgba(30,15,30,0.65)']]) {
-    const x = X + a + wob(y, dir > 0 ? 1 : 2), d = 14 + hash(y, seed + dir) * 12;
-    stroke(g, [x, y, x + dir * d, y + 7, x + dir * (d + 3), y + 17], col, 2.4); stroke(g, [x + dir, y - 3, x + dir * (d - 2), y + 3], 'rgba(255,240,218,0.4)', 2);
+/** 曲がった高台: 'K' のマスをつないだ形に、南を向いた岩肌と、草木の茂る天面を描く */
+function mesa(g, m, T) {
+  const cells = [];
+  m.forEach((r, y) => [...r].forEach((c, x) => { if (c === 'K') cells.push([x, y]); }));
+  const shape = (dx, dy, grow, col) => {
+    g.beginPath();
+    for (const [x, y] of cells) { const cx = (x + 0.5) * T + (hash(x, y) - 0.5) * 12 + dx, cy = (y + 0.5) * T + (hash(y, x) - 0.5) * 12 + dy, r = T * (0.58 + hash(x + 3, y) * 0.16) + grow;
+      for (let i = 0; i < 9; i++) { const a = i * TAU / 9 + hash(x, y + i) * 0.3, q = r * (0.88 + hash(x + i, y * 3) * 0.3); g[i ? 'lineTo' : 'moveTo'](cx + cos(a) * q, cy + sin(a) * q * 0.94); }
+      g.closePath(); }
+    fill(g, col);
+  };
+  shape(11, 24, 2, '#6a8a7a');                    // 落ちる影
+  shape(0, 14, 3, '#2b1638'); shape(0, -16, 3, '#2b1638');
+  for (let d = 14; d >= -12; d -= 2) shape(0, d, 0, d > 8 ? '#5a4450' : d > -2 ? '#8a7066' : '#b09684');
+  // 岩肌の割れ目(南を向いた面)
+  for (const [x, y] of cells) if (m[y + 1]?.[x] !== 'K') for (let i = 0; i < 3; i++) {
+    const px = x * T + 6 + i * 16 + hash(x + i, y) * 8, py = y * T + T - 2 + hash(y, x + i) * 6;
+    stroke(g, [px, py, px + (hash(i, x) - 0.5) * 9, py + 11, px + (hash(x, i) - 0.5) * 7, py + 22], 'rgba(40,22,36,0.65)', 2.2);
+    stroke(g, [px + 3, py + 1, px + 3 + (hash(i, x) - 0.5) * 9, py + 11], 'rgba(255,236,214,0.5)', 1.8);
   }
-  strip(25, w - 25, 3, 4); fill(g, '#86c088'); line(g, '#3f6a48', 2.6);
-  for (let y = 8; y < len; y += 21) {
-    const x = X + 34 + hash(y, seed) * 28, h = hash(seed, y);
-    if (h > 0.68) poly(g, [x - 13, y + 7, x - 7, y - 10, x + 2, y - 15, x + 12, y - 5, x + 14, y + 7], grad(g, x - 13, y - 15, x + 14, y + 7, 0, '#d0bcaa', 1, '#6a5660'), '#2b1638', 2);
-    else { dot(g, x, y + 3, 11, 6, '#5a9a68', null); for (let k = -2; k <= 2; k++) stroke(g, [x + k * 4, y + 3, x + k * 6, y - 7 - hash(k, y) * 5], '#4f8a58', 2); }
+  shape(0, -16, 0, '#6aa874'); shape(-4, -20, -9, '#88c48a');
+  for (const [x, y] of cells) {
+    const h = hash(x * 5, y * 3), cx = (x + 0.5) * T + (hash(y, x * 2) - 0.5) * 18, cy = (y + 0.5) * T - 18 + (hash(x * 2, y) - 0.5) * 16;
+    if (h > 0.62) { const s = 40 + hash(x, y * 7) * 22; oval(g, cx + 4, cy + 12, s * 0.38, s * 0.16); fill(g, 'rgba(20,50,40,0.3)'); g.drawImage(clump(['#e0a0c8', '#6ab488', '#88c878'][Math.floor(hash(y, x) * 3)], x % 3), cx - s / 2, cy - s * 0.62, s, s); }
+    else if (h > 0.54) { oval(g, cx + 3, cy + 8, 15, 6); fill(g, 'rgba(20,50,40,0.3)'); poly(g, [cx - 14, cy + 6, cx - 13, cy - 3, cx - 4, cy - 5, cx - 1, cy - 14, cx + 8, cy - 10, cx + 9, cy - 2, cx + 15, cy + 2, cx + 9, cy + 9, cx - 5, cy + 10], '#b8a494', '#4a3440', 1.8); poly(g, [cx - 4, cy - 5, cx - 1, cy - 14, cx + 8, cy - 10, cx + 2, cy - 4], '#e0d0c0', null); stroke(g, [cx - 4, cy - 5, cx + 2, cy - 4, cx + 1, cy + 9], 'rgba(70,45,55,0.55)', 1.4); }
+    else if (h > 0.2) for (let i = 0; i < 5; i++) { const a = cx + (hash(i, x) - 0.5) * 30, b = cy + (hash(y, i) - 0.5) * 24; if (i < 3) stroke(g, [a - 4, b - 5, a, b + 2, a + 4, b - 6], '#4a8a58', 2); else dot(g, a, b, 2.6, 2.6, i % 2 ? '#fff0a0' : '#ffd0e4', null); }
   }
 }
 
 /** 雲の上: ふちにもこもこの雲、空には遠くの雲と、下にかすむ大地 */
-function skyway(g, a, T) {
+function skyway(g, a, T, below) {
   const m = a.map, H = m.length, W = m[0].length, sky = (x, y) => (m[y]?.[x] ?? 'O') === 'O';
+  // 足もとの空の下に、地上の地図がそのままかすんで見える
+  if (below) {
+    g.save(); g.beginPath(); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (sky(x, y)) g.rect(x * T, y * T, T, T); g.clip();
+    g.globalAlpha = 0.5; g.drawImage(below, 0, 0); g.globalAlpha = 0.5;
+    AREAS.s7m0.map.forEach((r, y) => [...r].forEach((c, x) => { if (c === 'T') { oval(g, x * T + 24, y * T + 20, 24, 22); fill(g, '#5a9a90'); } else if (c === '#') { oval(g, x * T + 24, y * T + 26, 22, 17); fill(g, '#8a8098'); } }));
+    g.globalAlpha = 0.2; g.fillStyle = '#5a9ae8'; g.fillRect(0, 0, W * T, H * T); g.restore();
+  }
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (sky(x, y)) {
     const h = hash(x, y), X = x * T, Y = y * T;
     if (h > 0.93 && sky(x - 1, y) && sky(x + 1, y) && sky(x, y - 1) && sky(x, y + 1)) for (const [dx, dy, r] of [[0, 0, 22], [22, 4, 15], [-20, 6, 13]]) { oval(g, X + 24 + dx, Y + 24 + dy, r, r * 0.45); fill(g, 'rgba(255,255,255,0.4)'); }

@@ -263,36 +263,44 @@ for (const a of Object.values(AREAS)) {
   a.map = rows.map(r => r.join(''));
 }
 
-// 雲の階段: 地上は2本の岩尾根で3つに分かれる。階段で雲の上へ出て、尾根の向こうへ下りながら東へ進む
+// 雲の階段: 地上は曲がりくねった高台で3つに分かれる。雲の段を上り、高台の上を渡って向こう側へ下りる。
+// 地上と雲の上は同じ座標。階段は、地上の足もとと、その真上3マスの雲の上を結ぶ
 {
   const W = 30, H = 18, make = (fill, edge) => Array.from({ length: H }, (_, y) => Array.from({ length: W }, (_, x) => (x === 0 || y === 0 || x === W - 1 || y === H - 1 ? edge : fill)));
   const put = (m, c, ...at) => at.forEach(([x, y]) => (m[y][x] = c));
-  const box = (m, c, x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) m[y][x] = c; };
-  const stair = (m, a, x, y, id, to, entry, up) => { m[y][x] = '>'; a.push({ id, x, y, to, entry, stair: up }); };
+  const line = (pts, f) => { for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 2 || 1; for (let k = 0; k <= n; k++) f(Math.round(x0 + (x1 - x0) * k / n), Math.round(y0 + (y1 - y0) * k / n), i); } };
   const a = AREAS.s7m0, g = make(',', 'T');
-  for (const x of [9, 19]) box(g, 'K', x, 0, x + 1, H - 1);
-  box(g, '.', 4, 5, 4, 16); box(g, '.', 5, 5, 6, 5);       // 南の入口から1つめの上り階段へ
-  box(g, '.', 13, 13, 16, 13); box(g, '.', 16, 5, 16, 13);  // 下りてから2つめの上り階段へ
-  box(g, '.', 23, 13, 25, 13); box(g, '.', 25, 9, 25, 13); box(g, '.', 26, 9, 28, 9);
-  box(g, '~', 1, 9, 2, 11); box(g, '~', 13, 7, 14, 9); box(g, '~', 22, 3, 24, 5);
-  box(g, 'T', 1, 1, 2, 3); box(g, 'T', 6, 13, 8, 15); box(g, 'T', 11, 2, 12, 4); box(g, 'T', 26, 13, 28, 15);
-  put(g, 'P', [6, 10]); put(g, 'C', [2, 15]); put(g, 'b', [7, 8]); put(g, 't', [12, 11]); put(g, 'r', [17, 10]); put(g, 'w', [22, 9]);
-  put(g, 'b', [27, 5]); put(g, 't', [2, 6]); put(g, 'E', [7, 12], [12, 15], [17, 7], [23, 7], [27, 11]);
+  // 仕切り。太さ2マスで、ところどころ林や大岩に変わる
+  const wall = pts => line(pts, (x, y) => { for (const [u, v] of [[0, 0], [1, 0], [0, 1]]) if (g[y + v]?.[x + u] !== undefined) g[y + v][x + u] = 'K'; });
+  wall([[10, 0], [10, 3], [8, 6], [9, 8], [12, 9], [12, 11], [9, 13], [8, 15], [9, 17]]);
+  wall([[12, 9], [15, 10], [18, 9], [21, 9], [21, 6], [22, 4], [23, 2], [23, 0]]);
+  for (const [x0, y0, x1, y1] of [[6, 1, 9, 2], [7, 14, 8, 16], [16, 11, 18, 12], [24, 1, 26, 2]]) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (g[y][x] === ',') g[y][x] = 'T';
+  for (const [x, y] of [[7, 6], [13, 12], [22, 7], [22, 8], [11, 14]]) g[y][x] = '#';
+  line([[4, 16], [4, 11], [5, 9]], (x, y) => (g[y][x] = '.'));
+  line([[15, 7], [18, 7]], (x, y) => (g[y][x] = '.'));
+  line([[24, 12], [27, 12], [27, 9], [28, 9]], (x, y) => (g[y][x] = '.'));
+  put(g, '~', [1, 12], [2, 12], [2, 13], [3, 3], [13, 2], [14, 2], [13, 3], [26, 5], [27, 5], [27, 6], [18, 15], [19, 15], [20, 15]);
+  put(g, 'T', [1, 1], [2, 1], [1, 2], [27, 15], [28, 15], [28, 14], [12, 5], [28, 2], [27, 2]);
+  put(g, 'P', [2, 10]); put(g, 'C', [2, 15]); put(g, 'b', [2, 5]); put(g, 't', [17, 2]); put(g, 'r', [15, 14]); put(g, 'w', [25, 7]);
+  put(g, 'b', [14, 16]); put(g, 't', [26, 9]); put(g, 'E', [6, 12], [13, 6], [19, 3], [17, 14], [24, 15]);
   const ex = [{ id: 'south', x: 4, y: H - 1, to: 'r8m1', entry: 'north' }, { id: 'east', x: W - 1, y: 9, to: 's7m1', entry: 'west' }];
   put(g, '>', [4, H - 1], [W - 1, 9]);
-  stair(g, ex, 6, 4, 'up1', 's7m2', 'a', 'up'); stair(g, ex, 13, 12, 'down1', 's7m2', 'b', 'up');
-  stair(g, ex, 16, 4, 'up2', 's7m2', 'c', 'up'); stair(g, ex, 23, 12, 'down2', 's7m2', 'd', 'up');
-  a.map = g.map(r => r.join('')); a.exits = ex;
-
-  // 雲の上: 雲の道が2本。'O' は空(落ちるので歩けない)
+  // 雲の上: 道が2本。'O' は空(落ちるので歩けない)
   const s = make('O', 'O'), sx = [];
-  const puff = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (Math.abs((x - (x0 + x1) / 2) / ((x1 - x0 + 1) / 2)) ** 2.4 + Math.abs((y - (y0 + y1) / 2) / ((y1 - y0 + 1) / 2)) ** 2.4 <= 1.2) s[y][x] = ','; };
-  puff(2, 2, 8, 7); box(s, '.', 5, 5, 20, 5); puff(10, 3, 14, 6); puff(18, 2, 27, 7);
-  puff(2, 10, 11, 15); box(s, '.', 7, 13, 23, 13); puff(14, 11, 18, 14); puff(22, 9, 27, 15);
-  stair(s, sx, 4, 4, 'a', 's7m0', 'up1', 'down'); stair(s, sx, 25, 4, 'b', 's7m0', 'down1', 'down');
-  stair(s, sx, 4, 12, 'c', 's7m0', 'up2', 'down'); stair(s, sx, 25, 11, 'd', 's7m0', 'down2', 'down');
-  put(s, 'C', [27, 14]); put(s, 'P', [8, 2]); put(s, 'b', [2, 7]); put(s, 't', [21, 2]); put(s, 'r', [10, 15]); put(s, 'w', [27, 9]);
-  put(s, 'E', [12, 3], [22, 6], [16, 11], [23, 14]);
+  const puff = (pts, r) => line(pts, (cx, cy) => { for (let y = cy - 2; y <= cy + 2; y++) for (let x = cx - 2; x <= cx + 2; x++) if (x > 0 && y > 0 && x < W - 1 && y < H - 1 && Math.hypot(x - cx, (y - cy) * 1.2) <= r) s[y][x] = ','; });
+  puff([[5, 5], [5, 3], [8, 2], [11, 4], [13, 3], [15, 4]], 1.5); puff([[5, 3]], 2.2); puff([[11, 4]], 1.9);
+  puff([[19, 4], [20, 3], [23, 3], [26, 5], [26, 8], [24, 8]], 1.3); puff([[26, 5]], 2.2);
+  const stairs = [['up1', 'a', 5, 8], ['down1', 'b', 15, 7], ['up2', 'c', 19, 7], ['down2', 'd', 24, 11]];
+  for (const [down, up, x, y] of stairs) {
+    g[y][x] = '>'; ex.push({ id: down, x, y, to: 's7m2', entry: up, stair: 'up' });
+    for (let k = 1; k <= 3; k++) { g[y - k][x] = 'N'; s[y - 3 + k][x] = 'O'; }
+    g[y + 1][x] = '.';
+    s[y - 3][x] = '>'; sx.push({ id: up, x, y: y - 3, to: 's7m0', entry: down, stair: 'down' });
+  }
+  put(s, 'O', [16, 4], [18, 4], [23, 8]); // 階段の陰の、行き止まりの1マス
+  a.map = g.map(r => r.join('')); a.exits = ex;
+  put(s, 'C', [27, 5]); put(s, 'P', [6, 2]); put(s, 'b', [3, 3]); put(s, 't', [11, 5]); put(s, 'r', [20, 2]); put(s, 'w', [27, 7]);
+  put(s, 'E', [9, 2], [13, 3], [23, 3], [26, 6]);
   AREAS.s7m2 = { ...a, id: 's7m2', name: '雲の上の道', look: 'skyway', elite: null, map: s.map(r => r.join('')), exits: sx };
   REGIONS.find(r => r.maps.includes('s7m0')).maps.splice(1, 0, 's7m2');
 }
