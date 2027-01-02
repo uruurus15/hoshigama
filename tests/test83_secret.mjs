@@ -4,6 +4,7 @@ import * as G from '../src/game.js';
 import { RECIPES, MATERIALS, SECRET_TRAITS } from '../src/data.js';
 import { evaluate, autoPlace } from '../src/alchemy.js';
 import { AREAS } from '../src/world.js';
+import { SFX } from '../src/audio/sfx.js';
 
 let n = 0;
 const test = (name, fn) => { fn(); n++; };
@@ -67,5 +68,26 @@ test('新しい品はどれも調合で完成し、呼び鈴とカンテラは�
     const r = G.craft(s, id, a.placements, a.traits);
     assert.ok(r.ok, id + ' ' + r.why);
   }
+});
+test('本編の足止め: 熔け火石と透き魚は、段の足りる道具がないと採れない。あることは知らされ、道具を思いつく', () => {
+  for (const [id, area, type] of [['emberstone', 'r3m0', 'rock'], ['icefish', 'r6m0', 'water']]) {
+    const s = G.newGame(), m = MATERIALS[id].hard;
+    const low = Object.keys(RECIPES).find(k => RECIPES[k].tool === m.tool && RECIPES[k].tier < m.tier);
+    for (const useTool of [false, true]) {
+      if (useTool) s.tools[m.tool] = give(s, low).uid;
+      for (let i = 0; i < 50; i++) assert.ok(G.gather(s, area, type, useTool).every(x => x.id !== id));
+    }
+    assert.ok(s.recipes.includes(m.idea));
+    assert.ok(G.gather(s, area, type, true).blocked, '採れないうちは知らせ続ける');
+    s.tools[m.tool] = give(s, m.idea).uid;
+    let seed = 1; const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const got = Array.from({ length: 10 }, () => G.gather(s, area, type, true, r));
+    assert.ok(got.flat().some(x => x.id === id) && got.every(g => !g.blocked), '足りる道具なら採れる');
+    assert.ok(Object.values(RECIPES).some(r => r.kind === 'key' && r.rings.some(g => g.ess && g.need === id)));
+    for (const ch of [0, MATERIALS[id].tier]) { s.chapter = ch; assert.ok(G.shopStock(s).every(x => x.id !== id), '先に店で買えない'); }
+  }
+});
+test('採取の効果音が、呼ぶ名前で用意されている(無いと採取で画面が固まる)', () => {
+  for (const k of ['bush', 'tree', 'rock', 'water']) assert.ok(SFX.includes(`gather_${k}`) && SFX.includes(`gather_${k}_tool`), k);
 });
 console.log(n + ' tests OK');

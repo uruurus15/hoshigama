@@ -368,11 +368,6 @@ export class Field {
       for (let i = 0; i < 4; i++) { const u = (f * 0.004 + i / 4) % 1; oval(g, px + sin(u * 7 + i) * 22, py - 150 + u * 150, 2); fill(g, `rgba(255,245,210,${sin(u * PI)})`); }
     }
     g.restore();
-    if (!lit) for (const e of this.enemies) {
-      const ex = e.x * T, ey = e.y * T - 14;
-      if (hypot(ex - X, ey - Y) < r * 0.75 || (f + e.seed * 13) % 210 > 196) continue;
-      for (const q of [-7, 7]) { glow(g, ex + q, ey, 9, '#ff5a3a', 0.9); oval(g, ex + q, ey, 3.4, 2.2); fill(g, '#ffd0a0'); }
-    }
   }
 
   // ---------- 地面(一度だけ描く) ----------
@@ -767,9 +762,12 @@ export class Field {
       if (!used) { for (const [dx, dy] of [[-10, -17], [4, -26], [11, -11]]) { oval(g, X + dx, Y + dy, 3.4); fill(g, '#ff8aa8'); line(g, '#a03a5a', 1); } this.sparkle(g, X + 16, Y - 33); }
     } else if (c === 'r') {
       shadow(); g.beginPath(); g.moveTo(X - 19, Y - 5); g.lineTo(X - 14, Y - 25); g.lineTo(X - 1, Y - (used ? 18 : 35)); g.lineTo(X + 14, Y - 23); g.lineTo(X + 19, Y - 5); g.closePath(); fill(g, grad(g, X - 16, Y - 35, X + 16, Y, 0, '#d4cfc6', 1, '#6a6478')); line(g, '#3a3248', 2);
+      if (!used && a.nodes.rock.axe.includes('emberstone')) { glow(g, X, Y - 18, 24, '#ff5a20', 0.55 + sin(f * 0.05 + x) * 0.15); g.beginPath(); g.moveTo(X - 12, Y - 10); g.lineTo(X - 5, Y - 22); g.lineTo(X + 6, Y - 18); g.lineTo(X + 10, Y - 8); g.lineTo(X - 1, Y - 5); g.closePath(); fill(g, '#ff6a30'); line(g, '#701808', 2); }
       if (!used) { for (const [dx, dy] of [[-6, -17], [5, -25], [8, -11]]) { star(g, X + dx, Y + dy, 5, 0.45, 4); fill(g, a.theme === 'mine' || a.theme === 'volcano' ? '#ff9a5a' : '#bfe8ff'); } this.sparkle(g, X + 16, Y - 38); }
     } else if (c === 'w') {
       if (used) return;
+      // 透き魚のいる深み: 氷の縁に囲まれた暗い淵
+      if (a.nodes.water.net.includes('icefish')) { oval(g, X, Y - T / 2, 25, 16); fill(g, '#e4f2fc'); line(g, '#7c9cb4', 2); oval(g, X, Y - T / 2, 19, 11); fill(g, '#163450'); }
       for (let i = 0; i < 2; i++) { const k = (f * 0.015 + i * 0.5) % 1; g.beginPath(); g.ellipse(X, Y - T / 2, 6 + k * 16, 3 + k * 8, 0, 0, TAU); line(g, `rgba(255,255,255,${0.85 * (1 - k)})`, 2); }
       const fx = X + sin(f * 0.04) * 10, fy = Y - T / 2 + cos(f * 0.04) * 5, ang = -f * 0.04;
       g.save(); g.translate(fx, fy); g.rotate(Math.atan2(-sin(f * 0.04) * 5, cos(f * 0.04) * 10)); oval(g, 0, 0, 8, 3.6); fill(g, 'rgba(20,50,80,0.6)'); g.beginPath(); g.moveTo(-7, 0); g.lineTo(-13, -4 + sin(f * 0.3 + ang) * 2); g.lineTo(-13, 4 + sin(f * 0.3) * 2); g.closePath(); g.fill(); g.restore();

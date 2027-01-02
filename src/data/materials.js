@@ -135,6 +135,9 @@ export const MATERIALS = Object.fromEntries([
   // 秘境の素材も末尾に足す(ほかの素材の特性の並びがずれないように)
   ...SECRET.map(([id, name, tier, cats, el, icon, color, secret]) => { const [k, m] = parse(+tier, `${id} ${name} ${cats} ${el} ${icon} ${color}`)[0]; return [k, { ...m, source: 'secret', secret }]; }),
 ]);
+// 本編の足止め: 鍵の品に要る素材のうち2つは、決まった段より上の道具でないと採れない(店・宝箱・敵からも先には出ない)
+Object.assign(MATERIALS.emberstone, { hard: { tool: 'axe', tier: 3, idea: 'axe2', need: '鋼の斧より上の斧', seen: '岩の奥で熔け火石が赤く光っている。……この道具では掘り出せない' } });
+Object.assign(MATERIALS.icefish, { hard: { tool: 'net', tier: 5, idea: 'net2', need: '水晶糸の網より上の網', seen: '氷の下の深みに透き魚の影がある。……この道具では届かない' } });
 // 敵だけが落とす素材。章は敵の側で決める(enemies.js)
 export const RARE_LINES = Object.fromEntries(lines(RARE).map(l => { const [enemy, ...rest] = l.trim().split(/\s+/); return [enemy, rest.join(' ')]; }));
 export function addRare(enemyId, tier) { const [k, m] = row('d_' + enemyId, tier, RARE_LINES[enemyId], 'rare'); MATERIALS[k] = { ...m, from: enemyId }; return k; }

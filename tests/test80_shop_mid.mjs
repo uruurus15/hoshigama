@@ -16,7 +16,7 @@ const shopMids = ch => Object.entries(RECIPES)
   .map(([id]) => id);
 
 test('品揃えの件数は章ごとに決まっている(素材 + 中間素材)。並びは tier 順・id 順で決定的', () => {
-  const counts = [27, 57, 85, 113, 139, 169, 196, 223, 251];
+  const counts = [27, 57, 85, 112, 139, 169, 195, 223, 251];
   for (let ch = 0; ch <= 8; ch++) {
     const s = G.newGame(); s.chapter = ch; s.weather = 'sun';
     const stock = G.shopStock(s);

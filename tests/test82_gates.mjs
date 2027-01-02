@@ -56,6 +56,8 @@ test('主を一人も倒さずに、行ける地方の素材で熱よけの靴�
   assert.equal(G.reach(s), 3);
   assert.equal(G.lookAtGate(s, 'boots'), true);
   s.sp = 5000; s.inv = [];
+  // 熱よけの靴の熔け火石は、鋼の斧より上の斧がないと掘れない
+  s.inv.push({ uid: s.uid++, id: 'axe2', q: 100, traits: [], stats: {} }); s.tools.axe = s.inv.at(-1).uid;
   for (const k of SKILLS) if (k.eff.recipe && RECIPES[k.eff.recipe].kind === 'material') G.learn(s, k.id);
   for (const i of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) for (const m of ['r3m0', 'r3m1', 'r4m0']) for (const t of ['bush', 'tree', 'rock', 'water']) G.gather(s, m, t, true, () => (i * 0.083 + t.length * 0.011) % 1);
   assert.ok(s.inv.some(i => i.q > 100), '先で採った品は上限100を超える');

@@ -120,7 +120,7 @@ export function sources(s, id) {
       const hid = t.hidden?.includes(id);
       // めぐりの素材は天気が合う日にだけ採れる(雨・霧・星降り)
       const wcond = MATERIALS[id]?.weather ? `・${G.weatherName(MATERIALS[id].weather)}のときだけ` : '';
-      if (free || withTool || cyc || hid) out.push({ kind: '採取', where: place(aid), how: `${node}${cyc ? '(2周目以降)' : hid ? `(隠し${hiddenCond(MATERIALS[id].hidden || {})})` : free ? '' : `(${tool}が要る)`}${wcond}` });
+      if (free || withTool || cyc || hid) out.push({ kind: '採取', where: place(aid), how: `${node}${cyc ? '(2周目以降)' : hid ? `(隠し${hiddenCond(MATERIALS[id].hidden || {})})` : MATERIALS[id]?.hard ? `(${MATERIALS[id].hard.need}が要る)` : free ? '' : `(${tool}が要る)`}${wcond}` });
     }
   }
   const meet = eid => Object.entries(AREAS).filter(([, a]) => a.boss === eid || a.elite === eid || a.enemies.some(g => g.includes(eid))).map(([aid]) => aid);
@@ -153,7 +153,7 @@ export function hints(s, id) {
         if (!free && !withTool && !cyc && !hid) continue;
         if (s.visited[aid]) {
           const wcond = m.weather ? `・${G.weatherName(m.weather)}のときだけ` : '';
-          rows.push({ kind: '採取', where: `${REGIONS[AREAS[aid].region].name} ・ ${AREAS[aid].name}`, how: `${node}${cyc ? '(2周目以降)' : hid ? `(隠し${hiddenCond(m.hidden || {})})` : free ? '' : `(${tool}が要る)`}${wcond}`, ch: AREAS[aid].tier + 1 });
+          rows.push({ kind: '採取', where: `${REGIONS[AREAS[aid].region].name} ・ ${AREAS[aid].name}`, how: `${node}${cyc ? '(2周目以降)' : hid ? `(隠し${hiddenCond(m.hidden || {})})` : m.hard ? `(${m.hard.need}が要る)` : free ? '' : `(${tool}が要る)`}${wcond}`, ch: AREAS[aid].tier + 1 });
         } else tiers.add(AREAS[aid].tier);
       }
     }

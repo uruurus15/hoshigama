@@ -61,6 +61,7 @@ const field = new Field({
   onGather(area, type, tool, spot) {
     const items = G.gather(state, area, type, tool, Math.random, spot);
     if (items.hard) toast(items.ideas.length ? '硬くて歯が立たない……。この鉱脈に合う道具の作り方を思いついた!' : '硬くて、ほとんど採れない。専用の道具が要りそう');
+    if (items.blocked) toast(items.blocked + (items.blockedIdea ? '。作り方を思いついた!' : ''));
     sound(`gather_${type}${tool ? '_tool' : ''}`); sound('get', { after: 0.25 }); save(); hud(); ideaToast(items.ideas);
     return items.map(i => ({ ...i, name: G.nameOf(i.id) }));
   },

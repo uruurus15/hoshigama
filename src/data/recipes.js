@@ -187,10 +187,10 @@ const keys = `
 plank 橋の継ぎ板 0 log #c98f57 | *wood.qual *stone.qual neutral.qual plant.qual cord.qual
 lantern 霧払いの灯 1 lamp #ffe08a | *bug.qual *paper.qual neutral.qual powder.qual cloth.qual
 raft 水走りの舟板 2 log #70b8d8 | *lumber.qual *glue.qual twine.qual neutral.qual pearl.qual
-boots 熱よけの靴 3 boot #e0704a | *cloth.qual *ingot.qual gem.qual neutral.qual leather.qual
+boots 熱よけの靴 3 boot #e0704a | *cloth.qual *ingot.qual *emberstone.qual neutral.qual leather.qual
 veil 日よけの天幕 4 cloth #f0d890 | *sunsilk.qual *amberoil.qual neutral.qual cloth.qual goldingot.qual
 bell 開き鐘 5 charm #c8b8ff | *resonator.qual *mithrilplate.qual essence.qual neutral.qual crystalthread.qual
-ember 消えない熾火 6 lamp #ff8858 | *warmoil.qual *snowsteel.qual icecore.qual neutral.qual essence.qual
+ember 消えない熾火 6 lamp #ff8858 | *warmoil.qual *snowsteel.qual *icefish.qual neutral.qual essence.qual
 charmfire 火渡りの護符 7 charm #ff5838 | *drakeleather.qual *firecore.qual essence.qual hellingot.qual neutral.qual
 starkey 星の鍵 8 key #ffe78a | *starsteel.qual *starcore.qual essence.qual stardust.qual neutral.qual plant.qual
 `;

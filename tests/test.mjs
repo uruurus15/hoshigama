@@ -1196,7 +1196,8 @@ test('よろず屋の品揃えは章が進むと増え、周回限定・敵の�
   // 章が進むと増える
   const counts = [];
   for (let ch = 0; ch <= 8; ch++) { s.chapter = ch; counts.push(G.shopStock(s).length); }
-  assert.deepEqual(counts, [27, 57, 85, 113, 139, 169, 196, 223, 251]);
+  // 硬い素材(熔け火石・透き魚)は、その章のあいだは売らない(仕様変更への追従)
+  assert.deepEqual(counts, [27, 57, 85, 112, 139, 169, 195, 223, 251]);
   for (let i = 1; i < counts.length; i++) assert.ok(counts[i] > counts[i - 1]);
   // 周回限定・敵の専用素材はどの章でも含まれない
   for (let ch = 0; ch <= 8; ch++) {

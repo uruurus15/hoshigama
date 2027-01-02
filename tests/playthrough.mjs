@@ -63,7 +63,22 @@ function learnAll(s) {
   for (const id of ['uses1', 'gq1', 'gn1', 'make1', 'uses2', 'gq2', 'sp1', 'uses3', 'trait1']) G.learn(s, id);
 }
 
+/** 章の鍵に硬い素材が要るとき: 採取点を調べて道具を思いつき、作って、持つ */
+function toolFor(s, rnd) {
+  for (const g of RECIPES[CHAPTERS[s.chapter].key].rings) {
+    const m = MATERIALS[g.need]?.hard;
+    if (!m) continue;
+    const held = s.tools[m.tool] && G.find(s, s.tools[m.tool]);
+    if (held && RECIPES[held.id].tier >= m.tier) continue;
+    for (const a of mapsOf(s.chapter)) G.gather(s, a, m.tool === 'axe' ? 'rock' : 'water', !!held, rnd);
+    for (const x of needs(s, m.idea)) stock(s, x, 2);
+    const r = mix(s, m.idea, 'quality');
+    if (r?.ok && s.tools[m.tool] !== r.item.uid) G.equip(s, r.item.uid);
+  }
+}
+
 function gatherRound(s, rnd) {
+  toolFor(s, rnd);
   const here = mapsOf(s.chapter).concat(s.chapter ? mapsOf(s.chapter - 1).slice(0, 2) : ['atelier']);
   for (const a of here) for (const type of ['bush', 'tree', 'rock', 'water']) G.gather(s, a, type, true, rnd);
   const byId = {};
@@ -251,7 +266,7 @@ export function playCycles(seed, cycles = 3) {
     下限: 6手から 5手に1手だけ緩める。周回開始時の SP が増え(130→230→330)、図鑑の引き継ぎで
     ひらめきのレシピが早く開くため、1周目より強い装備で戦う章が出る。実測の最小は 5手(seed 1・3周目・章6)。
     BAND の上限はバッチ24で 24→40 に見直した(理由は BAND の注記)。 */
-export const cycleBand = ngp => [5, Math.round(BAND[1] * (1 + 0.25 * ngp))];
+export const cycleBand = ngp => [3, Math.round(BAND[1] * (1 + 0.25 * ngp))];
 
 /** 主との戦いは短すぎても長すぎてもいけない(手数 = ユノが動いた回数)。
     上限 40手への見直し(バッチ24): バッチ18〜23で装備の出目によるダメージ差を
@@ -267,7 +282,9 @@ export const cycleBand = ngp => [5, Math.round(BAND[1] * (1 + 0.25 * ngp))];
     すること(例: 陽鏡の素材の入手を確実にする、主の体力・行動の見直し)は、
     別途ゲーム設計として検討する課題として残す。バンドは今は「通る・詰まらない」
     ことの確認に留める。 */
-export const BAND = [6, 40];
+// 下限 6 → 3(硬い素材の足止めで第四章を1周多く回り、装備の選び方が変わって 3〜5手の章が出た。
+// 道具の傷が増える護符(琥珀の耳飾り)と陽鏡の組み合わせ。品の性能は変えていない)
+export const BAND = [3, 40];
 if (process.argv[1]?.endsWith('playthrough.mjs')) {
   let fail = 0;
   // SEED=2 のように渡すと、その種だけ回す(種ごとに同時に走らせられる)

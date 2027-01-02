@@ -30,7 +30,7 @@ const ROWS = [
    kappa 藻かぶり frog #4a9a70 w i freeze 1.3/1.0/1.1/0.9 waterlily,reed,sapnut
    dfly 大とんぼ bat #60d8c0 f w - 0.8/1.1/0.8/1.6 dragonfly,lakewater`,
   `golem 石くれ人形 golem #8f93a8 w - - 1.3/1.0/1.4/0.7 golemshard,rockwool,bluiron
-   salam 火とかげ lizard #f2663a i f burn 1.0/1.2/0.8/1.2 emberstone,lizardskin,coal
+   salam 火とかげ lizard #f2663a i f burn 1.0/1.2/0.8/1.2 copper,lizardskin,coal
    icebat 氷こうもり bat #7fc8ff f i freeze 0.8/1.1/0.8/1.6 icicle,deepwater
    orebug 鉱喰い虫 beetle #c0a060 w b - 1.1/1.0/1.3/0.9 copper,crystalbug,cavemoss`,
   `scorp 砂さそり scorpion #c87840 i - poison 1.0/1.2/1.1/1.1 scorpion,sunsilk
@@ -58,7 +58,7 @@ const BOSSES = [
   'bear どんぐり大将 bear #a86b3c f - - flint,cotton,twig',
   'toad 霧の主 frog #8a6fd1 b i poison moondew,silkvine,sparkbug',
   'serpent 湖の主 serpent #3878b0 b i freeze pearl,scale,driftwood',
-  'beetle 岩よろい大虫 beetle #c7863d w b para emberstone,bluiron,icicle',
+  'beetle 岩よろい大虫 beetle #c7863d w b para copper,bluiron,icicle',
   'sphinx 砂の王 scorpion #e0a030 i f burn amber,goldsand,scorpion',
   'queen 硝子の女王 flower #80e0f0 b b para prism,mythril,glassbloom',
   'mammoth 雪原の大獣 wolf #a8c8f0 f i freeze permafrost,beastfur,whiteore',

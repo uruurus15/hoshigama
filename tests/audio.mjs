@@ -94,7 +94,7 @@ const src = ['src/main.js', 'src/ui.js'].map(f => fs.readFileSync(f, 'utf8')).jo
 for (const m of src.matchAll(/\bsound\('([a-z0-9_]+)'/g)) check(SFX.includes(m[1]), `効果音 ${m[1]} がない`);
 for (const m of src.matchAll(/\bjingle\('([a-z]+)'/g)) check(!!JINGLES[m[1]], `合図 ${m[1]} がない`);
 const need = [...Object.values(ARTS).map(a => 'art_' + a.id), ...['fire', 'ice', 'bolt', 'wind'].flatMap(e => ['elem_' + e, 'put_' + e]), ...['staff', 'blade', 'spear', 'hammer', 'baton'].flatMap(w => ['swing_' + w, 'hit_' + w]),
-  ...['b', 't', 'r', 'w'].flatMap(k => ['gather_' + k, 'gather_' + k + '_tool']), ...['burn', 'poison', 'freeze', 'para', 'sleep'].map(s => 'st_' + s), ...['attack', 'skill', 'guard', 'heal'].map(a => 'ally_' + a)];
+  ...['bush', 'tree', 'rock', 'water'].flatMap(k => ['gather_' + k, 'gather_' + k + '_tool']), ...['burn', 'poison', 'freeze', 'para', 'sleep'].map(s => 'st_' + s), ...['attack', 'skill', 'guard', 'heal'].map(a => 'ally_' + a)];
 for (const n of need) check(SFX.includes(n), `効果音 ${n} がない`);
 
 console.log(ng ? `音の検査: ${ng}件の失敗` : `音の検査 OK(曲 ${Object.keys(SONGS).length}、合図 ${Object.keys(JINGLES).length}、効果音 ${SFX.length})`);

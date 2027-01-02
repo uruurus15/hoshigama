@@ -1106,7 +1106,7 @@ export function shopStock(s) {
   const cyc = (s.ngp || 0) >= 1;
   const protect = s.chapter < 5 ? new Set(chainMidsNeeded(s)) : new Set();
   const mats = Object.entries(MATERIALS)
-    .filter(([, m]) => m.tier <= s.chapter && m.source !== 'rare' && m.source !== 'hidden' && m.source !== 'secret' && (m.source !== 'cycle' || cyc))
+    .filter(([, m]) => m.tier <= s.chapter && m.source !== 'rare' && m.source !== 'hidden' && m.source !== 'secret' && !(m.hard && s.chapter <= m.tier) && (m.source !== 'cycle' || cyc))
     .map(([id, m]) => ({ id, tier: m.tier, mid: false }));
   const mids = Object.entries(RECIPES)
     .filter(([id, r]) => r.kind === 'material' && !r.spark && !r.unlock && !r.cycle && r.tier <= s.chapter && !protect.has(id))
@@ -1168,6 +1168,9 @@ export function gather(s, areaId, type, useTool, rnd = Math.random, spot = false
   const area = AREAS[areaId], toolName = TOOL_FOR[type];
   const tool = useTool && s.tools[toolName] ? find(s, s.tools[toolName]) : null;
   const ts = tool ? toolStats(tool) : {};
+  // 硬い素材(MATERIALS の hard)は、段が足りる道具を持つときだけ採れる
+  const hardHere = [...new Set(area.nodes[type][toolName])].filter(id => MATERIALS[id].hard);
+  const can = id => !MATERIALS[id].hard || !!(tool && RECIPES[tool.id].tier >= MATERIALS[id].hard.tier);
   const table = area.nodes[type][tool ? toolName : 'none'];
   const b = bonuses(s), p = heroStats(s).p, w = s.weather || 'sun';
   // 2周目以降は、その地方の「めぐり」の素材が採れることがある。天気が合うものだけ
@@ -1196,12 +1199,21 @@ export function gather(s, areaId, type, useTool, rnd = Math.random, spot = false
     const q = Math.min(999, Math.max(1, Math.round((lo + rnd() * (hi - lo)) * up * qMul)));
     // 珍しい素材 = 道具の表の前半(地方の全部)から。2周目以降は、ときどき「めぐり」の素材が出る。隠しポイントが開いていれば、そちらが先に出る
     const list = tool && rnd() < rare ? [...new Set(table)] : table;
-    const id = hid.length && rnd() < 0.12 ? pick(hid, rnd) : cyc.length && rnd() < 0.12 ? pick(cyc, rnd) : pick(list, rnd), it = { uid: s.uid++, id, q, traits: rollTraits(area.tier, rnd, ((ts.trait || 0) + (p.trait || 0)) / 100 + (w === 'stars' ? 0.5 : 0) + (kind === 'seeker' ? 0.8 : 0), area.sideNo ?? null, id) };
+    const id = hid.length && rnd() < 0.12 ? pick(hid, rnd) : cyc.length && rnd() < 0.12 ? pick(cyc, rnd) : pick(list, rnd);
+    if (!can(id)) continue; // 掘り出せなかった分は、手に入らない
+    const it = { uid: s.uid++, id, q, traits: rollTraits(area.tier, rnd, ((ts.trait || 0) + (p.trait || 0)) / 100 + (w === 'stars' ? 0.5 : 0) + (kind === 'seeker' ? 0.8 : 0), area.sideNo ?? null, id) };
     s.inv.push(it); out.push(it);
+  }
+  // 足りる道具なら、ほかの素材と同じように混ざって採れる。足りないなら、あることを知らせて道具を思いつく
+  for (const h of hardHere) {
+    if (can(h)) continue;
+    const m = MATERIALS[h].hard, idea = inspire(s, m.idea);
+    if (idea || !s.seen[h]) { out.blocked = `${m.seen}。${m.need}が要る`; out.blockedIdea = idea ? m.idea : null; }
   }
   // 功績の数え: 採った素材の個数
   s.feats ||= {}; s.feats.gather = (s.feats.gather || 0) + out.length;
   out.ideas = note(s, out);
+  if (out.blockedIdea) out.ideas.push(out.blockedIdea);
   return out;
 }
 
@@ -1213,7 +1225,7 @@ export function openChest(s, key, areaId, rnd = Math.random) {
   // 1周目の宝箱から「めぐり」の素材は出ない。隠し採取ポイントの素材は宝箱からは出ない
   // 洞穴の手前の宝箱は、章末の地方の素材(深淵の素材は奥の箱だけ)
   const pool = area.chestTier != null ? Object.keys(MATERIALS).filter(k => MATERIALS[k].tier === area.chestTier && !MATERIALS[k].source) : Object.values(area.nodes).flatMap(t => Object.values(t).flat());
-  const all = [...new Set(pool)].filter(id => MATERIALS[id].source !== 'hidden' && ((s.ngp || 0) >= 1 || MATERIALS[id].source !== 'cycle'));
+  const all = [...new Set(pool)].filter(id => !MATERIALS[id].hard && MATERIALS[id].source !== 'hidden' && ((s.ngp || 0) >= 1 || MATERIALS[id].source !== 'cycle'));
   const special = all.filter(id => MATERIALS[id].source);
   const out = [];
   for (let i = 0; i < 3; i++) {
