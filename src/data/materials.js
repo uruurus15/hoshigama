@@ -5,6 +5,7 @@ export const CATS = { water: '水', plant: '草花', nut: '木の実', wood: '�
 import { GATHER, RARE, SIDE } from './extra_materials.js';
 import { CYCLE, cycleId } from './cycle_materials.js';
 import { HIDDEN, hiddenId } from './hidden_materials.js';
+import { SECRET } from './secret_materials.js';
 
 const EL = { f: 'fire', i: 'ice', b: 'bolt', w: 'wind' };
 const parse = (tier, text) => text.trim().split('\n').map(line => {
@@ -131,6 +132,8 @@ export const MATERIALS = Object.fromEntries([
   // 寄り道の奥の地図の隠し採取ポイントでだけ採れる素材。条件は hidden に持つ。
   // いちばん後ろに足す(同じ章の素材の特性の並びがずれないように)
   ...HIDDEN.map(c => { const [k, m] = row(hiddenId(c.side), SIDE_TIER[c.side], c.line, 'hidden'); return [k, { ...m, node: c.node, weather: c.weather, hidden: { weather: c.weather, chapter: c.chapter, tool: c.tool } }]; }),
+  // 秘境の素材も末尾に足す(ほかの素材の特性の並びがずれないように)
+  ...SECRET.map(([id, name, tier, cats, el, icon, color, secret]) => { const [k, m] = parse(+tier, `${id} ${name} ${cats} ${el} ${icon} ${color}`)[0]; return [k, { ...m, source: 'secret', secret }]; }),
 ]);
 // 敵だけが落とす素材。章は敵の側で決める(enemies.js)
 export const RARE_LINES = Object.fromEntries(lines(RARE).map(l => { const [enemy, ...rest] = l.trim().split(/\s+/); return [enemy, rest.join(' ')]; }));

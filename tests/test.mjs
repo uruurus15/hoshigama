@@ -1,7 +1,7 @@
 import { levelsFrom, traitEff, MAX_LV } from '../src/data.js';
 import { toolStats } from '../src/alchemy.js';
 import { itemElems, pointsOf, grantsFrom } from '../src/alchemy.js';
-import { fuse, TRAITS, TRAIT_POOLS, SIDE_TRAITS, CYCLE_TRAITS } from '../src/data.js';
+import { fuse, TRAITS, TRAIT_POOLS, SIDE_TRAITS, CYCLE_TRAITS, SECRET_TRAITS } from '../src/data.js';
 import { ELITE_IDS } from '../src/data/enemies.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -391,7 +391,7 @@ test('全素材が地図か敵から手に入り、どれかの環に入る', ()
   }
 });
 test('全レシピが心得かひらめきか物語で覚えられる', () => {
-  const ok = new Set([...START_RECIPES, ...CHAPTERS.map(c => c.key), ...SKILLS.filter(k => k.eff.recipe).map(k => k.eff.recipe), ...Object.keys(RECIPES).filter(k => RECIPES[k].unlock || RECIPES[k].kind === 'explore'), ...Object.values(RECIPES).flatMap(r => r.rings.filter(g => g.k === 'idea').map(g => g.v[0])), ...Object.keys(RECIPES).filter(k => RECIPES[k].spark)]);
+  const ok = new Set([...START_RECIPES, ...CHAPTERS.map(c => c.key), ...SKILLS.filter(k => k.eff.recipe).map(k => k.eff.recipe), ...Object.keys(RECIPES).filter(k => RECIPES[k].unlock || RECIPES[k].kind === 'explore' || RECIPES[k].secret), ...Object.values(RECIPES).flatMap(r => r.rings.filter(g => g.k === 'idea').map(g => g.v[0])), ...Object.keys(RECIPES).filter(k => RECIPES[k].spark)]);
   for (const id of Object.keys(RECIPES)) { assert.ok(ok.has(id), id); assert.ok(!MATERIALS[id], '名前が重なる: ' + id); }
 });
 test('全部の環に、入れられて属性を持つ品がある', () => {
@@ -607,7 +607,7 @@ test('寄り道の主を倒しても落ちない。専用の素材と特性が�
 });
 test('合成は上の段階の特性でも成り立つ。どの特性もどこかで付く', () => {
   assert.ok(fuse(['p3', 'd3'], 8).includes('f01'));
-  const got = new Set([...TRAIT_POOLS.flat(), ...SIDE_TRAITS.flat(), ...CYCLE_TRAITS]);
+  const got = new Set([...TRAIT_POOLS.flat(), ...SIDE_TRAITS.flat(), ...CYCLE_TRAITS, ...Object.values(SECRET_TRAITS).flat()]);
   for (const t of fuse([...got], 8)) got.add(t);
   assert.deepEqual(Object.keys(TRAITS).filter(t => !got.has(t)), []);
 });

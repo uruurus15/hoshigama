@@ -215,9 +215,9 @@ test('図鑑に隠し採取ポイントの条件が出る', () => {
   assert.ok(hints(G.newGame(), 'h1_0').some(x => x.how.includes('隠し')), 'まだ行っていない所のヒントに隠しの注記がない');
 });
 
-test('図鑑の分母は素材4種の分だけ増える(792 → 796)', () => {
-  assert.equal(Object.keys(MATERIALS).length, 258);
-  assert.equal(G.codexTotal(), 796);
+test('図鑑の分母は素材4種の分だけ増える(792 → 818)', () => {
+  assert.equal(Object.keys(MATERIALS).length, 267);
+  assert.equal(G.codexTotal(), 818);
 });
 
 console.log(`test62_hidden: ${n} tests passed`);

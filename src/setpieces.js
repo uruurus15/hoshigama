@@ -58,7 +58,19 @@ const PIECES = {
   },
   den(g, x, y, f) { poly(g, [x - 70, y, x - 62, y - 52, x - 30, y - 88, x + 20, y - 92, x + 56, y - 60, x + 70, y], grad(g, 0, y - 92, 0, y, 0, '#a8b8cc', 1, '#54607c')); poly(g, [x - 62, y - 52, x - 30, y - 88, x + 20, y - 92, x + 56, y - 60, x + 30, y - 66, x + 6, y - 58, x - 18, y - 68, x - 40, y - 52], '#f8fcff', '#6a88a8', 1.8); g.beginPath(); g.moveTo(x - 38, y); g.bezierCurveTo(x - 36, y - 66, x + 36, y - 66, x + 38, y); g.closePath(); fill(g, '#140e20'); line(g, INK, 2.6); const blink = (f % 260) < 250; if (blink) for (const q of [-1, 1]) { bright(g, x + q * 10, y - 22, 12, '#ffb020', 0.8); dot(g, x + q * 10, y - 22, 4, 2.6, '#ffe060', null); } for (const [dx, a] of [[-50, 0.4], [46, -0.5], [58, 0.9]]) { g.save(); g.translate(x + dx, y + 2); g.rotate(a); stroke(g, [-11, 0, 11, 0], INK, 7); stroke(g, [-11, 0, 11, 0], '#f4ecd8', 4); for (const q of [-11, 11]) dot(g, q, 0, 4, 4, '#f4ecd8', INK, 1.2); g.restore(); } for (const dx of [-16, 14]) for (let i = 0; i < 4; i++) stroke(g, [x + dx + i * 4, y + 6, x + dx + i * 4 + 6, y + 14], 'rgba(60,90,140,0.55)', 2.6); },
   snowcave(g, x, y) { g.beginPath(); g.moveTo(x - 72, y); g.bezierCurveTo(x - 68, y - 72, x - 20, y - 96, x + 10, y - 90); g.bezierCurveTo(x + 52, y - 84, x + 72, y - 44, x + 74, y); g.closePath(); fill(g, grad(g, x - 50, y - 90, x + 50, y, 0, '#ffffff', 1, '#98b8dc')); line(g, '#4a6a98', 2.6); g.beginPath(); g.moveTo(x - 32, y); g.bezierCurveTo(x - 30, y - 62, x + 30, y - 62, x + 32, y); g.closePath(); fill(g, grad(g, 0, y - 48, 0, y, 0, '#101838', 1, '#3a5a90')); line(g, '#2a4a78', 2.4); for (let i = 0; i < 6; i++) { const a = x - 22 + i * 9, top = y - 44 + Math.abs(i - 2.5) * 5; poly(g, [a - 4, top, a, top + 13 + hash(i, 2) * 10, a + 4, top], '#dff4ff', '#4a80b0', 1.2); } bright(g, x, y - 12, 30, '#80c8ff', 0.4); },
-  crater(g, x, y, f, fx) { poly(g, [x - 74, y, x - 46, y - 62, x - 30, y - 74, x - 14, y - 66, x + 8, y - 78, x + 30, y - 68, x + 48, y - 60, x + 74, y], grad(g, 0, y - 78, 0, y, 0, '#8a5a50', 1, '#3a2028')); dot(g, x, y - 62, 34, 13, grad(g, x - 30, 0, x + 30, 0, 0, '#ffe060', 1, '#f04810'), '#3a1010', 3); bright(g, x, y - 76, 56, '#ff6820', 0.7 + sin(f * 0.06) * 0.15); for (const [a, b] of [[-14, -34], [22, -40]]) { stroke(g, [x + a, y - 56, x + a - 4, y - 30, x + b, y - 8], '#ff6810', 5); stroke(g, [x + a, y - 56, x + a - 4, y - 30, x + b, y - 8], '#ffd040', 2); } for (const [dx, s] of [[-58, 1], [56, -1]]) { stroke(g, [x + dx, y, x + dx - s * 6, y - 34, x + dx + s * 10, y - 52], '#e8dcc0', 7); stroke(g, [x + dx - s * 6, y - 34, x + dx - s * 14, y - 44], '#e8dcc0', 4); } if (!(f % 10)) emit(fx, 'ember', x + (Math.random() - 0.5) * 40, y - 66, 1, { speed: 1.2, lift: 2.4, color: '#ffb040', size: 4, life: 60 }); },
+  crater(g, x, y, f, fx, i) {
+    if (i % 2) {
+      // 間欠泉のように溶岩を噴き上げる岩の柱(もう一方の、竜の巣の火口と別の形)
+      for (const [dx, h, w] of [[-46, 30, 13], [44, 42, 14], [-28, 52, 14], [26, 34, 13]]) { poly(g, [x + dx - w, y, x + dx - w, y - h, x + dx - w * 0.4, y - h - 7, x + dx + w * 0.5, y - h - 6, x + dx + w, y - h, x + dx + w, y], side(g, x + dx, w, '#6a5a6a', '#241c28')); stroke(g, [x + dx, y - h - 2, x + dx, y - 4], 'rgba(255,120,40,0.55)', 2); }
+      dot(g, x, y - 8, 30, 10, grad(g, x - 26, 0, x + 26, 0, 0, '#ffe060', 1, '#f04810'), '#3a1010', 3);
+      const u = (f % 150) / 150, h = u < 0.55 ? 40 + Math.sin(u / 0.55 * PI) * 92 : 26 + Math.sin(f * 0.2) * 6;
+      bright(g, x, y - h * 0.7, 30 + h * 0.4, '#ff6820', 0.65);
+      for (const [w, c] of [[17, '#e83808'], [10, '#ff8a18'], [4, '#ffe878']]) { g.beginPath(); g.moveTo(x - w, y - 8); g.quadraticCurveTo(x - w * 0.4, y - h * 0.6, x - w * 0.7 + Math.sin(f * 0.15) * 3, y - h); g.quadraticCurveTo(x, y - h - w * 1.3, x + w * 0.7 + Math.sin(f * 0.15) * 3, y - h); g.quadraticCurveTo(x + w * 0.4, y - h * 0.6, x + w, y - 8); g.closePath(); fill(g, c); }
+      for (let k = 0; k < 6; k++) { const t = (f * 0.014 + k / 6) % 1, q = k % 2 ? 1 : -1; dot(g, x + q * (8 + t * 44), y - h + t * t * h * 0.95 - Math.sin(t * PI) * 24, 4 - t * 2, 4 - t * 2, '#ffb030', '#a02800', 1); }
+      if (!(f % 8)) emit(fx, 'ember', x + (Math.random() - 0.5) * 24, y - h, 1, { speed: 1.4, lift: 2, color: '#ffb040', size: 4, life: 44 });
+      return;
+    }
+    poly(g, [x - 74, y, x - 46, y - 62, x - 30, y - 74, x - 14, y - 66, x + 8, y - 78, x + 30, y - 68, x + 48, y - 60, x + 74, y], grad(g, 0, y - 78, 0, y, 0, '#8a5a50', 1, '#3a2028')); dot(g, x, y - 62, 34, 13, grad(g, x - 30, 0, x + 30, 0, 0, '#ffe060', 1, '#f04810'), '#3a1010', 3); bright(g, x, y - 76, 56, '#ff6820', 0.7 + sin(f * 0.06) * 0.15); for (const [a, b] of [[-14, -34], [22, -40]]) { stroke(g, [x + a, y - 56, x + a - 4, y - 30, x + b, y - 8], '#ff6810', 5); stroke(g, [x + a, y - 56, x + a - 4, y - 30, x + b, y - 8], '#ffd040', 2); } for (const [dx, s] of [[-58, 1], [56, -1]]) { stroke(g, [x + dx, y, x + dx - s * 6, y - 34, x + dx + s * 10, y - 52], '#e8dcc0', 7); stroke(g, [x + dx - s * 6, y - 34, x + dx - s * 14, y - 44], '#e8dcc0', 4); } if (!(f % 10)) emit(fx, 'ember', x + (Math.random() - 0.5) * 40, y - 66, 1, { speed: 1.2, lift: 2.4, color: '#ffb040', size: 4, life: 60 }); },
   hotspring(g, x, y, f) { dot(g, x, y - 12, 56, 22, '#8a7a7a', INK, 2.6); dot(g, x, y - 13, 45, 15, grad(g, x - 40, 0, x + 40, 0, 0, '#a8f4e8', 1, '#3aa8b0'), '#2a6070', 2); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; dot(g, x + cos(a) * 50, y - 12 + sin(a) * 19, 11 + hash(i, x) * 4, 8, sin(a) > 0 ? '#b0a098' : '#9a8a88', INK, 1.8); } for (let i = 0; i < 5; i++) { const k = (f * 0.02 + hash(i, 7)) % 1; g.beginPath(); g.arc(x - 30 + i * 15, y - 13 + (i % 2) * 5, k * 5, 0, TAU); line(g, `rgba(255,255,255,${1 - k})`, 1.4); } steam(g, x, y - 20, f + x, 6, 74); },
   books(g, x, y, f) { for (const dx of [-36, 36]) { poly(g, [x + dx - 32, y, x + dx - 32, y - 96, x + dx, y - 108, x + dx + 32, y - 96, x + dx + 32, y], side(g, x + dx, 32, '#9a6a48', '#4a2c30')); for (let row = 0; row < 4; row++) { const v = y - 24 - row * 21; let a = x + dx - 26; for (let i = 0; a < x + dx + 22; i++) { const w = 4 + hash(i, row + dx) * 5, h = 12 + hash(row, i) * 6; g.fillStyle = ['#d85a5a', '#5a8ad8', '#e8c050', '#5aa878', '#a878c8'][Math.floor(hash(i + dx, row) * 5)]; g.fillRect(a, v - h + 14, w, h); g.strokeStyle = '#241028'; g.lineWidth = 1; g.strokeRect(a, v - h + 14, w, h); a += w + 1; } stroke(g, [x + dx - 30, v + 16, x + dx + 30, v + 16], '#c89868', 4); } } for (let i = 0; i < 3; i++) { const a = f * 0.012 + i * TAU / 3, bx = x + cos(a) * 44, by = y - 112 + sin(a * 2) * 9; poly(g, [bx - 11, by - 4, bx, by, bx + 11, by - 4, bx + 11, by + 5, bx, by + 9, bx - 11, by + 5], '#f4ecd8', '#6a4a30', 1.4); bright(g, bx, by, 16, '#c8b0ff', 0.6); } },
   peak(g, x, y, f) { poly(g, [x - 70, y, x - 44, y - 44, x - 30, y - 38, x - 8, y - 112, x + 10, y - 82, x + 22, y - 98, x + 44, y - 40, x + 70, y], side(g, x, 60, '#a8a0d8', '#30285c')); stroke(g, [x - 8, y - 112, x - 6, y - 60, x - 20, y - 30], 'rgba(255,255,255,0.45)', 2.4); stroke(g, [x + 22, y - 98, x + 16, y - 56, x + 30, y - 20], 'rgba(15,8,40,0.5)', 2.4); bright(g, x - 8, y - 136, 44, '#ffe890', 0.6); g.save(); g.translate(x - 8, y - 136); g.rotate(f * 0.01); for (let i = 0; i < 3; i++) { g.rotate(TAU / 3); g.beginPath(); g.arc(0, 0, 22, 0, 1.5); line(g, '#1c1040', 7); line(g, '#a878ff', 2.6); } star(g, 0, 0, 10, 0.5); fill(g, '#fff2a0'); line(g, '#8a5a10', 1.6); g.restore(); },
@@ -66,9 +78,48 @@ const PIECES = {
   market(g, x, y) { poly(g, [x - 62, y, x - 62, y - 76, x - 40, y - 84, x - 20, y - 70, x + 8, y - 88, x + 62, y - 80, x + 62, y], side(g, x, 62, '#f8dcc0', '#b87c68')); for (const dx of [-36, 36]) { poly(g, [x + dx - 13, y - 30, x + dx - 13, y - 54, x + dx, y - 64, x + dx + 13, y - 54, x + dx + 13, y - 30], '#4a2830'); } poly(g, [x - 13, y, x - 13, y - 34, x, y - 44, x + 13, y - 34, x + 13, y], '#3a1c24'); for (let i = 0; i < 8; i++) { const a = x - 64 + i * 16; poly(g, [a, y - 30, a + 16, y - 30, a + 18, y - 14, a + 10, y - 9, a + 2, y - 14], i % 2 ? '#e86a5a' : '#fff0d8', '#6a2c28', 1.6); } for (const dx of [-50, 42]) { dot(g, x + dx, y - 2, 10, 11, '#c87848'); dot(g, x + dx, y - 13, 7, 3, '#8a4828'); } },
   hollow(g, x, y, f) { trunk(g, x, y, 46, 108); for (const q of [-1, 1]) stroke(g, [x + q * 50, y - 12, x + q * 78, y - 2, x + q * 92, y + 8], '#6a4830', 9); g.beginPath(); g.moveTo(x - 24, y - 4); g.bezierCurveTo(x - 30, y - 86, x + 30, y - 86, x + 24, y - 4); g.closePath(); fill(g, '#0c1c14'); line(g, '#241008', 3); bright(g, x, y - 30, 40, '#80ffb0', 0.5 + sin(f * 0.03) * 0.2); leaves(g, x, y - 128, 48, '#5a9a58', '#1c4430'); },
   throne(g, x, y, f) { for (const [dx, r] of [[-50, 22], [50, 22], [-26, 28], [26, 28], [0, 32]]) dot(g, x + dx, y - 8, r, r * 0.62, '#ffffff', '#9aa0d0', 2); poly(g, [x - 30, y - 24, x - 34, y - 104, x - 16, y - 90, x, y - 128, x + 16, y - 90, x + 34, y - 104, x + 30, y - 24], side(g, x, 34, '#fff0b0', '#c89028'), '#6a4408', 2.6); poly(g, [x - 20, y - 30, x - 20, y - 82, x, y - 102, x + 20, y - 82, x + 20, y - 30], '#7a58c8', '#3a2070', 2); for (const q of [-1, 1]) { poly(g, [x + q * 26, y - 26, x + q * 26, y - 54, x + q * 44, y - 50, x + q * 42, y - 26], side(g, x + q * 34, 10, '#ffe89a', '#b88020'), '#6a4408', 2); dot(g, x + q * 38, y - 56, 7, 7, '#9ad8ff'); } poly(g, [x - 28, y - 28, x + 28, y - 28, x + 24, y - 16, x - 24, y - 16], '#a880e0', '#3a2070', 2); bright(g, x, y - 128, 34, '#fff6c0', 0.6 + sin(f * 0.04) * 0.2); star(g, x, y - 112, 9, 0.5); fill(g, '#ffffff'); line(g, '#8a5a10', 1.4); },
+  hollowtree(g, x, y, f) {
+    trunk(g, x, y, 34, 96);
+    for (const q of [-1, 1]) stroke(g, [x + q * 40, y - 12, x + q * 62, y - 2, x + q * 74, y + 10], '#6a4830', 9);
+    g.beginPath(); g.moveTo(x - 17, y - 2); g.bezierCurveTo(x - 20, y - 52, x + 20, y - 52, x + 17, y - 2); g.closePath(); fill(g, '#120a10'); line(g, '#241008', 3);
+    bright(g, x, y - 20, 26, '#ffc8f0', 0.25 + sin(f * 0.03) * 0.15);
+    leaves(g, x, y - 128, 58, '#6aa870', '#1c4834');
+    const k = (f * 0.004) % 1; if (k < 0.6) { const u = k / 0.6; bright(g, x + sin(u * 9) * 30, y - 24 - u * 70, 10, '#ffd8f8', sin(u * PI)); star(g, x + sin(u * 9) * 30, y - 24 - u * 70, 4, 0.35, 4); fill(g, '#fff'); }
+  },
+  cavemouth(g, x, y, f) {
+    // こけむした岩の小山に、ぽっかり口が開いている
+    poly(g, [x - 78, y + 2, x - 70, y - 42, x - 48, y - 74, x - 20, y - 100, x + 18, y - 104, x + 50, y - 78, x + 72, y - 40, x + 78, y + 2], grad(g, x - 50, y - 100, x + 50, y, 0, '#a8a0b0', 1, '#4c4458'), INK, 2.8);
+    poly(g, [x - 48, y - 74, x - 20, y - 100, x + 18, y - 104, x + 50, y - 78, x + 22, y - 84, x - 6, y - 78, x - 26, y - 86], '#7cb458', '#3c6430', 2);
+    for (const [a, b, c, d] of [[-62, -34, -46, -20], [-46, -56, -38, -40], [58, -36, 46, -18], [40, -66, 48, -50], [-10, -92, 6, -80]]) stroke(g, [x + a, y + b, x + c, y + d], 'rgba(30,24,44,0.55)', 2.4);
+    for (const [dx, r] of [[-62, 13], [60, 15], [-42, 8]]) dot(g, x + dx, y - 3, r, r * 0.7, '#8a8296', INK, 2);
+    g.beginPath(); g.moveTo(x - 30, y + 2); g.bezierCurveTo(x - 34, y - 82, x + 34, y - 82, x + 30, y + 2); g.closePath(); fill(g, grad(g, 0, y - 66, 0, y, 0, '#000000', 1, '#15101e')); line(g, INK, 3);
+    for (const [dx, h] of [[-18, 13], [-4, 9], [12, 15]]) poly(g, [x + dx - 5, y - 55, x + dx, y - 55 + h, x + dx + 5, y - 55], '#8a849a', INK, 1.4);
+    if ((f % 240) < 22) for (const q of [-5, 5]) { bright(g, x + q, y - 28, 8, '#ff5a3a', 0.9); dot(g, x + q, y - 28, 2.4, 1.8, '#ffd0a0', null); }
+  },
+  shroomhouse(g, x, y, f, fx, i) {
+    const [cap, deep] = [['#ff8ab0', '#b83868'], ['#b898f8', '#5838a8'], ['#80d8c8', '#28807a'], ['#ffc868', '#b06818']][i % 4], s = [1, 0.86, 1.08, 0.92][i % 4];
+    g.save(); g.translate(x, y); g.scale(s, s);
+    poly(g, [-28, 0, -23, -52, 23, -52, 28, 0], side(g, 0, 28, '#fff6e0', '#d0b090'));
+    g.beginPath(); g.moveTo(-9, 0); g.lineTo(-9, -20); g.bezierCurveTo(-9, -34, 9, -34, 9, -20); g.lineTo(9, 0); g.closePath(); fill(g, '#8a5a40'); line(g, INK, 2);
+    for (const q of [-17, 17]) { dot(g, q, -30, 6, 7, '#ffe890', INK, 1.6); bright(g, q, -30, 14, '#ffe070', 0.6); }
+    g.beginPath(); g.moveTo(-58, -48); g.bezierCurveTo(-52, -118, 52, -118, 58, -48); g.quadraticCurveTo(0, -36, -58, -48); g.closePath(); fill(g, side(g, 0, 58, cap, deep)); line(g, INK, 2.6);
+    for (const [dx, dy, r] of [[-30, -68, 9], [4, -88, 11], [30, -64, 8], [-6, -58, 5]]) dot(g, dx, dy, r, r * 0.7, 'rgba(255,255,255,0.88)', null);
+    g.restore();
+  },
+  fairyring(g, x, y, f) {
+    for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, px = x + cos(a) * 56, py = y - 14 + sin(a) * 22; stroke(g, [px, py, px, py - 9], '#f0e8d8', 4); dot(g, px, py - 10, 7, 4.5, i % 2 ? '#ff9ac8' : '#c0a0ff', INK, 1.4); }
+    bright(g, x, y - 20, 70, '#ffd0f8', 0.3 + sin(f * 0.04) * 0.1);
+    // 輪の中で踊る妖精
+    for (let i = 0; i < 3; i++) {
+      const a = f * 0.018 + i * TAU / 3, px = x + cos(a) * 34, py = y - 42 + sin(a) * 13 + sin(f * 0.08 + i) * 5, flap = 0.5 + Math.abs(sin(f * 0.3 + i)) * 0.5, col = ['#ffb0d8', '#b0e0ff', '#fff0a0'][i];
+      bright(g, px, py, 18, col, 0.7);
+      for (const q of [-1, 1]) { g.save(); g.translate(px, py - 4); g.scale(q * flap, 1); g.beginPath(); g.ellipse(9, -4, 9, 5, -0.5, 0, TAU); fill(g, 'rgba(255,255,255,0.82)'); line(g, '#8a80c0', 1); g.restore(); }
+      poly(g, [px - 5, py + 10, px, py - 3, px + 5, py + 10], col, INK, 1.4); dot(g, px, py - 7, 5, 5, '#ffe0c8', INK, 1.4);
+    }
+  },
 };
 
-export function drawPiece(g, kind, x, y, f, fx) { oval(g, x, y, 66, 11); fill(g, 'rgba(15,8,30,0.22)'); PIECES[kind](g, x, y, f, fx); }
+export function drawPiece(g, kind, x, y, f, fx, i = 0) { oval(g, x, y, 66, 11); fill(g, 'rgba(15,8,30,0.22)'); PIECES[kind](g, x, y, f, fx, i); }
 
 // ---------- 地面の描き足し(地図に入るときに一度だけ) ----------
 export function decorateSet(g, a, T, below) {
@@ -163,6 +214,8 @@ export function drawAir(g, id, camX, camY, cw, ch, f) {
 
 // 高台の色: rock = 岩肌(影・中・明)、top/lit = 天面、bush = 木の色、woods = 木の多さ
 const MESA = {
+  fairy: { rock: ['#5a4870', '#8a70a0', '#b89cc8'], top: '#5cb890', lit: '#80d4a8', bush: ['#e890c8', '#b898f0', '#68c8b0'], woods: 0.5, tuft: '#3a8a68', fleck: ['#ffd8f8', '#fff0a0'] },
+  abyss: { rock: ['#1c1a2a', '#34304a', '#4c4866'], top: '#545070', lit: '#6a668a', bush: ['#3a3a58', '#484868', '#2e2e48'], woods: 0, tuft: '#34324a', fleck: ['#80a0ff', '#c0a0ff'] },
   meadow: { rock: ['#5a4450', '#8a7066', '#b09684'], top: '#6aa84c', lit: '#8cc460', bush: ['#4d9a4c', '#62ae50', '#3f8a48'], woods: 0.3, tuft: '#3f7a38', fleck: ['#fff0a0', '#ffd0e4'] },
   hill: { top: '#86b44a', lit: '#a8cc60', bush: ['#5f9f42', '#d9a23c', '#78b34c'] },
   forest: { rock: ['#2c3c38', '#4c5e54', '#6c8070'], top: '#2f6a50', lit: '#408060', bush: ['#1f5c4c', '#2b7056', '#17493f'], woods: 0.55, tuft: '#1c4c38', fleck: ['#d0ffd8', '#c8a0e0'] },

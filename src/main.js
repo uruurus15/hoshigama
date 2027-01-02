@@ -58,8 +58,9 @@ const field = new Field({
   state: () => state,
   // 開く場面を見せるまでは、地図の上では閉じたまま
   open: () => { const o = G.openGates(state); for (const k in o) if (!k.startsWith('o:') && !state.gateShown?.[k]) o[k] = false; return o; },
-  onGather(area, type, tool) {
-    const items = G.gather(state, area, type, tool);
+  onGather(area, type, tool, spot) {
+    const items = G.gather(state, area, type, tool, Math.random, spot);
+    if (items.hard) toast(items.ideas.length ? '硬くて歯が立たない……。この鉱脈に合う道具の作り方を思いついた!' : '硬くて、ほとんど採れない。専用の道具が要りそう');
     sound(`gather_${type}${tool ? '_tool' : ''}`); sound('get', { after: 0.25 }); save(); hud(); ideaToast(items.ideas);
     return items.map(i => ({ ...i, name: G.nameOf(i.id) }));
   },
@@ -116,6 +117,13 @@ const field = new Field({
     save();
     talk([['yuno', `${o.name}だ。${o.why || 'このままじゃ通れない。'}`], ['yuno', `「${RECIPES[o.tool].name}」を作れば、行けそう。${r.idea ? '……作り方を思いついた!' : ''}`]], () => backToField());
   },
+  onHollow() {
+    if (state.opened.fairy) return goArea('f0', 'south');
+    if (G.hasGood(state, 'fairybell')) { state.opened.fairy = true; save(); jingle('great'); return talk([['yuno', '呼び鈴を鳴らしたら、うろの奥が明るくなった……!'], ['yuno', '体が小さくなっていくみたい。行ってみよう!']], () => { backToField(); goArea('f0', 'south'); }); }
+    const idea = G.inspire(state, 'fairybell'); save();
+    const weak = state.inv.some(i => i.id === 'fairybell');
+    talk([['yuno', '古い木の根元に、ぽっかり穴があいてる。奥から、小さな笑い声がする。'], ['yuno', weak ? 'この鈴じゃ、音が届かないみたい。品質300以上にしないと。' : `きれいな音で呼べば、応えてくれるかも。${idea ? '……「妖精の招き鈴」の作り方を思いついた!' : '「妖精の招き鈴」を品質300以上で作ろう。'}`]], () => backToField());
+  },
   onDupPot() {
     if (state.dupPot) return;
     state.dupPot = true; save(); jingle('great');
@@ -152,8 +160,11 @@ const ctx = {
 /** 地図を移る: 暗くしてから切りかえ、名前を出す */
 function goArea(areaId, entry) {
   field.stop();
+  // 灯りのない洞穴に、灯りなしで入った: 最初の一度だけ、灯りの作り方を思いつく
+  const dark = AREAS[areaId].dark && !G.hasGood(state, 'starlantern') && G.inspire(state, 'starlantern');
   const before = state.weather;
   field.enter(areaId, entry); fade = 1; banner = { text: AREAS[areaId].name, t: 0 }; playMusic('field'); save(); hud();
+  if (dark) talk([['yuno', '真っ暗で、足もとしか見えない……。奥で何かが光ってる。目?'], ['yuno', '強い灯りがあれば歩けそう。……「星灯りのカンテラ」の作り方を思いついた!']], () => backToField());
   if (state.weather && state.weather !== before) {
     toast(`天気が${G.weatherName(state.weather)}になった`);
     // 相場が大きく動いた分類があれば1行添える

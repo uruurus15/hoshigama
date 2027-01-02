@@ -305,6 +305,26 @@ for (const a of Object.values(AREAS)) {
   REGIONS.find(r => r.maps.includes('s7m0')).maps.splice(1, 0, 's7m2');
 }
 
+// ---- 秘境: 物語に要らない寄り道。妖精の里と、灯りのない洞穴(2層) ----
+{
+  const node = only => Object.fromEntries(Object.entries(NODE_TOOL).map(([type, tool]) => [type, { none: only[type], [tool]: only[type], cycle: [] }]));
+  const add = (id, name, host, def) => { AREAS[id] = { id, name, sideNo: null, gate: null, boss: null, elite: null, secret: true, ...def }; };
+  const fairy = build({ w: 30, h: 18, seed: 41011, kind: 'forest', gate: null, boss: false, exits: [{ side: 'bottom', id: 'south', to: 'r1m1', entry: 'hollow' }] });
+  add('f0', '妖精の里', 1, { region: REGIONS.length, tier: 4, theme: 'forest', look: 'fairy', q: [300, 470], enemies: [],
+    nodes: node({ bush: ['fa_petal', 'fa_dust'], tree: ['fa_nut', 'fa_nut', 'fa_dust'], rock: ['fa_dust'], water: ['fa_dew'] }), map: fairy.map.map(r => r.replace(/E/g, ',')), exits: fairy.exits });
+  REGIONS.push({ name: '妖精の里', maps: ['f0'], tier: 4, side: true, secret: true, host: 2 });
+  const deep = node({ bush: ['ab_shroom'], tree: ['ab_bone'], rock: ['ab_crystal', 'ab_ore'], water: ['ab_water'] }), foes = REGION_ENEMIES[8];
+  const cave = (id, name, seed, exits) => {
+    const built = build({ w: 34, h: 22, seed, kind: 'mine', gate: null, boss: false, exits });
+    add(id, name, 0, { region: REGIONS.length, tier: 8, theme: 'mine', look: 'abyss', dark: true, deep: true, q: QRANGE[8], nodes: deep,
+      enemies: [[foes[0], foes[1]], [foes[2], foes[3]], [foes[1], foes[2]], [foes[3], foes[0], foes[1]]], ...built });
+  };
+  cave('c0', '灯りのない洞穴', 52021, [{ side: 'bottom', id: 'south', to: 'r0m3', entry: 'cave' }, { side: 'top', id: 'north', to: 'c1', entry: 'south' }]);
+  cave('c1', '洞穴の底', 63031, [{ side: 'bottom', id: 'south', to: 'c0', entry: 'north' }]);
+  AREAS.c0.chestTier = 8;
+  REGIONS.push({ name: '灯りのない洞穴', maps: ['c0', 'c1'], tier: 8, side: true, secret: true, host: 1 });
+}
+
 // 風車の坂道: 石垣の段を2本。道の所は石段になって上れる
 {
   const a = AREAS.r0m1, rows = a.map.map(r => [...r]);
@@ -319,10 +339,12 @@ for (const a of Object.values(AREAS)) {
 
 // 地図の名前に合う景色。置き物は 'N' 3マス(通れない)。[種類, 数]
 const SETS = {
-  r0m2: [['oak', 2]], r0m3: [['spring', 2]], r1m2: [['elder', 2]], r1m3: [['spring', 1]],
+  r0m2: [['oak', 2]], r1m2: [['elder', 2]], r1m3: [['spring', 1]],
   r3m0: [['adit', 1]], r3m2: [['collapse', 3]], r3m3: [['crystal', 4]], r4m2: [['tomb', 3]], r4m3: [['fountain', 1]],
   r5m1: [['chime', 4]], r5m2: [['greenhouse', 2]], r5m3: [['greenhouse', 1]], r6m2: [['den', 2]], r6m3: [['snowcave', 2]],
   r7m2: [['crater', 2]], r7m3: [['hotspring', 3]], r8m1: [['books', 4]], r8m2: [['peak', 2]], r8m3: [['observatory', 1]],
+  f0: [['shroomhouse', 4], ['fairyring', 1]],
+  r0m3: [['cavemouth', 1], ['spring', 2]], r1m1: [['hollowtree', 1]],
   s3m1: [['market', 2]], s5m1: [['hotspring', 2]], s6m1: [['hollow', 2]], s7m1: [['throne', 1]],
 };
 /** 歩いて届くもの。景色を足しても、これは減らさない */
@@ -343,6 +365,8 @@ for (const [id, list] of Object.entries(SETS)) {
   for (const [kind, n] of list) for (let i = 0; i < n; i++) {
     const cand = [];
     for (let y = 4; y < h - 2; y++) for (let x = 3; x < w - 3; x++) {
+      // 調べる穴と洞穴の口は、手前に立てる地面が要る
+      if ((kind === 'hollowtree' || kind === 'cavemouth') && !(',.'.includes(rows[y + 1][x]) && ',.'.includes(rows[y + 2]?.[x] ?? '#'))) continue;
       if (![-1, 0, 1].every(dx => ',T#'.includes(rows[y][x + dx])) || ![-1, 0, 1].every(dx => !'>PGC'.includes(rows[y + 1][x + dx]))) continue;
       if (placed.some(([px, py]) => Math.abs(px - x) < 5 && Math.abs(py - y) < 4)) continue;
       // 互いに離し、地図のあちこちに散らす
@@ -358,6 +382,12 @@ for (const [id, list] of Object.entries(SETS)) {
     }
   }
   a.map = rows.map(r => r.join(''));
+}
+// 調べる穴('Y')と洞穴の口('>')は、置き物の真ん中。手前の2マスは必ず歩けるようにする
+for (const [id, kind, tile, exit] of [['r1m1', 'hollowtree', 'Y', { id: 'hollow', to: 'f0', entry: 'south' }], ['r0m3', 'cavemouth', '>', { id: 'cave', to: 'c0', entry: 'south' }]]) {
+  const a = AREAS[id], rows = a.map.map(r => [...r]), [x, y] = a.pieces.find(p => p[2] === kind);
+  rows[y][x] = tile; rows[y + 1][x] = ','; rows[y + 2][x] = ',';
+  a.map = rows.map(r => r.join('')); a.exits = [...a.exits, { ...exit, x, y }];
 }
 // 溶岩の橋道: 道を横切る溶岩の流れ(熱よけの靴があれば歩ける)
 {
@@ -402,7 +432,7 @@ for (const a of Object.values(AREAS)) {
   if (['atelier', 'r0m1', 's7m0', 's7m2'].includes(a.id)) continue;
   const rows = a.map.map(r => [...r]), h = rows.length, w = rows[0].length;
   const r = rng([...a.id].reduce((n, c) => n * 131 + c.charCodeAt(0), 7));
-  const at = (x, y) => rows[y]?.[x], solid = c => c === undefined || 'T#~HhPCXUZDQWLONKMbtrwRVIF'.includes(c);
+  const at = (x, y) => rows[y]?.[x], solid = c => c === undefined || 'T#~HhPCXUZDQWLONKMbtrwRVIFY'.includes(c);
   const near = (x, y, set, d) => { for (let v = -d; v <= d; v++) for (let u = -d; u <= d; u++) if (set.includes(at(x + u, y + v) ?? ' ')) return true; return false; };
   // 歩いて届くもの(1つの出入口から、関門は開いたとして。品がなくても通れる所だけ)。出入口どうしが切れないことも見る
   const targets = () => {
@@ -411,14 +441,14 @@ for (const a of Object.values(AREAS)) {
     for (let i = 0; i < q.length; i++) for (const [dx, dy] of D4) {
       const x = q[i][0] + dx, y = q[i][1] + dy, c = at(x, y), k = x + ',' + y;
       if (c === undefined || seen.has(k)) continue;
-      if (!solid(c)) { seen.add(k); q.push([x, y]); if (c !== ',' && c !== '.') got.add(k); } else if ('PCUDQHhbtrwMRVIF'.includes(c)) got.add(k);
+      if (!solid(c)) { seen.add(k); q.push([x, y]); if (c !== ',' && c !== '.') got.add(k); } else if ('PCUDQHhbtrwMRVIFY'.includes(c)) got.add(k);
     }
     return { got, seen };
   };
   const before = targets().got;
   const gx = a.gate ? rows.reduce((m, line) => Math.max(m, line.indexOf('G')), -1) : -9;
   const free = (x, y) => x > 0 && y > 0 && x < w - 1 && y < h - 1 && ',.T#'.includes(at(x, y))
-    && !near(x, y, 'btrwPCBMDUQHhEN', 1) && !near(x, y, 'L', 2) && !near(x, y, '>GRVIF', 2) && !(gx >= 0 && x >= gx - 2 && x <= gx + 3);
+    && !near(x, y, 'btrwPCBMDUQHhEN', 1) && !near(x, y, 'L', 2) && !near(x, y, '>GRVIFY', 2) && !(gx >= 0 && x >= gx - 2 && x <= gx + 3);
   const put = (x, y, c) => { for (const [u, v] of [[0, 0], [1, 0], [0, 1]]) if (free(x + u, y + v)) rows[y + v][x + u] = c; };
   const walk = (pts, c) => { for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 2 || 1; for (let k = 0; k <= n; k++) put(Math.round(x0 + (x1 - x0) * k / n), Math.round(y0 + (y1 - y0) * k / n), c); } };
   // 縦に入れるか横に入れるかは地図ごと。両側から交互に伸ばして、道を S 字に折る
@@ -476,6 +506,19 @@ for (const a of Object.values(AREAS)) {
   const beside = (x, y, dx, dy) => [1, 2].some(d => at(x + dx * d, y + dy * d) === 'K');
   a.steps = a.steps.filter(([x, y]) => (beside(x, y, -1, 0) && beside(x, y, 1, 0)) || (beside(x, y, 0, -1) && beside(x, y, 0, 1)));
   a.map = rows.map(l => l.join(''));
+}
+
+// 洞穴の底のいちばん奥: 天井の割れ目から光の差す採取点。ここだけは、ふつうの道具でも掘れる
+{
+  const a = AREAS.c1, e = a.exits[0], seen = new Set([e.x + ',' + e.y]), q = [[e.x, e.y]], nodes = [];
+  for (let i = 0; i < q.length; i++) for (const [dx, dy] of D4) {
+    const x = q[i][0] + dx, y = q[i][1] + dy, c = a.map[y]?.[x], k = x + ',' + y;
+    if (!c || seen.has(k)) continue;
+    seen.add(k);
+    if (',.E'.includes(c)) q.push([x, y]); else if ('btrw'.includes(c)) nodes.push(k);
+  }
+  // 歩く順に並んでいるので、後ろほど奥
+  a.soft = nodes.filter(k => +k.split(',')[1] < a.map.length / 2).slice(-3);
 }
 
 /** 章 = 地方。品を need 以上で作ると仕掛けが開き、主を倒すと次の上限の心得が現れる */

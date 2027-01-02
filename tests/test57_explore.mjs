@@ -166,8 +166,8 @@ test('図鑑に隠し採取ポイントの条件が出る', () => {
   assert.ok(hints(G.newGame(), 'h0_0').some(x => x.how.includes('隠し')), 'まだ行っていない所のヒントに隠しの注記がない');
 });
 
-test('図鑑の分母は 792 → 796(バッチ62で隠し素材4種が増えた仕様変更への追従)', () => {
-  assert.equal(G.codexTotal(), 796);
+test('図鑑の分母は 792 → 796(バッチ62で隠し素材4種が増えた仕様変更への追従)。秘境の追加で件数が増えた)', () => {
+  assert.equal(G.codexTotal(), 818);
 });
 
 console.log(`test57_explore: ${n} tests passed`);

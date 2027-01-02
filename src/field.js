@@ -3,7 +3,7 @@
 import { drawLandmark, landmarkSpots } from './landmark.js';
 import { AREAS, CHAPTERS, OBSTACLES } from './world.js';
 import { ENEMIES } from './data.js';
-import { TOOL_FOR, rollWeather, eliteTierName, eliteTierOf } from './game.js';
+import { TOOL_FOR, rollWeather, eliteTierName, eliteTierOf, hasGood } from './game.js';
 import { tileAt, isNode, isObstacle, walkable, findPath, terrainOf } from './path.js';
 import { drawHero, newHero, poseLen } from './hero.js';
 import { drawGateFloor, drawGateWall, drawGateSky } from './gateart.js';
@@ -43,6 +43,8 @@ for (const [look, base, over] of [
   ['bamboo', 'forest', { ground: '#6a9c5a', light: '#84b46c', dark: '#52804a', path: '#cabf94', edge: '#968a64', leaf: ['#7aa848', '#94bc54', '#689440'], tree: 'bamboo', air: 'firefly' }],
   ['onsen', 'snow', { water: '#56bcb4', shore: '#a89a94', path: '#d8ccc4', edge: '#a89890' }],
   ['root', 'mine', { ground: '#526048', light: '#667654', dark: '#404a3a', path: '#96806a', edge: '#6e5a48', water: '#3a8a80', leaf: ['#3f7a4a', '#569056', '#2f6440'], trunk: '#6a4a34', tree: 'tall', deco: 'shroom', air: 'firefly' }],
+  ['fairy', 'forest', { ground: '#7cc490', light: '#9cdca8', dark: '#62ac7c', path: '#f8e4f0', edge: '#d0b0cc', water: '#6ac8e8', shore: '#ffe8f8', leaf: ['#e890c8', '#b898f0', '#68c8b0'], trunk: '#8a6a7a', air: 'firefly' }],
+  ['abyss', 'mine', { ground: '#4a4858', light: '#5c5a70', dark: '#383646', path: '#6a6878', edge: '#504e62', water: '#1c3858', shore: '#5a5868', wall: '#4c4a66', air: 'dust' }],
   ['cloud', 'glass', { ground: '#a8d89a', light: '#c4eab0', dark: '#88bc86', path: '#f4ecd8', edge: '#ccc0a4', water: '#4a8ae0', shore: '#9a7a68', leaf: ['#72c090', '#8ad0a0', '#e8b0d0'], tree: 'round', deco: 'flower' }],
   ['skyway', 'glass', { ground: '#eef2ff', light: '#ffffff', dark: '#d4dcf8', path: '#fff4cc', edge: '#e0cc90', water: '#5a9ae8', shore: '#ffffff', leaf: ['#72c090', '#8ad0a0', '#e8b0d0'], tree: 'round', deco: 'drift', air: 'spark' }],
 ]) THEMES[look] = { ...THEMES[base], ...over };
@@ -127,7 +129,7 @@ export class Field {
     }
     const [x, y] = this.tile, c = tileAt(this.area, tx, ty);
     const p = findPath(this.area, x, y, tx, ty, this.hooks.open());
-    if (p) { this.path = p.map(([a, b]) => [a + 0.5, b + 0.5]); this.target = isNode(c) || 'hHPGCUDQ'.includes(c) || isObstacle(c) ? [tx, ty] : null; }
+    if (p) { this.path = p.map(([a, b]) => [a + 0.5, b + 0.5]); this.target = isNode(c) || 'hHPGCUDQY'.includes(c) || isObstacle(c) ? [tx, ty] : null; }
   }
 
   /** 調べられるもの。向いている先を優先する */
@@ -136,7 +138,7 @@ export class Field {
     const list = [];
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
       const X = x + dx, Y = y + dy, c = tileAt(this.area, X, Y);
-      if (!(isNode(c) || 'hPGCUDQ'.includes(c) || isObstacle(c))) continue;
+      if (!(isNode(c) || 'hPGCUDQY'.includes(c) || isObstacle(c))) continue;
       if ((c === 'D' || c === 'Q') && this.hooks.open()[gateOf(this.area)]) continue;
       if (isObstacle(c) && this.cleared(c, this.hooks.open())) continue;
       if (c === 'C' && this.hooks.state().chests[this.area + ':' + X + ',' + Y]) continue;
@@ -165,6 +167,7 @@ export class Field {
     } else if (c === 'h' || c === 'H') this.hooks.onAtelier();
     else if (c === 'P') this.hooks.onPillar();
     else if (c === 'U') this.hooks.onDupPot();
+    else if (c === 'Y') this.hooks.onHollow();
     else if (c === 'Q') this.hooks.onSign(gateOf(this.area));
     else if (c === 'D') {
       const i = this.deviceAt(x, y); this.flash[i] = 40;
@@ -212,7 +215,7 @@ export class Field {
     if (this.pose) {
       const p = this.pose; p.t++;
       if (p.t === floor(p.len * 0.6)) {
-        const items = this.hooks.onGather(this.area, p.type, p.tool);
+        const items = this.hooks.onGather(this.area, p.type, p.tool, !!AREAS[this.area].soft?.includes(p.at.join()));
         this.used[p.at[0] + ',' + p.at[1]] = true;
         const gx = p.at[0] * T + T / 2, gy = p.at[1] * T + T / 2;
         emit(this.sparks, 'twinkle', gx, gy, 14, { speed: 3.4, color: ['#fff6b0', '#ffffff'], size: 6, life: 36 });
@@ -349,12 +352,35 @@ export class Field {
     }
   }
 
+  // ---------- 灯りのない洞穴 ----------
+  /** カンテラがなければ足もとしか見えない。敵の目と、天井から差す光だけは遠くからも分かる */
+  drawDark(g, view, cw, ch) {
+    const a = AREAS[this.area], f = this.f, lit = hasGood(this.hooks.state(), 'starlantern'), X = this.cx * T, Y = this.cy * T - 20;
+    const flick = sin(f * 0.07) * 4, r = lit ? 560 : 104 + flick, rg = g.createRadialGradient(X, Y, lit ? 200 : 34, X, Y, r);
+    rg.addColorStop(0, 'rgba(4,2,12,0)'); rg.addColorStop(0.7, lit ? 'rgba(4,2,12,0.22)' : 'rgba(4,2,12,0.8)'); rg.addColorStop(1, lit ? 'rgba(4,2,12,0.6)' : 'rgba(4,2,12,0.985)');
+    g.fillStyle = rg; g.fillRect(view[0], view[1], cw, ch);
+    g.save(); g.globalCompositeOperation = 'lighter';
+    for (const k of a.soft || []) {
+      const [x, y] = k.split(',').map(Number), px = x * T + T / 2, py = y * T + T - 6, used = this.used[k];
+      g.beginPath(); g.moveTo(px - 10, py - 260); g.lineTo(px + 10, py - 260); g.lineTo(px + 40, py); g.lineTo(px - 40, py); g.closePath();
+      fill(g, grad(g, 0, py - 260, 0, py, 0, 'rgba(255,240,190,0)', 1, `rgba(255,240,190,${used ? 0.12 : 0.28 + sin(f * 0.03 + x) * 0.05})`));
+      glow(g, px, py - 14, 54, '#ffe8a0', used ? 0.2 : 0.55);
+      for (let i = 0; i < 4; i++) { const u = (f * 0.004 + i / 4) % 1; oval(g, px + sin(u * 7 + i) * 22, py - 150 + u * 150, 2); fill(g, `rgba(255,245,210,${sin(u * PI)})`); }
+    }
+    g.restore();
+    if (!lit) for (const e of this.enemies) {
+      const ex = e.x * T, ey = e.y * T - 14;
+      if (hypot(ex - X, ey - Y) < r * 0.75 || (f + e.seed * 13) % 210 > 196) continue;
+      for (const q of [-7, 7]) { glow(g, ex + q, ey, 9, '#ff5a3a', 0.9); oval(g, ex + q, ey, 3.4, 2.2); fill(g, '#ffd0a0'); }
+    }
+  }
+
   // ---------- 地面(一度だけ描く) ----------
   buildGround() { this.ground = this.paintArea(this.area); }
   paintArea(id) {
     const a = AREAS[id], look = a.look || a.theme;
     const wet = a.gate === 'plank' || a.gate === 'raft' || a.gate === 'boots', rows = wet ? a.map.map(r => r.replace(/G/g, '~')) : a.map;
-    const map = rows.map(r => r.replace(/[NK]/g, ',').replace(/[IZWLO]/g, '~').replace(/[RVFXDMQ]/g, ',')), seed = a.map.join('').length % 97 + id.length * 17;
+    const map = rows.map(r => r.replace(/[NK]/g, ',').replace(/[IZWLO]/g, '~').replace(/[RVFXDMQY]/g, ',')), seed = a.map.join('').length % 97 + id.length * 17;
     // 貝がらの入り江は、水ぎわを砂浜にして描く
     const beach = id !== 'r2m3' ? map : map.map((r, y) => [...r].map((c, x) => (c === ',' && [-1, 0, 1].some(v => [-1, 0, 1].some(u => map[y + v]?.[x + u] === '~')) ? '.' : c)).join(''));
     const ground = paintGround(beach, THEMES[look], look, T, seed), gg = ground.getContext('2d');
@@ -413,10 +439,11 @@ export class Field {
       drawChannels(g, this.devices, q, f, flow);
       items.push({ y: q.Y - 2, d: () => drawTank(g, q, f, flow, cut && solved ? p : 0) });
     }
-    for (const [px, py, kind] of a.pieces || []) items.push({ y: py * T + T, d: () => drawPiece(g, kind, px * T + T / 2, py * T + T - 2, f, this.sparks) });
+    const nth = {};
+    for (const [px, py, kind] of a.pieces || []) { const i = nth[kind] = (nth[kind] ?? -1) + 1; items.push({ y: py * T + T, d: () => drawPiece(g, kind, px * T + T / 2, py * T + T - 2, f, this.sparks, i) }); }
     for (const e of a.exits) if (e.stair) items.push({ y: e.y * T + (e.stair === 'up' ? T - 6 : 0), d: () => drawStairs(g, e.x * T + T / 2, e.y * T + T - 4, f, e.stair === 'up') });
-    const spots = a.id === 's7m0' || look === 'skyway' ? [] : landmarkSpots(map), hidden = (x, y) => spots.some(([lx, ly]) => abs(x - lx) <= 1 && y - ly >= -1 && y - ly <= 1);
-    for (const [lx, ly] of spots) items.push({ y: ly * T + T + 2, d: () => drawLandmark(g, look, lx * T + T / 2, ly * T + T, f) });
+    const spots = a.id === 's7m0' || look === 'skyway' || a.secret ? [] : landmarkSpots(map), hidden = (x, y) => spots.some(([lx, ly]) => abs(x - lx) <= 1 && y - ly >= -1 && y - ly <= 1);
+    for (const [i, [lx, ly]] of spots.entries()) items.push({ y: ly * T + T + 2, d: () => drawLandmark(g, look, lx * T + T / 2, ly * T + T, f, i) });
     for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
       const c = map[y][x], X = x * T + T / 2, Y = y * T + T;
       if ((c === '~' || c === 'w') && hash(x, y) > 0.55) { const k = (f * 0.008 + hash(y, x)) % 1; g.beginPath(); g.ellipse(X + sin(f * 0.01 + x) * 5, Y - T / 2, 3 + k * 15, 1.5 + k * 5, 0, 0, TAU); line(g, a.theme === 'volcano' ? `rgba(255,230,120,${0.7 * (1 - k)})` : `rgba(255,255,255,${0.5 * (1 - k)})`, 1.6); }
@@ -455,6 +482,7 @@ export class Field {
       drawTraveler(g, this.hero, HX, HY, { dir, pose: pose === 'walk' && (gear === 'board' || gear === 'raft') ? 'idle' : pose, k: p ? p.t / p.len : 0, f: p ? p.t + f : this.moving && this.run ? f * 1.6 : f, scale: 2.1 }, gear === 'board' ? 'raft' : gear, f);
     } });
     items.sort((p, q) => p.y - q.y).forEach(i => i.d());
+    if (a.dark) this.drawDark(g, view, cw, ch);
     for (const p of this.fx) {
       if (p.t < 0) continue;
       if (p.ob) { this.drawOpening(g, p); continue; }
@@ -480,7 +508,7 @@ export class Field {
     drawParticles(g, this.sparks);
     drawAir(g, this.area, view[0], view[1], cw, ch, f);
     this.air(g, th.air, view[0], view[1], cw, ch, HX, HY);
-    this.light(g, a.theme, view[0], view[1], cw, ch);
+    if (!a.dark) this.light(g, a.theme, view[0], view[1], cw, ch);
     if (cut) this.drawCutFront(g, view, cw, ch);
     else if (q && !open[q.key] && hypot(this.cx * T - q.X - T, this.cy * T - q.Y - T) < T * 6) this.drawNeed(g, q);
     g.restore();

@@ -69,6 +69,14 @@ SIDE_ONLY.forEach(([id, name, eff], i) => {
 });
 export const SIDE_TRAITS = Array.from({ length: 8 }, (_, k) => SIDE_ONLY.slice(k * 2, k * 2 + 2).map(x => 'x_' + x[0]));
 
+// ---- 秘境の素材にだけ付く特性 ----
+const SECRET_ONLY = {
+  fairy: [['whim', '妖精の気まぐれ', { dropUp: 35, rare: 35 }], ['bloom', '花の祝福', { healUp: 40, regenE: 4 }]],
+  abyss: [['dark', '闇喰らい', { leech: 9, critE: 18, critDmg: 30 }], ['deep', '深淵の重み', { atkP: 30, brkE: 60 }]],
+};
+export const SECRET_TRAITS = {};
+for (const [place, list] of Object.entries(SECRET_ONLY)) SECRET_TRAITS[place] = list.map(([id, name, eff]) => { special('z_' + id, name, 3, eff, { secret: place }); return 'z_' + id; });
+
 // ---- 2周目以降にしか付かない特性(周回限定の素材に付く)。値は寄り道の特性と同じくらい ----
 const CYCLE_ONLY = [
   ['star', '巡り星の導き', { expUp: 30, rare: 25 }],

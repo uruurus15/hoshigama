@@ -4,7 +4,7 @@
 // - 条件は決定的に判定する(hiddenOpen)。条件がそろった日は、めぐり素材と同じ12%の確率で出る
 // - 隠し素材は店に並ばず、宝箱からも出ず、調合の環の候補にも入らない
 // - 図鑑の分母は 790 → 792(素材2種の追加による仕様変更への追従)
-// - バッチ62でさらに4種増え、隠し素材は8種・図鑑の分母は 792 → 796 になった(仕様変更への追従。新4種は test62 で見る)
+// - バッチ62でさらに4種増え、隠し素材は8種・図鑑の分母は 792 → 818 になった(仕様変更への追従。新4種は test62 で見る)
 // node tests/test61_hidden.mjs で直接実行できる。
 import assert from 'node:assert/strict';
 import * as G from '../src/game.js';
@@ -170,9 +170,9 @@ test('図鑑に隠し採取ポイントの条件が出る', () => {
   assert.ok(hints(G.newGame(), 'h2_0').some(x => x.how.includes('隠し')), 'まだ行っていない所のヒントに隠しの注記がない');
 });
 
-test('図鑑の分母は素材4種の分だけ増える(792 → 796、バッチ62の仕様変更への追従)', () => {
-  assert.equal(Object.keys(MATERIALS).length, 258);
-  assert.equal(G.codexTotal(), 796);
+test('図鑑の分母は素材4種の分だけ増える(792 → 796、バッチ62の仕様変更への追従)。秘境の追加で件数が増えた)', () => {
+  assert.equal(Object.keys(MATERIALS).length, 267);
+  assert.equal(G.codexTotal(), 818);
 });
 
 console.log(`test61_hidden: ${n} tests passed`);

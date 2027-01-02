@@ -13,7 +13,7 @@ export const ELEMS = [
   { id: 'wind', name: '風', color: '#67d68a' },
 ];
 
-export { TRAITS, TRAIT_POOLS, SIDE_TRAITS, CYCLE_TRAITS, FUSIONS, fuse, meets, MAX_LV, levelable, lvOf, traitEff, traitDesc, levelsFrom } from './data/traits.js';
+export { TRAITS, TRAIT_POOLS, SIDE_TRAITS, CYCLE_TRAITS, SECRET_TRAITS, FUSIONS, fuse, meets, MAX_LV, levelable, lvOf, traitEff, traitDesc, levelsFrom } from './data/traits.js';
 
 export const CAPS = [100, 200, 300, 400, 500, 600, 700, 850, 999];
 
@@ -25,7 +25,7 @@ export const START_RECIPES = ['neutral', 'paper', 'plank'];
 const ideaTargets = new Set(Object.values(RECIPES).flatMap(r => r.rings.filter(g => g.k === 'idea').map(g => g.v[0])));
 const KIND_COST = { material: 8, item: 10, weapon: 18, armor: 18, charm: 15, tool: 12 };
 for (const [id, r] of Object.entries(RECIPES)) {
-  if (r.kind === 'key' || r.kind === 'explore' || r.unlock || r.spark || START_RECIPES.includes(id) || ideaTargets.has(id)) continue;
+  if (r.kind === 'key' || r.kind === 'explore' || r.unlock || r.spark || r.secret || START_RECIPES.includes(id) || ideaTargets.has(id)) continue;
   S('r_' + id, r.name, 'レシピを覚える', KIND_COST[r.kind] + r.tier * 9, r.tier, { recipe: id }, null, r.kind);
 }
 const util = (id, name, desc, costs, chs, eff) => costs.forEach((c, i) => S(id + (i + 1), name + (i ? ` ${i + 1}` : ''), desc, c, chs[i], eff, i ? id + i : null, 'art'));

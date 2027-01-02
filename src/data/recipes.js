@@ -205,7 +205,7 @@ function candidates(need, tier) {
   if (MATERIALS[need]) return [MATERIALS[need]];
   const own = !CATS[need] && RECIPES[need]; if (own) return [own]; // 分類名と同じ id の中間素材は、分類として扱う
   // 周回限定・隠し採取ポイントの素材は、分類の候補には入れない(1周目の環のしきい値が変わらないように)
-  return [...Object.values(MATERIALS), ...Object.values(RECIPES).filter(r => r.kind === 'material')].filter(x => x.cats.includes(need) && x.tier <= tier && x.source !== 'cycle' && x.source !== 'hidden');
+  return [...Object.values(MATERIALS), ...Object.values(RECIPES).filter(r => r.kind === 'material')].filter(x => x.cats.includes(need) && x.tier <= tier && x.source !== 'cycle' && x.source !== 'hidden' && x.source !== 'secret');
 }
 function buildRings(id, tier, list) {
   return list.map((text, i) => {
@@ -338,6 +338,27 @@ for (const [id, name, tier, icon, color, rings, desc] of [
   ['freeze_key', '凍てつき瓶', 4, 'bottle', '#80c8f0', ['*water.qual', '*glass.qual', 'neutral.uses', 'gem.qual'], '急流を凍らせて、渡れるようにする。'],
   ['feather_key', '風渡りの羽', 6, 'feather', '#a8e8c8', ['*cloth.qual', '*plant.qual', 'bug.uses', 'gem.qual'], '風に乗って、裂け目や雲の上を渡る。'],
 ]) add(id, { name, kind: 'explore', tier, icon, color, uses: 5, e: { wind: 1 }, desc }, rings);
+
+// ---- 秘境のレシピ。need = その品質以上でないと働かない。deep = 闇の鉱脈を掘れる道具 ----
+// 呼び鈴・灯り・深淵の道具は、入口や岩を調べると思いつく。ほかは秘境の素材を手に入れるとひらめく(anytime = 章を待たない)
+for (const [id, name, tier, need, icon, color, rings, desc] of [
+  ['fairybell', '妖精の招き鈴', 4, 300, 'bell', '#ffc8f0', ['*gem.qual', '*plant.qual', 'neutral.uses', 'cord.qual'], '古木のうろで鳴らすと、妖精の里への道が開く。品質300以上が要る。'],
+  ['starlantern', '星灯りのカンテラ', 7, 500, 'lamp', '#fff0a0', ['*glass.qual', '*oil.qual', 'essence.uses', 'gem.qual'], '持っていると、灯りのない洞穴でも辺りが見える。品質500以上が要る。'],
+]) add(id, { name, kind: 'explore', tier, need, secret: true, icon, color, uses: 5, e: { bolt: 1 }, desc }, rings);
+for (const [id, name, tool, color, rings] of [
+  ['deepsickle', '深淵の鎌', 'sickle', '#8070d0', ['*ingot.gq', '*cord.gn', 'lumber.rare', 'gem.trait', 'oil.qual']],
+  ['deeppick', '深淵の斧', 'axe', '#6878c0', ['*ingot.gq', '*ore.gn', 'lumber.rare', 'gem.trait', 'brick.qual']],
+  ['deepnet', '深淵の投網', 'net', '#5890c8', ['*cord.gq', '*ingot.gn', 'cloth.rare', 'gem.trait', 'oil.qual']],
+]) add(id, { name, kind: 'tool', tool, tier: 7, secret: true, deep: true, icon: tool, color, uses: 7, e: { bolt: 1 }, desc: '' }, rings);
+const secretGear = (id, name, kind, tier, spark, icon, color, rings, more = {}) => add(id, { name, kind, tier, spark, secret: true, anytime: true, icon, color, uses: 7, e: { ...MATERIALS[spark].e }, ...more }, rings);
+secretGear('fairyrobe', '妖精の翅衣', 'armor', 4, 'fa_petal', 'coat', '#ffc0f0', ['*fa_petal.def', '*fa_dew.hp', 'cloth.spd', 'fa_dust.regenE', 'gem.qual'], { desc: '身を守る服。' });
+secretGear('fairywand', '花冠の指揮杖', 'weapon', 4, 'fa_nut', 'staff', '#ffe0a0', ['*fa_nut.atk', '*fa_petal.allyUp', 'fa_dust.ccHit', 'wood.allyHp', 'gem.qual'], { desc: 'ユノの杖。攻撃の要。' });
+secretGear('fairycharm', '蜜露の護り', 'charm', 4, 'fa_dew', 'charm', '#ffc8e8', ['*fa_dew.healUp', '*fa_nut.hp', 'fa_petal.expUp', 'fa_dust.dropUp', 'gem.qual'], { desc: '身につける飾り。' });
+secretGear('fairypowder', '妖精の粉', 'item', 4, 'fa_dust', 'jar', '#ffd8ff', ['*fa_dust.healPct', '*fa_dew.regen', 'medic.cure', 'fa_petal.barrier', 'gem.qual'], { target: 'ally', cost: 4, elem: 'wind', desc: '自分に使う。' });
+secretGear('abyssblade', '闇晶の大剣', 'weapon', 8, 'ab_crystal', 'blade', '#9870ff', ['*ab_crystal.atk', '*ab_ore.critE', 'ab_bone.critDmg', 'ab_water.leech', 'ab_shroom.pierceE'], { desc: 'ユノの杖。攻撃の要。' });
+secretGear('abysscoat', '深淵の外套', 'armor', 8, 'ab_shroom', 'coat', '#506088', ['*ab_shroom.def', '*ab_water.hp', 'ab_crystal.spd', 'ab_ore.guardUp', 'ab_bone.resFire'], { desc: '身を守る服。' });
+secretGear('abysscharm', '古竜の首飾り', 'charm', 8, 'ab_bone', 'charm', '#e0d8c0', ['*ab_bone.atk', '*ab_crystal.hp', 'ab_ore.bossE', 'ab_water.def', 'ab_shroom.itemUp'], { desc: '身につける飾り。' });
+secretGear('abyssbomb', '闇晶爆弾', 'item', 8, 'ab_ore', 'bomb', '#7050c0', ['*ab_ore.dmg', '*ab_crystal.brk', 'ab_bone.pierce', 'ab_shroom.crit', 'powder.qual'], { target: 'all', cost: 7, elem: 'bolt', desc: '敵全体に使う。' });
 
 // ---- 周回限定のレシピ: 2周目以降にしか採れない「めぐり」の素材を使う。cycle = 要る周回数(ngp)。ひらめきは spark の素材を手に入れたとき ----
 add('cyc_brick', { name: '巡り砂の焼き石', kind: 'material', tier: 4, make: 3, cats: ['brick', 'stone'], e: { fire: 2, bolt: 2 }, icon: 'rock', color: '#e8d8a0', uses: 5, cycle: 1, spark: 'y4_0', desc: 'ほかの調合に入れる中間素材。一度に3個できる。' },

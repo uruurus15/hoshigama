@@ -14,12 +14,12 @@ import { fuse, TRAITS, FUSIONS, TRAIT_POOLS, SIDE_TRAITS } from '../src/data/tra
 let n = 0;
 const test = (name, fn) => { fn(); n++; };
 
-test('合成特性は全部で72種・特性の総数は207種(バッチ78で f33〜f35・u15・z04 を5種追加)', () => {
+test('合成特性は全部で72種・特性の総数は211種(バッチ78で f33〜f35・u15・z04 を5種追加。秘境の4種で 207 → 211)', () => {
   assert.equal(FUSIONS.length, 72);
-  assert.equal(Object.keys(TRAITS).length, 207);
+  assert.equal(Object.keys(TRAITS).length, 211);
   const byRank = {};
   for (const t of Object.keys(TRAITS)) byRank[TRAITS[t].rank] = (byRank[TRAITS[t].rank] || 0) + 1;
-  assert.deepEqual(byRank, { 1: 38, 2: 44, 3: 53, 4: 41, 5: 21, 6: 10 });
+  assert.deepEqual(byRank, { 1: 38, 2: 44, 3: 57, 4: 41, 5: 21, 6: 10 });
 });
 
 test('f31「学究の眼」は q2+x_star で第5章から合成できる', () => {

@@ -61,7 +61,7 @@ export function rocks(g, x, y, w, col, moss) {
 const ivy = (g, x, y, n, lean) => { for (let i = 0; i < n; i++) { const px = x + sin(i * 1.7) * 4 + i * lean, py = y - i * 6; oval(g, px, py, 4.6 - i * 0.15, 3, i); fill(g, i % 3 ? '#4f9a4a' : '#6ab45a'); line(g, '#2a5428', 0.9); } };
 
 /** (x, y) は足もと。大きさは地図の3マスぶんほど */
-export function drawLandmark(g, theme, x, y, f) {
+export function drawLandmark(g, theme, x, y, f, i = 0) {
   oval(g, x, y - 4, 52, 13); fill(g, 'rgba(10,6,30,0.28)');
   if (theme === 'hill') {
     rocks(g, x, y, 36, '#c8beb0', '#7ab45a');
@@ -117,6 +117,14 @@ export function drawLandmark(g, theme, x, y, f) {
     glow(g, x, y - 60, 80, c, 0.45 + sin(f * 0.03) * 0.15);
     for (const [dx, h, w] of [[-30, 70, 15], [30, 86, 16], [-10, 130, 21], [13, 102, 17]]) { poly(g, [x + dx - w, y, x + dx - w, y - h * 0.72, x + dx, y - h, x + dx + w, y - h * 0.72, x + dx + w, y], grad(g, x + dx - w, y - h, x + dx + w, y, 0, a, 1, b), '#4a6a9a'); g.beginPath(); g.moveTo(x + dx, y - h); g.lineTo(x + dx - w * 0.3, y - 4); line(g, 'rgba(255,255,255,0.7)', 2); }
     const k = (f * 0.012) % 1; star(g, x - 10, y - 130 + k * 70, 7 * sin(k * PI) + 0.1, 0.3, 4); fill(g, '#fff');
+  } else if (theme === 'volcano' && i % 2) {
+    // 低くて広い火口: 溶岩の池が煮え、両側へあふれて流れる(もう一方の、噴煙を上げる尖った山と別の形)
+    poly(g, [x - 70, y, x - 56, y - 30, x - 40, y - 46, x + 42, y - 48, x + 60, y - 28, x + 72, y], grad(g, 0, y - 48, 0, y, 0, '#6a6470', 1, '#2c2832'), '#141018');
+    oval(g, x + 1, y - 46, 43, 13); fill(g, '#2a1418'); line(g, '#141018', 3);
+    oval(g, x + 1, y - 45, 36, 9.5); fill(g, grad(g, x - 34, 0, x + 34, 0, 0, '#ff9a20', 0.5, '#ffe060', 1, '#f05010'));
+    for (let k = 0; k < 5; k++) { const u = (f * 0.012 + k / 5) % 1; oval(g, x - 24 + k * 12, y - 45 + (k % 2) * 4, 2 + u * 7, 1.4 + u * 4.5); line(g, `rgba(255,250,200,${1 - u})`, 1.8); }
+    for (const [pts, w] of [[[x - 32, y - 42, x - 46, y - 26, x - 40, y - 14, x - 58, y], 9], [[x + 34, y - 42, x + 38, y - 24, x + 54, y - 12, x + 50, y], 7]]) { for (const [c, k] of [['#e84810', 1], ['#ffd040', 0.35]]) { g.beginPath(); g.moveTo(pts[0], pts[1]); g.bezierCurveTo(pts[2], pts[3], pts[4], pts[5], pts[6], pts[7]); line(g, c, w * k); } }
+    glow(g, x, y - 50, 62, '#ff7020', 0.55 + sin(f * 0.05) * 0.15);
   } else if (theme === 'volcano') {
     poly(g, [x - 56, y, x - 20, y - 92, x - 8, y - 84, x + 4, y - 96, x + 20, y - 90, x + 56, y], grad(g, 0, y - 96, 0, y, 0, '#8a4a48', 1, '#3a2030'), '#1a0c14');
     poly(g, [x - 20, y - 90, x - 8, y - 82, x + 4, y - 94, x + 20, y - 88, x + 12, y - 70, x + 16, y - 46, x + 6, y - 66, x - 4, y - 36, x - 6, y - 70], '#ff8a30', null);

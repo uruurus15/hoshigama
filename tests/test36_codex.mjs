@@ -101,7 +101,7 @@ test('未入手の一覧は ??? で並び、章の早い順で、名前が出な
   const view = { cat: 'unseen', q: '' };
   const list = codexView(s, view).list();
   const cards = list.match(/data-act="book"/g) || [];
-  assert.equal(cards.length, 796 - seenCount, `未入手の品の数: ${cards.length}`);
+  assert.equal(cards.length, 818 - seenCount, `未入手の品の数: ${cards.length}`);
   assert.ok(list.includes('???'), '名前は ???');
   assert.equal(list.includes('月の露'), false, '未入手の品の名前は出ない');
   assert.equal(list.includes('巡りの花火'), false, '周回の品の名前も出ない');
@@ -126,14 +126,14 @@ test('分類ごとの数がチップに出て、分母は変わらない', () =>
   const seenMats = Object.keys(MATERIALS).filter(id => s.seen[id]).length;
   const seenMade = Object.keys(RECIPES).filter(id => s.seen[id]).length;
   const html = codexView(s, { cat: 'all', q: '' }).html;
-  assert.ok(html.includes(`素材 ${seenMats}/258`), '素材の数が分母付きで出る');
-  assert.ok(html.includes(`作った品 ${seenMade}/538`), '作った品の数が分母付きで出る');
-  assert.ok(html.includes(`まだ見ていない品 ${796 - seenMats - seenMade}`), '未入手の数が分かる');
-  assert.ok(html.includes(`すべて ${seenMats + seenMade}/796`), 'すべての数が分母付きで出る');
+  assert.ok(html.includes(`素材 ${seenMats}/267`), '素材の数が分母付きで出る');
+  assert.ok(html.includes(`作った品 ${seenMade}/551`), '作った品の数が分母付きで出る');
+  assert.ok(html.includes(`まだ見ていない品 ${818 - seenMats - seenMade}`), '未入手の数が分かる');
+  assert.ok(html.includes(`すべて ${seenMats + seenMade}/818`), 'すべての数が分母付きで出る');
   const rareTotal = Object.values(MATERIALS).filter(m => m.source === 'rare').length;
   const seenRare = Object.keys(MATERIALS).filter(id => s.seen[id] && MATERIALS[id].source === 'rare').length;
   assert.ok(html.includes(`敵の専用品 ${seenRare}/${rareTotal}`), '敵の専用品の数が分母付きで出る');
-  assert.equal(G.codexTotal(), 796, '図鑑の分母はバッチ62で隠し素材4種が増えた仕様変更への追従(792 → 796)');
+  assert.equal(G.codexTotal(), 818, '図鑑の分母はバッチ62で隠し素材4種が増えた仕様変更への追従(792 → 818)');
 });
 
 test('未入手の品を選ぶと詳細にヒントだけが出て、見た品は従来どおり', () => {

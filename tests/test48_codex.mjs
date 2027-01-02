@@ -17,15 +17,15 @@ const fresh = () => G.newGame();
 const seenCount = s => Object.keys(s.traitSeen || {}).length;
 const cards = html => (html.match(/data-act="book"/g) || []).length;
 
-test('特性は全部で207種で、分類の内訳は基本114・寄り道16・周回5・合成72', () => {
-  assert.equal(G.traitTotal(), 207);
-  assert.equal(TRAIT_IDS.length, 207);
+test('特性は全部で211種で、分類の内訳は基本114・寄り道16・秘境4・周回5・合成72', () => {
+  assert.equal(G.traitTotal(), 211);
+  assert.equal(TRAIT_IDS.length, 211);
   const byCat = {};
   for (const t of TRAIT_IDS) byCat[traitCat(t)] = (byCat[traitCat(t)] || 0) + 1;
-  assert.deepEqual(byCat, { basic: 114, side: 16, cycle: 5, fusion: 72 });
+  assert.deepEqual(byCat, { basic: 114, side: 16, secret: 4, cycle: 5, fusion: 72 });
   const byRank = {};
   for (const t of TRAIT_IDS) byRank[TRAITS[t].rank] = (byRank[TRAITS[t].rank] || 0) + 1;
-  assert.deepEqual(byRank, { 1: 38, 2: 44, 3: 53, 4: 41, 5: 21, 6: 10 });
+  assert.deepEqual(byRank, { 1: 38, 2: 44, 3: 57, 4: 41, 5: 21, 6: 10 });
   assert.equal(traitCat('q1'), 'basic');
   assert.equal(traitCat('x_star'), 'side');
   assert.equal(traitCat('y_star'), 'cycle');
@@ -59,7 +59,7 @@ test('traitSeen がない古い記録でも図鑑の特性一覧は開ける(loa
   assert.ok(v.html.includes('上質'), '復元した特性が見える');
   const bare = { ...fresh(), traitSeen: undefined };
   const v2 = codexView(bare, { tmode: 'trait', tcat: 'all', trank: '', q: '' });
-  assert.ok(v2.html.includes('特性 0/207'), 'traitSeen がなくても落ちない');
+  assert.ok(v2.html.includes('特性 0/211'), 'traitSeen がなくても落ちない');
 });
 
 test('特性の一覧は見た特性に名前・ランク・効果が出て、まだの特性は ??? で分類だけ', () => {
@@ -75,9 +75,9 @@ test('特性の一覧は見た特性に名前・ランク・効果が出て、�
   assert.equal(list.includes(TRAITS[unseenName].name), false, 'まだの特性の名前は出ない');
   assert.equal(list.includes('???'), false, '「すべて」に ??? は出ない');
   const unseenList = codexView(s, { tmode: 'trait', tcat: 'unseen', trank: '', q: '' }).list();
-  assert.equal(cards(unseenList), 207 - seen.length, 'まだ見ていない特性の数だけ並ぶ');
+  assert.equal(cards(unseenList), 211 - seen.length, 'まだ見ていない特性の数だけ並ぶ');
   assert.ok(unseenList.includes('???'), 'まだの特性は ???');
-  assert.equal(cards(list) + cards(unseenList), 207, '見た特性とまだの特性を合わせると全部');
+  assert.equal(cards(list) + cards(unseenList), 211, '見た特性とまだの特性を合わせると全部');
 });
 
 test('分類ごとの数がチップに出て、分母は変わらない', () => {
@@ -89,10 +89,10 @@ test('分類ごとの数がチップに出て、分母は変わらない', () =>
   assert.ok(html.includes(`寄り道の特性 ${byCat.side || 0}/16`), '寄り道の数が分母付きで出る');
   assert.ok(html.includes(`周回の特性 ${byCat.cycle || 0}/5`), '周回の数が分母付きで出る');
   assert.ok(html.includes(`合成の特性 ${byCat.fusion || 0}/72`), '合成の数が分母付きで出る');
-  assert.ok(html.includes(`まだ見ていない特性 ${207 - seenCount(s)}`), '未入手の数が分かる');
-  assert.ok(html.includes(`すべて ${seenCount(s)}/207`), 'すべての数が分母付きで出る');
+  assert.ok(html.includes(`まだ見ていない特性 ${211 - seenCount(s)}`), '未入手の数が分かる');
+  assert.ok(html.includes(`すべて ${seenCount(s)}/211`), 'すべての数が分母付きで出る');
   assert.ok(html.includes(`特性 ${seenCount(s)}/${G.traitTotal()}`), '見出しにも特性の数が残る');
-  assert.equal(G.codexTotal(), 796, '図鑑の分母はバッチ62で隠し素材4種が増えた仕様変更への追従(792 → 796)');
+  assert.equal(G.codexTotal(), 818, '図鑑の分母はバッチ62で隠し素材4種が増えた仕様変更への追従(792 → 818)');
 });
 
 test('分類とランクの絞り込みが効く', () => {
@@ -113,7 +113,7 @@ test('分類とランクの絞り込みが効く', () => {
   assert.equal(rank6.includes('星の大釜の加護'), false, 'まだ見ていないランク6は出ない');
   // 未入手の一覧ではランクの絞り込みは効かず、全部の ??? が並ぶ
   const unseen = codexView(s, { tmode: 'trait', tcat: 'unseen', trank: '6', q: '' }).list();
-  assert.equal(cards(unseen), 207 - seenCount(s), '未入手はランクで絞らない');
+  assert.equal(cards(unseen), 211 - seenCount(s), '未入手はランクで絞らない');
 });
 
 test('特性の検索は名前・効果・分類・付く品の系統で引ける', () => {
@@ -197,7 +197,7 @@ test('品の図鑑は従来どおりで、特性モードと品モードを行�
   assert.ok(itemHtml.includes('図鑑のごほうび'), '品モードにはごほうびの行がある');
   assert.ok(itemHtml.includes('すべて '), '品モードのチップがある');
   const traitHtml = codexView(s, { tmode: 'trait', tcat: 'all', trank: '', q: '' }).html;
-  assert.ok(traitHtml.includes('特性 0/207') || traitHtml.includes(`特性 ${seenCount(s)}/207`), '特性モードの見出しがある');
+  assert.ok(traitHtml.includes('特性 0/211') || traitHtml.includes(`特性 ${seenCount(s)}/211`), '特性モードの見出しがある');
   assert.equal(traitHtml.includes('図鑑のごほうび'), false, '特性モードにはごほうびの行がない');
   assert.ok(traitHtml.includes('基本の特性'), '特性モードのチップがある');
   assert.ok(traitHtml.includes('ランク1'), 'ランクのチップがある');

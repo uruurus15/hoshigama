@@ -26,9 +26,9 @@ export const TOOL_TYPES = {
 };
 
 const TOOL_OF = {
-  haul: '草刈り鎌 すくい網 心材の大斧 鋼の斧 星刈りの鎌 駱駝織りの投網',
-  select: '手斧 麦刈りの小鎌 鋼の鎌 星割りの斧 水晶糸の網',
-  hunter: '蜂よけの手斧 蜘蛛糸の網 螺鈿柄の鎌 銀牙の霜鎌 焦げ蔦の剛斧 天の投網',
+  haul: '深淵の斧 草刈り鎌 すくい網 心材の大斧 鋼の斧 星刈りの鎌 駱駝織りの投網',
+  select: '深淵の鎌 手斧 麦刈りの小鎌 鋼の鎌 星割りの斧 水晶糸の網',
+  hunter: '深淵の投網 蜂よけの手斧 蜘蛛糸の網 螺鈿柄の鎌 銀牙の霜鎌 焦げ蔦の剛斧 天の投網',
   seeker: '苔はがしの鎌 陶片の古鎌 砂鉄の鋼斧 歯車じかけの網 星雲の天網 番人の星斧',
   weather: '露すくいの網 蛍石の照らし鎌 音叉の響き斧 吹雪羽の網 天球の大鎌',
 };
@@ -111,7 +111,7 @@ export function applyGear(recipes) {
       r.gtype = toolType(r.name);
       const t = TOOL_TYPES[r.gtype];
       alignRings(r);
-      r.desc = `【${t.name}】${t.desc}同じ種類は一つだけ持てる。`;
+      r.desc = `【${t.name}】${t.desc}${r.deep ? '灯りのない洞穴の硬い鉱脈にも歯が立つ。' : ''}同じ種類は一つだけ持てる。`;
     }
   }
 }

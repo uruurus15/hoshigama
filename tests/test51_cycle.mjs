@@ -98,10 +98,10 @@ test('新3種はどれも作れる(回復・武器・防具の効果が付く)',
   assert.ok((coat.stats.def || 0) > 0, '防御の効果がない');
 });
 
-test('図鑑の分母はレシピ3種の分だけ増える(785 → 788、バッチ57で隠し素材2種が増え 790、19回目3つ目でさらに2種増え 792、バッチ62でさらに4種増え 796)', () => {
-  assert.equal(Object.keys(RECIPES).length, 538);
-  assert.equal(Object.keys(MATERIALS).length, 258);
-  assert.equal(G.codexTotal(), 796);
+test('図鑑の分母はレシピ3種の分だけ増える(785 → 788、バッチ57で隠し素材2種が増え 790、19回目3つ目でさらに2種増え 792、バッチ62でさらに4種増え 796)。秘境の追加で件数が増えた)', () => {
+  assert.equal(Object.keys(RECIPES).length, 551);
+  assert.equal(Object.keys(MATERIALS).length, 267);
+  assert.equal(G.codexTotal(), 818);
 });
 
 console.log(`test51_cycle: ${n} tests passed`);

@@ -1,5 +1,5 @@
 // game.js — 持ち物・調合の確定・心得・装備・採取・章の進行(画面に依存しない)
-import { MATERIALS, RECIPES, TRAITS, TRAIT_POOLS, SIDE_TRAITS, CYCLE_TRAITS, traitEff, lvOf, meets, SKILLS, ENEMIES, ELEMS, CAPS, CATS, START } from './data.js';
+import { MATERIALS, RECIPES, TRAITS, TRAIT_POOLS, SIDE_TRAITS, CYCLE_TRAITS, SECRET_TRAITS, traitEff, lvOf, meets, SKILLS, ENEMIES, ELEMS, CAPS, CATS, START } from './data.js';
 import { evaluate, makeItem, whyNot, defOf, toolStats, catsOf, pointsOf, elemBonus } from './alchemy.js';
 import { AREAS, CHAPTERS, NODE_TOOL } from './world.js';
 import { HIDDEN_BY_ID } from './data/hidden_materials.js';
@@ -240,7 +240,7 @@ export const ingredients = s => s.inv.filter(i => !isUsed(s, i.uid) && (kindOf(i
 // ---- ひらめき: 指定素材を手に入れると、それを使うレシピを思いつく ----
 export function spark(s) {
   const got = [];
-  for (const [id, r] of Object.entries(RECIPES)) if (r.spark && s.seen[r.spark] && reach(s) >= r.tier && (s.ngp || 0) >= (r.cycle || 0) && !s.recipes.includes(id)) { s.recipes.push(id); got.push(id); }
+  for (const [id, r] of Object.entries(RECIPES)) if (r.spark && s.seen[r.spark] && (r.anytime || reach(s) >= r.tier) && (s.ngp || 0) >= (r.cycle || 0) && !s.recipes.includes(id)) { s.recipes.push(id); got.push(id); }
   return got;
 }
 /** 品を手に入れた記録。戻り値 = 新しく思いついたレシピ */
@@ -1106,7 +1106,7 @@ export function shopStock(s) {
   const cyc = (s.ngp || 0) >= 1;
   const protect = s.chapter < 5 ? new Set(chainMidsNeeded(s)) : new Set();
   const mats = Object.entries(MATERIALS)
-    .filter(([, m]) => m.tier <= s.chapter && m.source !== 'rare' && m.source !== 'hidden' && (m.source !== 'cycle' || cyc))
+    .filter(([, m]) => m.tier <= s.chapter && m.source !== 'rare' && m.source !== 'hidden' && m.source !== 'secret' && (m.source !== 'cycle' || cyc))
     .map(([id, m]) => ({ id, tier: m.tier, mid: false }));
   const mids = Object.entries(RECIPES)
     .filter(([id, r]) => r.kind === 'material' && !r.spark && !r.unlock && !r.cycle && r.tier <= s.chapter && !protect.has(id))
@@ -1140,9 +1140,11 @@ export function traitCands(id) {
     const c = [CYCLE_TRAITS[tier % CYCLE_TRAITS.length], CYCLE_TRAITS[(tier + 2) % CYCLE_TRAITS.length]];
     return [...c, pool[(tier * 4 + 2) % pool.length], pool[(tier * 4 + 3) % pool.length]];
   }
+  // 秘境の素材は、その秘境の特性が二つと、章の特性が二つ
+  if (m.source === 'secret') return [...SECRET_TRAITS[m.secret], pool[tier % pool.length], pool[(tier + 3) % pool.length]];
   // 周回限定・隠し採取ポイントの素材は数えない(後から足される敵の専用素材の候補がずれないように)。
   // 隠し素材自身は、数えない側の末尾に続く番号で特性を決める
-  const base = Object.keys(MATERIALS).filter(k => MATERIALS[k].tier === tier && MATERIALS[k].source !== 'cycle' && MATERIALS[k].source !== 'hidden');
+  const base = Object.keys(MATERIALS).filter(k => MATERIALS[k].tier === tier && MATERIALS[k].source !== 'cycle' && MATERIALS[k].source !== 'hidden' && MATERIALS[k].source !== 'secret');
   let i = base.indexOf(id);
   if (i < 0) i = base.length + Object.keys(MATERIALS).filter(k => MATERIALS[k].tier === tier && MATERIALS[k].source === 'hidden').indexOf(id);
   return [0, 1, 2, 3].map(j => pool[(i * 4 + j) % pool.length]);
@@ -1156,7 +1158,13 @@ export function rollTraits(tier, rnd, bonus = 0, side = null, id = null) {
   return out;
 }
 
-export function gather(s, areaId, type, useTool, rnd = Math.random) {
+/** 秘境の品は、決まった品質に届いているものだけが働く */
+export const hasGood = (s, id) => s.inv.some(i => i.id === id && i.q >= RECIPES[id].need);
+/** 入口や岩を調べて、作り方を思いつく。戻り値 = 新しく覚えたか */
+export function inspire(s, ...ids) { const got = ids.filter(id => !s.recipes.includes(id)); s.recipes.push(...got); return got.length > 0; }
+
+/** spot = 天井から光の差す採取点(洞穴の奥)。ふつうの道具でも掘れる */
+export function gather(s, areaId, type, useTool, rnd = Math.random, spot = false) {
   const area = AREAS[areaId], toolName = TOOL_FOR[type];
   const tool = useTool && s.tools[toolName] ? find(s, s.tools[toolName]) : null;
   const ts = tool ? toolStats(tool) : {};
@@ -1166,10 +1174,19 @@ export function gather(s, areaId, type, useTool, rnd = Math.random) {
   const cyc = (s.ngp || 0) >= 1 ? (area.nodes[type].cycle || []).filter(id => { const need = MATERIALS[id].weather; return !need || need === w; }) : [];
   // 寄り道の奥の地図の隠し採取ポイント: 条件(天気・章・探索道具の所持)がそろった日にだけ現れる
   const hid = (area.nodes[type].hidden || []).filter(id => hiddenOpen(s, id));
+  // 灯りのない洞穴の鉱脈は硬い。深淵の道具がないと、ほとんど何も採れない(光の差す所だけは別)
+  const deepTool = !!(tool && RECIPES[tool.id].deep);
+  if (area.deep && !deepTool && !(spot && tool)) {
+    const out = [];
+    if (rnd() < 0.25) { const it = { uid: s.uid++, id: 'pebble', q: 20 + Math.floor(rnd() * 20), traits: [] }; s.inv.push(it); out.push(it); }
+    out.hard = true; out.ideas = note(s, out);
+    if (inspire(s, 'deepsickle', 'deeppick', 'deepnet')) out.ideas.push('deepsickle', 'deeppick', 'deepnet');
+    return out;
+  }
   // 雨は水場で多く採れて品質が上がり、霧は珍しい素材が出やすく、星降りは特性が付きやすい
   // 道具の型: 大漁は数、厳選は品質、珍品狙い・特性狙いは出やすさ、天気読みは晴れでない日に強い
   const kind = tool ? RECIPES[tool.id].gtype : null, sky = kind === 'weather' && w !== 'sun';
-  const count = Math.max(1, 2 + b.gn + (tool ? 1 + (ts.gn || 0) : 0) + (w === 'rain' && type === 'water' ? 1 : 0) + (kind === 'haul' ? 2 : kind === 'select' ? -1 : 0) + (sky ? 1 : 0));
+  const count = area.deep && !deepTool ? 2 : Math.max(1, 2 + b.gn + (tool ? 1 + (ts.gn || 0) : 0) + (w === 'rain' && type === 'water' ? 1 : 0) + (kind === 'haul' ? 2 : kind === 'select' ? -1 : 0) + (sky ? 1 : 0));
   const qMul = kind === 'haul' ? 0.9 : kind === 'select' ? 1.25 : sky ? 1.15 : 1;
   const rare = ((ts.rare || 0) + (p.rare || 0) + (w === 'fog' ? 15 : 0) + (kind === 'hunter' ? 25 : 0)) / 100;
   const out = [];
@@ -1194,7 +1211,9 @@ export function openChest(s, key, areaId, rnd = Math.random) {
   s.chests[key] = true;
   const area = AREAS[areaId];
   // 1周目の宝箱から「めぐり」の素材は出ない。隠し採取ポイントの素材は宝箱からは出ない
-  const all = [...new Set(Object.values(area.nodes).flatMap(t => Object.values(t).flat()))].filter(id => MATERIALS[id].source !== 'hidden' && ((s.ngp || 0) >= 1 || MATERIALS[id].source !== 'cycle'));
+  // 洞穴の手前の宝箱は、章末の地方の素材(深淵の素材は奥の箱だけ)
+  const pool = area.chestTier != null ? Object.keys(MATERIALS).filter(k => MATERIALS[k].tier === area.chestTier && !MATERIALS[k].source) : Object.values(area.nodes).flatMap(t => Object.values(t).flat());
+  const all = [...new Set(pool)].filter(id => MATERIALS[id].source !== 'hidden' && ((s.ngp || 0) >= 1 || MATERIALS[id].source !== 'cycle'));
   const special = all.filter(id => MATERIALS[id].source);
   const out = [];
   for (let i = 0; i < 3; i++) {

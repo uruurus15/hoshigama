@@ -3,9 +3,9 @@ import { fill, line, grad, oval, star, sin, cos, abs, floor, PI, TAU } from './d
 import { hash, tone, clump } from './ground.js';
 
 export const SPOT = [[75, 318], [165, 282], [105, 192], [212, 132], [318, 182], [300, 290], [440, 305], [520, 255], [448, 160], [545, 90],
-  [232, 350], [122, 68], [292, 82], [362, 354], [530, 348], [556, 180], [386, 78], [468, 44]];
-const LOOK = ['town', 'hill', 'forest', 'lake', 'mine', 'desert', 'glass', 'snow', 'volcano', 'tower', 'stars', 'wreck', 'fossil', 'mirage', 'bamboo', 'onsen', 'root', 'cloud'];
-const TINT = { town: '#b4dc7c', hill: '#c4d870', forest: '#4f9a68', lake: '#8ac888', mine: '#a89088', desert: '#f0d088', glass: '#b8e4e0', snow: '#f0f6fc', volcano: '#a86860', tower: '#8c86c8', stars: '#90a8d8', wreck: '#a8c090', fossil: '#d8c098', mirage: '#f0bca0', bamboo: '#8cbc68', onsen: '#dce4ec', root: '#7c9860', cloud: '#e0f0ff' };
+  [232, 350], [122, 68], [292, 82], [362, 354], [530, 348], [556, 180], [386, 78], [468, 44], [52, 228], [150, 358]];
+const LOOK = ['town', 'hill', 'forest', 'lake', 'mine', 'desert', 'glass', 'snow', 'volcano', 'tower', 'stars', 'wreck', 'fossil', 'mirage', 'bamboo', 'onsen', 'root', 'cloud', 'fairy', 'abyss'];
+const TINT = { town: '#b4dc7c', hill: '#c4d870', forest: '#4f9a68', lake: '#8ac888', mine: '#a89088', desert: '#f0d088', glass: '#b8e4e0', snow: '#f0f6fc', volcano: '#a86860', tower: '#8c86c8', stars: '#90a8d8', wreck: '#a8c090', fossil: '#d8c098', mirage: '#f0bca0', bamboo: '#8cbc68', onsen: '#dce4ec', root: '#7c9860', cloud: '#e0f0ff', fairy: '#a8e0b8', abyss: '#6a6488' };
 const COAST = [[46, 372], [18, 300], [58, 240], [44, 170], [92, 128], [70, 62], [128, 30], [200, 60], [262, 36], [340, 40], [420, 20], [492, 8], [578, 40], [612, 104], [590, 146], [614, 196], [578, 248], [608, 330], [566, 388], [478, 378], [410, 394], [330, 388], [262, 396], [196, 380], [120, 392]];
 
 const smooth = (g, pts) => {
@@ -38,6 +38,8 @@ function prop(g, look, x, y, r) {
   else if (look === 'mirage') { for (const [dx, h] of [[-6, 16], [3, 10]]) { poly(g, [x + dx - 2.5, y, x + dx - 2.5, y - h, x + dx + 2.5, y - h - 2, x + dx + 2.5, y], '#fff0e0', '#a86a60'); } }
   else if (look === 'bamboo') { for (const [dx, h] of [[-4, 18], [1, 23], [6, 15]]) { g.beginPath(); g.moveTo(x + dx, y); g.lineTo(x + dx + 1, y - h * s); line(g, '#4f8a3c', 2.6); oval(g, x + dx + 4, y - h * s + 2, 5, 1.8, -0.5); fill(g, '#6ab45a'); } }
   else if (look === 'onsen') { oval(g, x, y, 10, 5); fill(g, '#6ac8c0'); line(g, '#8a7a80', 2.4); for (let i = 0; i < 3; i++) { oval(g, x - 3 + i * 3, y - 8 - i * 4, 3 + i); fill(g, 'rgba(255,255,255,0.7)'); } }
+  else if (look === 'fairy') { if (r > 0.5) { g.fillStyle = '#fff4dc'; g.fillRect(x - 2.5, y - 6, 5, 7); oval(g, x, y - 7, 7 * s, 4.5 * s); fill(g, r > 0.75 ? '#ff8ab0' : '#b898f8'); } else tree(g, x, y, '#68c8a0', s); }
+  else if (look === 'abyss') { if (r > 0.7) { oval(g, x, y - 4, 8 * s, 6 * s); fill(g, '#181424'); line(g, '#8a84a0', 2); } else peak(g, x, y, 9 * s, 12 * s, '#5a5470'); }
   else if (look === 'root') tree(g, x, y, r > 0.5 ? '#3f7a4a' : '#569056', s * 1.2);
   else { for (const [dx, dy, rr] of [[-7, 0, 6], [0, -3, 8], [8, 0, 5]]) { oval(g, x + dx, y + dy, rr * s); fill(g, '#ffffff'); } }
 }

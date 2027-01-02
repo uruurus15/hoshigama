@@ -17,9 +17,9 @@ export const needLabel = n => CATS[n] || defOf(n)?.name || n;
 // 見た特性は s.traitSeen(品を手に入れたとき・調合したときに記録され、周回にも引き継がれる)で分かる。
 // 新しいセーブ項目は要らない。分類は特性の定義から決まる: 寄り道(x_・side)・周回(y_・cycle)・合成(from)・それ以外が基本。
 export const TRAIT_IDS = Object.keys(TRAITS);
-export const traitCat = t => TRAITS[t].cycle ? 'cycle' : TRAITS[t].side !== undefined ? 'side' : TRAITS[t].from ? 'fusion' : 'basic';
-export const TRAIT_CAT_LABEL = { basic: '基本の特性', side: '寄り道の特性', cycle: '周回の特性', fusion: '合成の特性' };
-const TRAIT_CAT_ORDER = { basic: 0, side: 1, cycle: 2, fusion: 3 };
+export const traitCat = t => TRAITS[t].cycle ? 'cycle' : TRAITS[t].side !== undefined ? 'side' : TRAITS[t].secret ? 'secret' : TRAITS[t].from ? 'fusion' : 'basic';
+export const TRAIT_CAT_LABEL = { basic: '基本の特性', side: '寄り道の特性', secret: '秘境の特性', cycle: '周回の特性', fusion: '合成の特性' };
+const TRAIT_CAT_ORDER = { basic: 0, side: 1, secret: 1.5, cycle: 2, fusion: 3 };
 // その特性が付きうる素材(素材ごとの候補4つから逆引き)。見た特性の「付く品の系統」に出す
 const matsWithCache = new Map();
 const matsWith = t => {
@@ -44,6 +44,7 @@ export function traitOrigin(s, t) {
     const seen = region.maps.some(a => s.visited[a]);
     return [{ kind: '付き方', text: seen ? `寄り道の地方「${region.name}」の素材に付く` : '寄り道の地方の素材に付く' }];
   }
+  if (cat === 'secret') return [{ kind: '付き方', text: '地図のどこかにある秘境の素材に付く' }];
   if (cat === 'cycle') {
     const chs = [];
     for (let tier = 0; tier < 9; tier++) { const c = [CYCLE_TRAITS[tier % 5], CYCLE_TRAITS[(tier + 2) % 5]]; if (c.includes(t)) chs.push(tier + 1); }
@@ -275,7 +276,7 @@ const catTotal = cat => {
   if (cat === 'rare' || cat === 'side' || cat === 'cycle') return Object.values(MATERIALS).filter(m => m.source === cat).length;
   return null;
 };
-const TRAIT_FILTERS = [['all', 'すべて'], ['basic', '基本の特性'], ['side', '寄り道の特性'], ['cycle', '周回の特性'], ['fusion', '合成の特性'], ['unseen', 'まだ見ていない特性']];
+const TRAIT_FILTERS = [['all', 'すべて'], ['basic', '基本の特性'], ['side', '寄り道の特性'], ['secret', '秘境の特性'], ['cycle', '周回の特性'], ['fusion', '合成の特性'], ['unseen', 'まだ見ていない特性']];
 /** 絞り込みごとの分母。未入手には分母がない */
 const traitTotal = cat => cat === 'all' ? TRAIT_IDS.length : cat === 'unseen' ? null : TRAIT_IDS.filter(t => traitCat(t) === cat).length;
 export function codexView(s, view) {

@@ -14,7 +14,7 @@ export function explore(keys, cleared) {
       const nx = x + dx, ny = y + dy, c = tileAt(a, nx, ny);
       if (isNode(c) || c === 'P' || c === 'C') { maps.get(a).add(c); continue; }
       if (c === 'B') maps.get(a).add('B');
-      if (c === '>') {
+      if (c === '>' || (c === 'Y' && keys.hollow)) {
         const e = AREAS[a].exits.find(e => e.x === nx && e.y === ny);
         const to = AREAS[e.to], back = to.exits.find(z => z.id === e.entry);
         assert.ok(back, a + ' → ' + e.to + ': 対の出入口がない');
@@ -37,12 +37,16 @@ for (const [i, ch] of CHAPTERS.entries()) {
   assert.ok(after.get(ch.area)?.has('B'), ch.title + ': 主に届かない');
   cleared[ch.boss] = true;
 }
-const main = explore(keys, cleared), side = Object.keys(AREAS).filter(a => a.startsWith('s'));
+const main = explore(keys, cleared), side = Object.keys(AREAS).filter(a => a.startsWith('s') || a === 'f0');
 assert.equal(main.size, Object.keys(AREAS).length - side.length, '道具なしで本編が全部通れる(寄り道は閉じている): ' + Object.keys(AREAS).filter(a => !main.has(a)));
 for (const [id, a] of Object.entries(AREAS)) if (a.barrier) keys['o:' + id] = true;
+keys.hollow = true;
 const all = explore(keys, cleared);
 assert.equal(all.size, Object.keys(AREAS).length, '届かない地図: ' + Object.keys(AREAS).filter(a => !all.has(a)));
 for (const [a, got] of all) for (const c of 'btrwP') assert.ok(got.has(c), a + ': ' + c + ' に届かない');
 for (const [id, a] of Object.entries(AREAS)) if (a.enemies.length) assert.ok(a.map.join('').split('E').length - 1 >= 3, id + ': 道中の敵が少なすぎる');
 for (const [id, a] of Object.entries(AREAS)) if (id !== 'atelier') assert.ok(all.get(id).has('C'), id + ': 宝箱に届かない');
+// 洞穴の光の差す採取点は3つあり、奥にある
+assert.equal(AREAS.c1.soft.length, 3, '光の差す採取点');
+for (const k of AREAS.c1.soft) assert.ok(+k.split(',')[1] < AREAS.c1.map.length / 2, '光の差す採取点が手前すぎる: ' + k);
 console.log('maps OK', all.size);
