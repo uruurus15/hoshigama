@@ -10,6 +10,7 @@ import { drawGateFloor, drawGateWall, drawGateSky } from './gateart.js';
 import { emit, stepParticles, drawParticles } from './particles.js';
 import { propAt, decorateGround } from './props.js';
 import { drawTraveler, drawCraft } from './traverse.js';
+import { drawWaterfall, drawCliff, drawChannels, drawTank, drawSkyRims } from './features.js';
 import { GATE_KIND, GOAL_TEXT, LEVERS } from './gates.js';
 import { iconURL } from './art.js';
 import { RECIPES } from './data.js';
@@ -41,7 +42,7 @@ for (const [look, base, over] of [
   ['bamboo', 'forest', { ground: '#6a9c5a', light: '#84b46c', dark: '#52804a', path: '#cabf94', edge: '#968a64', leaf: ['#7aa848', '#94bc54', '#689440'], tree: 'bamboo', air: 'firefly' }],
   ['onsen', 'snow', { water: '#56bcb4', shore: '#a89a94', path: '#d8ccc4', edge: '#a89890' }],
   ['root', 'mine', { ground: '#526048', light: '#667654', dark: '#404a3a', path: '#96806a', edge: '#6e5a48', water: '#3a8a80', leaf: ['#3f7a4a', '#569056', '#2f6440'], trunk: '#6a4a34', tree: 'tall', deco: 'shroom', air: 'firefly' }],
-  ['cloud', 'glass', { ground: '#a8d89a', light: '#c4eab0', dark: '#88bc86', path: '#f4ecd8', edge: '#ccc0a4', water: '#a8d4f8', shore: '#ffffff', leaf: ['#72c090', '#8ad0a0', '#e8b0d0'], tree: 'round', deco: 'flower' }],
+  ['cloud', 'glass', { ground: '#a8d89a', light: '#c4eab0', dark: '#88bc86', path: '#f4ecd8', edge: '#ccc0a4', water: '#4a8ae0', shore: '#9a7a68', leaf: ['#72c090', '#8ad0a0', '#e8b0d0'], tree: 'round', deco: 'flower' }],
 ]) THEMES[look] = { ...THEMES[base], ...over };
 export const gateOf = areaId => AREAS[areaId].gate;
 /** 関門が開く場面(コマ): カメラが寄る → 品が飛ぶ → 閃光 → 景色が変わる → 見せる → 戻る */
@@ -350,9 +351,11 @@ export class Field {
   buildGround() {
     const a = AREAS[this.area], look = a.look || a.theme;
     const wet = a.gate === 'plank' || a.gate === 'raft' || a.gate === 'boots', rows = wet ? a.map.map(r => r.replace(/G/g, '~')) : a.map;
-    const map = rows.map(r => r.replace(/[IZW]/g, '~').replace(/[RVFXDMQ]/g, ',')), seed = a.map.join('').length % 97 + this.area.length * 17;
+    const map = rows.map(r => r.replace(/[IZWL]/g, '~').replace(/[RVFXDMQ]/g, ',')), seed = a.map.join('').length % 97 + this.area.length * 17;
     this.ground = paintGround(map, THEMES[look], look, T, seed);
     decorateGround(this.ground.getContext('2d'), rows, look, T, seed);
+    // 雲の海は浮き島の切れ目: 手前からのぞくと、向こう岸の崖の断面が見える
+    if (look === 'cloud') drawSkyRims(this.ground.getContext('2d'), a.map, T);
   }
 
   draw(g, cw, ch) {
@@ -393,13 +396,24 @@ export class Field {
     }
     if (gear === 'board') drawCraft(g, this.cx * T, this.cy * T + 8, 'board', f, 1, this.moving);
     for (const [i, d] of this.devices.entries()) items.push({ y: d.y * T + T - (d.c === 'M' ? T : 0), d: () => this.drawDevice(g, d, i) });
+    // 急流の上手の滝、つる草の崖、水門の水路と貯水槽
+    const fallX = map[1].indexOf('W'), cliffX = a.barrier === 'V' ? map[1].indexOf('V') : -1;
+    if (fallX >= 0) items.push({ y: T * 3 - 1, d: () => drawWaterfall(g, fallX * T, f, this.sparks) });
+    if (cliffX >= 0) items.push({ y: 39, d: () => drawCliff(g, (cliffX - 3) * T, 7 * T, f, th) });
+    if (q?.key === 'charmfire') {
+      const solved = !!this.hooks.state().gates?.charmfire, flow = solved ? (cut ? p : 1) : 0;
+      drawChannels(g, this.devices, q, f, flow);
+      items.push({ y: q.Y - 2, d: () => drawTank(g, q, f, flow, cut && solved ? p : 0) });
+    }
     const spots = landmarkSpots(map), hidden = (x, y) => spots.some(([lx, ly]) => abs(x - lx) <= 1 && y - ly >= -1 && y - ly <= 1);
     for (const [lx, ly] of spots) items.push({ y: ly * T + T + 2, d: () => drawLandmark(g, look, lx * T + T / 2, ly * T + T, f) });
     for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
       const c = map[y][x], X = x * T + T / 2, Y = y * T + T;
       if ((c === '~' || c === 'w') && hash(x, y) > 0.55) { const k = (f * 0.008 + hash(y, x)) % 1; g.beginPath(); g.ellipse(X + sin(f * 0.01 + x) * 5, Y - T / 2, 3 + k * 15, 1.5 + k * 5, 0, 0, TAU); line(g, a.theme === 'volcano' ? `rgba(255,230,120,${0.7 * (1 - k)})` : `rgba(255,255,255,${0.5 * (1 - k)})`, 1.6); }
+      // 崖にまとめて描く岩は、1マスずつは描かない
+      if (c === '#' && cliffX >= 0 && y <= 2 && abs(x - cliffX) <= 3) continue;
       if (c === 'X') items.push({ y: Y - T, d: () => this.drawChasm(g, x, y, X, Y) });
-      if (isObstacle(c)) items.push({ y: c === 'R' ? Y : Y - T + 4, d: () => this.drawObstacle(g, c, x, y, X, Y, this.cleared(c, open)) });
+      if (isObstacle(c)) items.push({ y: c === 'R' ? Y : c === 'V' ? 40 : Y - T + 4, d: () => this.drawObstacle(g, c, x, y, X, Y, this.cleared(c, open)) });
       if (c === 'W') items.push({ y: Y - T + 2, d: () => this.drawRapids(g, x, y) });
       if (c === 'Q') items.push({ y: Y - 2, d: () => this.drawSign(g, X, Y) });
       // 関門のすぐ手前の木や岩は、扉を隠さないように低く描く
@@ -625,7 +639,6 @@ export class Field {
   drawRapids(g, x, y) {
     const X0 = x * T, Y0 = y * T, f = this.f;
     g.save(); g.beginPath(); g.rect(X0, Y0, T, T); g.clip();
-    g.fillStyle = 'rgba(12,60,120,0.35)'; g.fillRect(X0, Y0, T, T);
     for (let i = 0; i < 4; i++) {
       const ly = Y0 + 6 + i * 12, start = (f * (5 + i % 2 * 2) + i * 29 + y * 37) % 72;
       for (let sx = Math.floor(X0 / 72 - 1) * 72 + start; sx < X0 + T; sx += 72) { g.beginPath(); g.moveTo(sx, ly); g.quadraticCurveTo(sx + 18, ly - 5, sx + 40, ly + 1); line(g, i % 2 ? 'rgba(255,255,255,0.9)' : 'rgba(200,240,255,0.7)', 3); }

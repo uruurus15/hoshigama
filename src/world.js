@@ -233,6 +233,21 @@ SIDE_DEF.forEach(([host], k) => {
   a.barrier = tile;
 });
 
+// 灯台(湖)と沈んだ船(沈船の入り江)は、広い水の中に置く。'L' は水の上の目印(通れない)
+for (const a of Object.values(AREAS)) {
+  const look = a.look || a.theme; if (look !== 'lake' && look !== 'wreck') continue;
+  const rows = a.map.map(r => [...r]), wet = (x, y) => rows[y]?.[x] === '~', found = [];
+  const cand = [];
+  for (let y = 4; y < rows.length - 2; y++) for (let x = 3; x < rows[0].length - 3; x++) {
+    if (![-1, 0, 1].every(dx => wet(x + dx, y))) continue;
+    let n = 0; for (let dy = -2; dy <= 1; dy++) for (let dx = -2; dx <= 2; dx++) n += wet(x + dx, y + dy);
+    if (n >= 9) cand.push([x, y, n]);
+  }
+  cand.sort((p, q) => q[2] - p[2] || p[1] - q[1] || p[0] - q[0]);
+  for (const [x, y] of cand) if (found.length < 2 && found.every(([ox, oy]) => Math.abs(ox - x) + Math.abs(oy - y) > 9)) { found.push([x, y]); for (let dx = -1; dx <= 1; dx++) rows[y][x + dx] = 'L'; }
+  a.map = rows.map(r => r.join(''));
+}
+
 // 複製釜: からくれ砂丘の寄り道の奥に置く
 {
   const a = AREAS.r4m3, rows = a.map.map(r => [...r]);
