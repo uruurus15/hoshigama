@@ -397,6 +397,87 @@ for (const a of Object.values(AREAS)) {
   rows[y][x] = 'U'; a.map = rows.map(r => r.join(''));
 }
 
+// どの地図も平らなままにしない: 曲がりくねった高台('K')で道を折り返させ、通れなくなる所にだけ石段の抜け道を開ける
+for (const a of Object.values(AREAS)) {
+  if (['atelier', 'r0m1', 's7m0', 's7m2'].includes(a.id)) continue;
+  const rows = a.map.map(r => [...r]), h = rows.length, w = rows[0].length;
+  const r = rng([...a.id].reduce((n, c) => n * 131 + c.charCodeAt(0), 7));
+  const at = (x, y) => rows[y]?.[x], solid = c => c === undefined || 'T#~HhPCXUZDQWLONKMbtrwRVIF'.includes(c);
+  const near = (x, y, set, d) => { for (let v = -d; v <= d; v++) for (let u = -d; u <= d; u++) if (set.includes(at(x + u, y + v) ?? ' ')) return true; return false; };
+  // 歩いて届くもの(1つの出入口から、関門は開いたとして。品がなくても通れる所だけ)。出入口どうしが切れないことも見る
+  const targets = () => {
+    const seen = new Set(), got = new Set(), q = [];
+    const e = a.exits[0]; q.push([e.x, e.y]); seen.add(e.x + ',' + e.y); got.add(e.x + ',' + e.y);
+    for (let i = 0; i < q.length; i++) for (const [dx, dy] of D4) {
+      const x = q[i][0] + dx, y = q[i][1] + dy, c = at(x, y), k = x + ',' + y;
+      if (c === undefined || seen.has(k)) continue;
+      if (!solid(c)) { seen.add(k); q.push([x, y]); if (c !== ',' && c !== '.') got.add(k); } else if ('PCUDQHhbtrwMRVIF'.includes(c)) got.add(k);
+    }
+    return { got, seen };
+  };
+  const before = targets().got;
+  const gx = a.gate ? rows.reduce((m, line) => Math.max(m, line.indexOf('G')), -1) : -9;
+  const free = (x, y) => x > 0 && y > 0 && x < w - 1 && y < h - 1 && ',.T#'.includes(at(x, y))
+    && !near(x, y, 'btrwPCBMDUQHhEN', 1) && !near(x, y, 'L', 2) && !near(x, y, '>GRVIF', 2) && !(gx >= 0 && x >= gx - 2 && x <= gx + 3);
+  const put = (x, y, c) => { for (const [u, v] of [[0, 0], [1, 0], [0, 1]]) if (free(x + u, y + v)) rows[y + v][x + u] = c; };
+  const walk = (pts, c) => { for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 2 || 1; for (let k = 0; k <= n; k++) put(Math.round(x0 + (x1 - x0) * k / n), Math.round(y0 + (y1 - y0) * k / n), c); } };
+  // 縦に入れるか横に入れるかは地図ごと。両側から交互に伸ばして、道を S 字に折る
+  const tall = r() < 0.65, long = tall ? w : h, short = tall ? h : w, n = tall ? (w >= 30 ? 3 : 2) : 2;
+  const xy = (p, q) => (tall ? [Math.round(p), Math.round(q)] : [Math.round(q), Math.round(p)]);
+  const first = r() < 0.5 ? 0 : 1;
+  for (let i = 0; i < n; i++) {
+    const from = (i + first) % 2, reach = short * (0.55 + r() * 0.25);
+    let p = long * (i + 1) / (n + 1) + (r() - 0.5) * 3;
+    const pts = [xy(p, from ? short - 1 : 0)];
+    for (let k = 1; k <= 3; k++) { p = Math.max(3, Math.min(long - 4, p + (r() - 0.5) * 8)); pts.push(xy(p, from ? short - 1 - reach * k / 3 : reach * k / 3)); }
+    walk(pts, 'K');
+    // 途中から枝を1本
+    const [bx, by] = pts[2], d = r() < 0.5 ? -1 : 1, len = 3 + r() * 4;
+    walk(tall ? [[bx, by], [bx + d * len, by + Math.round((r() - 0.5) * 3)]] : [[bx, by], [bx + Math.round((r() - 0.5) * 3), by + d * len]], 'K');
+    // ところどころは林や大岩に
+    const [mx, my] = pts[1], other = r() < 0.5 ? 'T' : '#';
+    for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) if (at(mx + u, my + v) === 'K') rows[my + v][mx + u] = other;
+  }
+  // 届かなくなったものがあれば、そこまでの高台を最小限だけ切り開く(幅2マス)
+  a.steps = [];
+  const wall = new Set(); // このあと開けてよいマス
+  rows.forEach((line, y) => line.forEach((c, x) => { if ((c === 'K' || c === 'T' || c === '#') && ',.'.includes(a.map[y][x]) ) wall.add(x + ',' + y); else if (c === 'K') wall.add(x + ',' + y); }));
+  for (let guard = 0; guard < 60; guard++) {
+    const { got, seen } = targets(), lost = [...before].find(k => !got.has(k));
+    if (!lost) break;
+    const prev = new Map(), q = [...seen].map(k => [0, k]); for (const [, k] of q) prev.set(k, null);
+    let goal = null;
+    const [lx, ly] = lost.split(',').map(Number);
+    while (q.length && !goal) {
+      const [cost, k] = q.shift(), [x, y] = k.split(',').map(Number);
+      for (const [dx, dy] of D4) {
+        const X = x + dx, Y = y + dy, K = X + ',' + Y, c = at(X, Y);
+        if (prev.has(K) || c === undefined) continue;
+        if (X === lx && Y === ly) { prev.set(K, k); goal = k; break; }
+        if (wall.has(K)) { prev.set(K, k); q.push([cost + 1, K]); } else if (!solid(c)) { prev.set(K, k); q.unshift([cost, K]); }
+      }
+      q.sort((p1, p2) => p1[0] - p2[0]);
+    }
+    if (!goal) throw new Error('抜け道が開けられない: ' + a.id + ' ' + lost);
+    for (let k = goal; k; k = prev.get(k)) {
+      if (!wall.has(k)) continue;
+      const [x, y] = k.split(',').map(Number);
+      for (const [u, v] of [[0, 0], [1, 0], [0, 1]]) { const key = (x + u) + ',' + (y + v); if ((u || v) && !wall.has(key)) continue; if ('KT#'.includes(at(x + u, y + v))) { if (at(x + u, y + v) === 'K') a.steps.push([x + u, y + v]); rows[y + v][x + u] = ','; wall.delete(key); } }
+    }
+  }
+  // ぽつんと残った小さな岩は取る。石段は、両側に高台がある抜け道にだけ描く
+  const done = new Set();
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (rows[y][x] !== 'K' || done.has(x + ',' + y)) continue;
+    const part = [[x, y]]; done.add(x + ',' + y);
+    for (let i = 0; i < part.length; i++) for (const [dx, dy] of D4) { const X = part[i][0] + dx, Y = part[i][1] + dy; if (at(X, Y) === 'K' && !done.has(X + ',' + Y)) { done.add(X + ',' + Y); part.push([X, Y]); } }
+    if (part.length < 4) for (const [X, Y] of part) rows[Y][X] = ',';
+  }
+  const beside = (x, y, dx, dy) => [1, 2].some(d => at(x + dx * d, y + dy * d) === 'K');
+  a.steps = a.steps.filter(([x, y]) => (beside(x, y, -1, 0) && beside(x, y, 1, 0)) || (beside(x, y, 0, -1) && beside(x, y, 0, 1)));
+  a.map = rows.map(l => l.join(''));
+}
+
 /** 章 = 地方。品を need 以上で作ると仕掛けが開き、主を倒すと次の上限の心得が現れる */
 const GOALS = ['崩れた橋を直す', '濃い霧を晴らす', '湖を渡る', '熱い床を渡る', '砂嵐を防ぐ', '封じの扉を開ける', '厚い氷を融かす', '火の壁をくぐる', '塔の扉を開ける'];
 export const CHAPTERS = DEF.map((d, i) => ({ title: i === 8 ? '最終章 星見の塔' : `第${'一二三四五六七八'[i]}章 ${d.name}`, key: d.key, boss: BOSS_IDS[i], area: `r${i}m2`, gateArea: `r${i}m0`, goal: GOALS[i] }));

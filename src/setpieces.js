@@ -130,8 +130,9 @@ export function decorateSet(g, a, T, below) {
     // 雲の上の道が落とす影(上の地図と同じ位置)
     const up = AREAS.s7m2.map;
     up.forEach((r, y) => [...r].forEach((c, x) => { if (c !== 'O') { oval(g, x * T + 30, y * T + 40, 34, 30); fill(g, 'rgba(60,70,130,0.09)'); } }));
-    mesa(g, m, T);
   }
+
+  if (a.id !== 'r0m1' && m.some(r => r.includes('K'))) { passes(g, a.steps || [], T); mesa(g, m, T, a.look || a.theme); }
   if (a.id === 'r5m3') each(grass, (X, Y, x, y, h) => { // 温室の裏庭: 花壇
     if (y % 2 || !(a.pieces || []).some(([px, py]) => Math.abs(px - x) <= 4 && y - py >= 1 && y - py <= 3)) return;
     poly(g, [X + 4, Y + 10, X + 44, Y + 10, X + 44, Y + 40, X + 4, Y + 40], '#8a6a50', '#e8dcc8', 3.4);
@@ -160,8 +161,38 @@ export function drawAir(g, id, camX, camY, cw, ch, f) {
   if (id === 'r1m3') { g.save(); g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 5; i++) { const x = camX + 80 + i * cw / 5 + sin(f * 0.006 + i) * 26; g.beginPath(); g.moveTo(x, camY); g.lineTo(x + 46, camY); g.lineTo(x - 130, camY + ch); g.lineTo(x - 240, camY + ch); g.closePath(); fill(g, grad(g, 0, camY, 0, camY + ch, 0, `rgba(255,240,150,${0.2 + sin(f * 0.02 + i * 2) * 0.06})`, 1, 'rgba(255,240,150,0.02)')); } g.restore(); }
 }
 
+// 高台の色: rock = 岩肌(影・中・明)、top/lit = 天面、bush = 木の色、woods = 木の多さ
+const MESA = {
+  meadow: { rock: ['#5a4450', '#8a7066', '#b09684'], top: '#6aa84c', lit: '#8cc460', bush: ['#4d9a4c', '#62ae50', '#3f8a48'], woods: 0.3, tuft: '#3f7a38', fleck: ['#fff0a0', '#ffd0e4'] },
+  hill: { top: '#86b44a', lit: '#a8cc60', bush: ['#5f9f42', '#d9a23c', '#78b34c'] },
+  forest: { rock: ['#2c3c38', '#4c5e54', '#6c8070'], top: '#2f6a50', lit: '#408060', bush: ['#1f5c4c', '#2b7056', '#17493f'], woods: 0.55, tuft: '#1c4c38', fleck: ['#d0ffd8', '#c8a0e0'] },
+  lake: { rock: ['#4a4c5c', '#727888', '#9aa2ac'], top: '#5aa468', lit: '#78c080', bush: ['#5aa86a', '#79bd78', '#3f8f60'] },
+  mine: { rock: ['#2c2030', '#4e3c4a', '#746068'], top: '#8a7080', lit: '#a48a96', bush: ['#6a5a70', '#5a4a60', '#7a6a80'], woods: 0.06, tuft: '#8ad8f0', fleck: ['#a0f0ff', '#c8b0ff'] },
+  desert: { rock: ['#7a4c30', '#aa7444', '#d4a260'], top: '#d8b068', lit: '#ecca86', bush: ['#6f9a4a', '#86ad56', '#5c863e'], woods: 0.08, tuft: '#9a7a40', fleck: ['#fff0c0', '#c88858'] },
+  glass: { rock: ['#3a5a80', '#6a92b4', '#a8cce0'], top: '#8cc4c8', lit: '#b4e0e0', bush: ['#7ad0d8', '#a8b8f0', '#e0a8e0'], woods: 0.15, tuft: '#5a9ab0', fleck: ['#ffffff', '#c8e8ff'] },
+  snow: { rock: ['#46547a', '#6c7ea4', '#98aac8'], top: '#dce8f4', lit: '#ffffff', bush: ['#3f6f68', '#4f8478', '#35605e'], woods: 0.2, tuft: '#90b0d0', fleck: ['#ffffff', '#c0dcff'] },
+  volcano: { rock: ['#24141a', '#46282c', '#6a4240'], top: '#80524a', lit: '#9a6a58', bush: ['#3a2a2e', '#4a3438', '#2e2024'], woods: 0.05, tuft: '#ff7a20', fleck: ['#ff9a30', '#ffe060'] },
+  tower: { rock: ['#1c1848', '#34306a', '#55508c'], top: '#6a64ac', lit: '#8480c4', bush: ['#2a2a60', '#3a3a78', '#4a4a90'], woods: 0.06, tuft: '#c8b0ff', fleck: ['#fff0a0', '#c8c0ff'] },
+  stars: { rock: ['#28285c', '#46467e', '#6a6aa0'], top: '#48789c', lit: '#5a90b0', bush: ['#3f6a90', '#5080a0', '#6a5a9a'], tuft: '#a0d0ff', fleck: ['#fff4b0', '#c8e0ff'] },
+  wreck: { rock: ['#4a4250', '#746a72', '#a09498'], top: '#d6bd86', lit: '#ecd9a4', bush: ['#4f9a58', '#68b068', '#3f8450'], woods: 0.1, tuft: '#7a9a50', fleck: ['#ffd8d0', '#fff8ec'] },
+  fossil: { rock: ['#5a4434', '#8a6c52', '#b89876'], top: '#b49670', lit: '#ccb08a', woods: 0.04, tuft: '#8a7048', fleck: ['#fff4dc', '#e8dcc0'], bush: ['#8a9a5a', '#9aaa6a', '#7a8a4a'] },
+  mirage: { rock: ['#7a4450', '#a86a6c', '#d09c90'], top: '#d8a08c', lit: '#ecbca4', woods: 0.06, tuft: '#b07068', fleck: ['#fff0e0', '#ffc8e0'], bush: ['#4f9a80', '#68b090', '#3f8470'] },
+  bamboo: { rock: ['#34402c', '#586448', '#808c6a'], top: '#5a8a44', lit: '#74a456', bush: ['#7aa848', '#94bc54', '#689440'], woods: 0.4 },
+  onsen: { rock: ['#5a4a50', '#847078', '#ac989c'], top: '#dce8f4', lit: '#ffffff', bush: ['#3f6f68', '#4f8478', '#35605e'], woods: 0.2, tuft: '#90b0d0', fleck: ['#ffffff', '#c0dcff'] },
+  root: { rock: ['#241c14', '#43342a', '#665040'], top: '#3e5634', lit: '#52703e', bush: ['#3f7a4a', '#569056', '#2f6440'], woods: 0.35, tuft: '#80c070', fleck: ['#e0705a', '#c8a0e0'] },
+};
+
+/** 石段の抜け道 */
+function passes(g, steps, T) {
+  for (const [x, y] of steps) {
+    const X = x * T, Y = y * T;
+    for (let i = 0; i < 3; i++) { const v = Y + 5 + i * 15; poly(g, [X + 4, v, X + T - 4, v, X + T - 6, v + 8, X + 6, v + 8], 'rgba(235,220,190,0.88)', 'rgba(70,50,40,0.75)', 1.4); g.fillStyle = 'rgba(70,50,40,0.45)'; g.fillRect(X + 7, v + 8, T - 14, 4); }
+  }
+}
+
 /** 曲がった高台: 'K' のマスをつないだ形に、南を向いた岩肌と、草木の茂る天面を描く */
-function mesa(g, m, T) {
+function mesa(g, m, T, look) {
+  const pal = { ...MESA.meadow, ...MESA[look] };
   const cells = [];
   m.forEach((r, y) => [...r].forEach((c, x) => { if (c === 'K') cells.push([x, y]); }));
   const shape = (dx, dy, grow, col) => {
@@ -171,21 +202,22 @@ function mesa(g, m, T) {
       g.closePath(); }
     fill(g, col);
   };
-  shape(11, 24, 2, '#6a8a7a');                    // 落ちる影
+  const [lo, mid, hi] = pal.rock;
+  shape(11, 24, 2, 'rgba(20,20,40,0.35)');                    // 落ちる影
   shape(0, 14, 3, '#2b1638'); shape(0, -16, 3, '#2b1638');
-  for (let d = 14; d >= -12; d -= 2) shape(0, d, 0, d > 8 ? '#5a4450' : d > -2 ? '#8a7066' : '#b09684');
+  for (let d = 14; d >= -12; d -= 2) shape(0, d, 0, d > 8 ? lo : d > -2 ? mid : hi);
   // 岩肌の割れ目(南を向いた面)
   for (const [x, y] of cells) if (m[y + 1]?.[x] !== 'K') for (let i = 0; i < 3; i++) {
     const px = x * T + 6 + i * 16 + hash(x + i, y) * 8, py = y * T + T - 2 + hash(y, x + i) * 6;
     stroke(g, [px, py, px + (hash(i, x) - 0.5) * 9, py + 11, px + (hash(x, i) - 0.5) * 7, py + 22], 'rgba(40,22,36,0.65)', 2.2);
     stroke(g, [px + 3, py + 1, px + 3 + (hash(i, x) - 0.5) * 9, py + 11], 'rgba(255,236,214,0.5)', 1.8);
   }
-  shape(0, -16, 0, '#6aa874'); shape(-4, -20, -9, '#88c48a');
+  shape(0, -18, 0, 'rgba(255,245,225,0.55)'); shape(0, -15, -1, pal.top); shape(-4, -20, -9, pal.lit);
   for (const [x, y] of cells) {
     const h = hash(x * 5, y * 3), cx = (x + 0.5) * T + (hash(y, x * 2) - 0.5) * 18, cy = (y + 0.5) * T - 18 + (hash(x * 2, y) - 0.5) * 16;
-    if (h > 0.62) { const s = 40 + hash(x, y * 7) * 22; oval(g, cx + 4, cy + 12, s * 0.38, s * 0.16); fill(g, 'rgba(20,50,40,0.3)'); g.drawImage(clump(['#e0a0c8', '#6ab488', '#88c878'][Math.floor(hash(y, x) * 3)], x % 3), cx - s / 2, cy - s * 0.62, s, s); }
-    else if (h > 0.54) { oval(g, cx + 3, cy + 8, 15, 6); fill(g, 'rgba(20,50,40,0.3)'); poly(g, [cx - 14, cy + 6, cx - 13, cy - 3, cx - 4, cy - 5, cx - 1, cy - 14, cx + 8, cy - 10, cx + 9, cy - 2, cx + 15, cy + 2, cx + 9, cy + 9, cx - 5, cy + 10], '#b8a494', '#4a3440', 1.8); poly(g, [cx - 4, cy - 5, cx - 1, cy - 14, cx + 8, cy - 10, cx + 2, cy - 4], '#e0d0c0', null); stroke(g, [cx - 4, cy - 5, cx + 2, cy - 4, cx + 1, cy + 9], 'rgba(70,45,55,0.55)', 1.4); }
-    else if (h > 0.2) for (let i = 0; i < 5; i++) { const a = cx + (hash(i, x) - 0.5) * 30, b = cy + (hash(y, i) - 0.5) * 24; if (i < 3) stroke(g, [a - 4, b - 5, a, b + 2, a + 4, b - 6], '#4a8a58', 2); else dot(g, a, b, 2.6, 2.6, i % 2 ? '#fff0a0' : '#ffd0e4', null); }
+    if (h > 1 - pal.woods) { const s = 40 + hash(x, y * 7) * 22; oval(g, cx + 4, cy + 12, s * 0.38, s * 0.16); fill(g, 'rgba(20,50,40,0.3)'); g.drawImage(clump(pal.bush[Math.floor(hash(y, x) * 3)], x % 3), cx - s / 2, cy - s * 0.62, s, s); }
+    else if (h > 0.5 - pal.woods / 2) { oval(g, cx + 3, cy + 8, 15, 6); fill(g, 'rgba(20,50,40,0.3)'); poly(g, [cx - 14, cy + 6, cx - 13, cy - 3, cx - 4, cy - 5, cx - 1, cy - 14, cx + 8, cy - 10, cx + 9, cy - 2, cx + 15, cy + 2, cx + 9, cy + 9, cx - 5, cy + 10], hi, '#4a3440', 1.8); poly(g, [cx - 4, cy - 5, cx - 1, cy - 14, cx + 8, cy - 10, cx + 2, cy - 4], 'rgba(255,250,235,0.5)', null); stroke(g, [cx - 4, cy - 5, cx + 2, cy - 4, cx + 1, cy + 9], 'rgba(70,45,55,0.55)', 1.4); }
+    else if (h > 0.2) for (let i = 0; i < 5; i++) { const a = cx + (hash(i, x) - 0.5) * 30, b = cy + (hash(y, i) - 0.5) * 24; if (i < 3) stroke(g, [a - 4, b - 5, a, b + 2, a + 4, b - 6], pal.tuft, 2); else dot(g, a, b, 2.6, 2.6, pal.fleck[i % 2], null); }
   }
 }
 
