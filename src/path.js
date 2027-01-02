@@ -1,14 +1,28 @@
 // path.js — 通れるかどうかと道探し(画面に依存しない)
 import { AREAS } from './world.js';
 
-export const BLOCK = 'T#~HhPCXUZDQ';
+export const BLOCK = 'T#~HhPCXUZDQW';
+/**
+ * 身を守る品があれば、どこでも通れる地形。water = 舟板、lava = 熱よけの靴、air = 風渡りの羽。
+ * 急流 'W' はどの品でも通れない(凍らせた 'I' の所だけ渡れる)。
+ */
+export function terrainOf(areaId, c) {
+  const a = AREAS[areaId], look = a.look || a.theme;
+  if (c === 'Z') return 'lava';
+  if (c === 'X') return 'air';
+  if (c !== '~') return null;
+  return look === 'volcano' ? 'lava' : look === 'cloud' ? 'air' : 'water';
+}
 export const isObstacle = c => !!c && 'RVIF'.includes(c);
 export const tileAt = (areaId, x, y) => AREAS[areaId].map[y]?.[x] ?? '#';
 export const isNode = c => 'btrw'.includes(c);
 /** 通れるか。open = 持っている物語の品 */
 export function walkable(areaId, x, y, open) {
   const c = tileAt(areaId, x, y);
+  const t = terrainOf(areaId, c);
+  if (t) return !!open['o:+' + t];
   if (BLOCK.includes(c)) return false;
+  if (c === 'F' && open['o:+air']) return true;
   if (c === 'G') return !!open[AREAS[areaId].gate];
   if (isObstacle(c)) return !!open['o:' + areaId];
   return true;

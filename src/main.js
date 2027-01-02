@@ -114,7 +114,7 @@ const field = new Field({
     const o = OBSTACLES[tile], r = G.tryObstacle(state, area, o.tool);
     if (r.opened) { sound('obstacle'); field.ground = null; field.opening(x, y, tile); save(); toast(o.open); return; }
     save();
-    talk([['yuno', `${o.name}だ。このままじゃ通れない。`], ['yuno', `「${RECIPES[o.tool].name}」を作れば、行けそう。${r.idea ? '……作り方を思いついた!' : ''}`]], () => backToField());
+    talk([['yuno', `${o.name}だ。${o.why || 'このままじゃ通れない。'}`], ['yuno', `「${RECIPES[o.tool].name}」を作れば、行けそう。${r.idea ? '……作り方を思いついた!' : ''}`]], () => backToField());
   },
   onDupPot() {
     if (state.dupPot) return;
@@ -129,6 +129,7 @@ function openRaft() {
   const stock = G.raftStock(state), ready = stock.every(x => x.have >= x.need);
   const root = html(`<div class="box center" style="width:440px"><h2>筏を組む</h2><p class="sub">調合はいらない。集めた材料を結んで、湖に浮かべよう。</p>
     <div style="margin:10px 0">${stock.map(x => `<p class="${x.have >= x.need ? 'good' : 'warn'}">${CATS[x.cat]}の素材 ${Math.min(x.have, x.need)} / ${x.need}</p>`).join('')}</div>
+    <p class="sub">筏は重いので、この湖に置いて使う。ほかの水辺も渡るには「水走りの舟板」。</p>
     <p class="sub">使うのは品質の低いものから。お気に入りと装備中の品は使わない。</p>
     <div class="row" style="justify-content:center;margin-top:8px"><button class="big main" data-act="build" ${ready ? '' : 'disabled'}>組んで浮かべる</button><button class="big" data-act="close">あとで</button></div></div>`);
   actions(root, { build: () => { if (G.buildRaft(state)) { sound('done2'); save(); } backToField(); }, close: () => backToField() });

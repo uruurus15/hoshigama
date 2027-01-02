@@ -6,6 +6,8 @@ import { autoPlace, evaluate } from '../src/alchemy.js';
 import { RECIPES, SKILLS } from '../src/data.js';
 import { AREAS, CHAPTERS } from '../src/world.js';
 import { explore } from './maps.mjs';
+import { walkable } from '../src/path.js';
+const find = (a, c) => { const m = AREAS[a].map; for (let y = 1; y < m.length - 1; y++) { const x = m[y].indexOf(c, 1); if (x > 0 && x < m[y].length - 1) return [x, y]; } throw new Error(a + ' に ' + c + ' がない'); };
 let n = 0; const test = (name, f) => { f(); n++; };
 
 test('灯籠と鳴り石は順どおりで開き、間違えると最初から', () => {
@@ -74,5 +76,19 @@ test('主はどの順で倒してもよく、倒した数だけ上限の心得�
   assert.equal(s.chapter, 2); assert.equal(G.goalChapter(s), 1); assert.equal(s.won, false);
   G.victory(s, [CHAPTERS[8].boss]);
   assert.equal(s.won, true);
+});
+test('舟板・靴・羽があれば、その地形はどこでも渡れる。急流は渡れない', () => {
+  const s = G.newGame();
+  assert.equal(walkable('r2m0', ...find('r2m0', '~'), G.openGates(s)), false);
+  for (const id of ['raft', 'boots']) s.inv.push({ uid: s.uid++, id, q: 999, traits: [] });
+  s.inv.push({ uid: s.uid++, id: 'feather_key', q: 50, traits: [] });
+  const open = G.openGates(s);
+  for (const [a, c] of [['r2m0', '~'], ['r3m0', 'Z'], ['r7m0', '~'], ['r7m1', 'X'], ['s7m0', '~']]) assert.equal(walkable(a, ...find(a, c), open), true, a + c);
+  assert.equal(walkable('r2m1', ...find('r2m1', 'W'), open), false);
+});
+test('地形を渡る力で、急流・大岩・崖の寄り道には入れない', () => {
+  const all = Object.fromEntries([...CHAPTERS.map(c => [c.key, true]), ['o:+water', true], ['o:+lava', true], ['o:+air', true]]);
+  const maps = explore(all, {});
+  for (const a of Object.values(AREAS)) if (a.barrier && a.barrier !== 'F') for (const e of a.exits) if (e.to.startsWith('s')) assert.equal(maps.has(e.to), false, `${a.id} → ${e.to}`);
 });
 console.log(`${n} tests OK`);

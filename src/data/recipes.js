@@ -240,7 +240,7 @@ for (const [[id, name, tier, color], rings] of rows(charms)) add(id, { name, kin
 for (const [[id, name, tier, icon, color], rings] of rows(tools)) add(id, { name, kind: 'tool', tool: icon, tier: +tier, icon, color, uses: 4 + Math.floor(+tier / 2), desc: '採取道具。同じ種類は一つだけ持てる。' }, rings);
 /** 鍵の品が何をするか。関門の絵と開き方は、この説明のとおりにする(field.js / gateart.js) */
 const KEY_USE = {
-  plank: '落ちた橋に架ける板。', lantern: '掲げると濃い霧が晴れる灯。', raft: '乗ると水の上を走る板。', boots: '履くと溶岩の上を歩ける靴。', veil: 'かざすと砂嵐の中を歩ける天幕。',
+  plank: '落ちた橋に架ける板。', lantern: '掲げると濃い霧が晴れる灯。', raft: '乗れば、急流でない水辺はどこでも渡れる板。', boots: '履けば、どこの溶岩の上も歩ける靴。', veil: 'かざすと砂嵐の中を歩ける天幕。',
   bell: '鳴らすと音の封じが解ける鐘。', ember: '厚い氷を融かす、消えない火。', charmfire: '身につけると火の中をくぐれる護符。', starkey: '星の塔の扉を開ける鍵。',
 };
 for (const [[id, name, tier, icon, color], rings] of rows(keys)) add(id, { name, kind: 'key', tier: +tier, need: KEY_NEED[+tier], icon, color, uses: 5 + Math.floor(+tier / 2), desc: `${KEY_USE[id]}品質${KEY_NEED[+tier]}以上が要る。` }, rings);
@@ -335,8 +335,8 @@ for (const [slot, [label, icon, effects, mains]] of Object.entries(PART_SLOT)) [
 for (const [id, name, tier, icon, color, rings, desc] of [
   ['bomb_key', '岩砕きの爆弾', 1, 'bomb', '#d86848', ['*powder.qual', '*stone.qual', 'neutral.uses', 'wood.qual'], 'ひびの入った大岩を吹き飛ばせる。'],
   ['boots_key', '崖のぼりの靴', 3, 'coat', '#a87848', ['*leather.qual', '*cord.qual', 'wood.uses', 'ore.qual'], 'つる草の下がった崖を登れる。'],
-  ['freeze_key', '凍てつき瓶', 4, 'bottle', '#80c8f0', ['*water.qual', '*glass.qual', 'neutral.uses', 'gem.qual'], '水を凍らせて、歩いて渡れる。'],
-  ['feather_key', '風渡りの羽', 6, 'feather', '#a8e8c8', ['*cloth.qual', '*plant.qual', 'bug.uses', 'gem.qual'], '風に乗って、裂け目を飛びこえる。'],
+  ['freeze_key', '凍てつき瓶', 4, 'bottle', '#80c8f0', ['*water.qual', '*glass.qual', 'neutral.uses', 'gem.qual'], '急流を凍らせて、渡れるようにする。'],
+  ['feather_key', '風渡りの羽', 6, 'feather', '#a8e8c8', ['*cloth.qual', '*plant.qual', 'bug.uses', 'gem.qual'], '風に乗って、裂け目や雲の上を渡る。'],
 ]) add(id, { name, kind: 'explore', tier, icon, color, uses: 5, e: { wind: 1 }, desc }, rings);
 
 // ---- 周回限定のレシピ: 2周目以降にしか採れない「めぐり」の素材を使う。cycle = 要る周回数(ngp)。ひらめきは spark の素材を手に入れたとき ----

@@ -221,7 +221,7 @@ SIDE_DEF.forEach(([host, name, theme, maps, look], k) => {
 export const OBSTACLES = {
   R: { tool: 'bomb_key', wall: '#', name: 'ひびの入った大岩', open: '爆弾で大岩を吹き飛ばした。' },
   V: { tool: 'boots_key', wall: '#', name: 'つる草の下がる崖', open: '靴の爪を引っかけて、崖を登れるようになった。' },
-  I: { tool: 'freeze_key', wall: '~', name: '深い水路', open: '水が凍りついて、氷の道ができた。' },
+  I: { tool: 'freeze_key', wall: 'W', name: '急流の水路', why: '流れが速すぎて、歩いても舟でも押し流されちゃう。', open: '急流が凍りついて、氷の道ができた。' },
   F: { tool: 'feather_key', wall: 'X', name: '風の吹き上げる裂け目', open: '羽が風をつかんだ。裂け目を飛びこえられる。' },
 };
 const SIDE_BARRIER = ['R', 'I', 'R', 'V', 'V', 'I', 'F', 'F'];

@@ -4,7 +4,7 @@ import { drawLandmark, landmarkSpots } from './landmark.js';
 import { AREAS, CHAPTERS, OBSTACLES } from './world.js';
 import { ENEMIES } from './data.js';
 import { TOOL_FOR, rollWeather, eliteTierName, eliteTierOf } from './game.js';
-import { tileAt, isNode, isObstacle, walkable, findPath } from './path.js';
+import { tileAt, isNode, isObstacle, walkable, findPath, terrainOf } from './path.js';
 import { drawHero, newHero, poseLen } from './hero.js';
 import { drawGateFloor, drawGateWall, drawGateSky } from './gateart.js';
 import { emit, stepParticles, drawParticles } from './particles.js';
@@ -135,7 +135,7 @@ export class Field {
       const X = x + dx, Y = y + dy, c = tileAt(this.area, X, Y);
       if (!(isNode(c) || 'hPGCUDQ'.includes(c) || isObstacle(c))) continue;
       if ((c === 'D' || c === 'Q') && this.hooks.open()[gateOf(this.area)]) continue;
-      if (isObstacle(c) && this.hooks.open()['o:' + this.area]) continue;
+      if (isObstacle(c) && this.cleared(c, this.hooks.open())) continue;
       if (c === 'C' && this.hooks.state().chests[this.area + ':' + X + ',' + Y]) continue;
       if (isNode(c) && this.used[X + ',' + Y]) continue;
       if (c === 'G' && this.hooks.open()[gateOf(this.area)]) continue;
@@ -170,7 +170,7 @@ export class Field {
     }
     else if (c === 'C') { if (!this.hooks.state().chests[this.area + ':' + x + ',' + y]) this.hooks.onChest(this.area, this.area + ':' + x + ',' + y); }
     else if (c === 'G' && !this.hooks.open()[gateOf(this.area)]) this.hooks.onBlocked(gateOf(this.area));
-    else if (isObstacle(c) && !this.hooks.open()['o:' + this.area]) this.hooks.onObstacle(this.area, c, x, y);
+    else if (isObstacle(c) && !this.cleared(c, this.hooks.open())) this.hooks.onObstacle(this.area, c, x, y);
   }
 
   free(x, y, open) {
@@ -233,7 +233,7 @@ export class Field {
         const fx = floor(this.cx + ax * 0.5), fy = floor(this.cy + ay * 0.4);
         if (!this.moving && tileAt(this.area, fx, fy) === 'G' && !open[gateOf(this.area)] && !this.bumped) { this.bumped = true; this.stop(); this.hooks.onBlocked(gateOf(this.area)); return; }
         const ob = tileAt(this.area, fx, fy);
-        if (!this.moving && isObstacle(ob) && !open['o:' + this.area] && !this.bumped) { this.bumped = true; this.stop(); this.hooks.onObstacle(this.area, ob, fx, fy); return; }
+        if (!this.moving && isObstacle(ob) && !this.cleared(ob, open) && !this.bumped) { this.bumped = true; this.stop(); this.hooks.onObstacle(this.area, ob, fx, fy); return; }
       }
       const [x, y] = this.tile, s = this.hooks.state(); if (tileAt(this.area, x, y) === '>') { const e = AREAS[this.area].exits.find(k => k.x === x && k.y === y); if (e) { this.hooks.onExit(e); return; } }
       s.pos = [x, y];
@@ -244,22 +244,25 @@ export class Field {
   }
 
   // ---------- 通り方 ----------
+  cleared(c, open) { return !!(open['o:' + this.area] || (c === 'F' && open['o:+air'])); }
   byItem(q) { return !this.hooks.state().gates?.[q.key]; }
   /** 身につけて通る関門の装い(地形が変わる関門は null) */
   worn(q) {
     const item = this.byItem(q);
     return q.key === 'boots' ? 'boots' : q.key === 'raft' ? item ? 'board' : 'raft' : q.key === 'veil' && item ? 'canopy' : q.key === 'charmfire' && item ? 'ward' : null;
   }
-  /** いまユノがまとうもの */
+  /** いまユノがまとうもの。水・溶岩・空は、どの地図でも足もとの地形で決まる */
   gearNow(open) {
-    const q = this.gate;
+    const q = this.gate, [x, y] = this.tile, c = tileAt(this.area, x, y), key = c === 'G' ? gateOf(this.area) : null;
+    const t = key === 'raft' ? 'water' : key === 'boots' ? 'lava' : terrainOf(this.area, c);
+    if (t === 'water') return open['o:+water'] ? 'board' : key ? 'raft' : null;
+    if (t === 'lava') return 'boots';
+    if (t === 'air') return 'float';
     if (q && open[q.key]) {
       const dx = this.cx - q.X / T, dy = this.cy - q.Y / T, gear = this.worn(q);
-      if ((gear === 'boots' || gear === 'board' || gear === 'raft') && dx > -0.15 && dx < 2.15 && dy > -0.3 && dy < 2.3) return gear;
       if (gear === 'canopy' && dx > -2) return gear;
       if (gear === 'ward' && dx > -1.4 && dx < 3.4 && dy > -2 && dy < 4) return gear;
     }
-    const c = tileAt(this.area, ...this.tile);
     return c === 'V' ? 'climb' : c === 'F' ? 'float' : null;
   }
   /** 開く場面で、装いを着けて通ってみせる姿(地図の座標)。出ていなければ null */
@@ -273,7 +276,7 @@ export class Field {
   mooring(q, gear, d) {
     const clampX = x => max(q.X + T * 0.6, min(q.X + T * 1.4, x));
     if (d) return { x: clampX(d.x), y: d.y - 14, moving: d.walking };
-    if (gear === 'raft' || gear === 'board') return { x: clampX(this.cx * T), y: this.cy * T + 8, moving: this.moving };
+    if (gear === 'raft') return { x: clampX(this.cx * T), y: this.cy * T + 8, moving: this.moving };
     return { x: this.cx * T < q.X + T ? q.X + T * 0.6 : q.X + T * 1.4, y: q.Y + T * 1.1, moving: false };
   }
 
@@ -347,7 +350,7 @@ export class Field {
   buildGround() {
     const a = AREAS[this.area], look = a.look || a.theme;
     const wet = a.gate === 'plank' || a.gate === 'raft' || a.gate === 'boots', rows = wet ? a.map.map(r => r.replace(/G/g, '~')) : a.map;
-    const map = rows.map(r => r.replace(/[IZ]/g, '~').replace(/[RVFXDMQ]/g, ',')), seed = a.map.join('').length % 97 + this.area.length * 17;
+    const map = rows.map(r => r.replace(/[IZW]/g, '~').replace(/[RVFXDMQ]/g, ',')), seed = a.map.join('').length % 97 + this.area.length * 17;
     this.ground = paintGround(map, THEMES[look], look, T, seed);
     decorateGround(this.ground.getContext('2d'), rows, look, T, seed);
   }
@@ -382,11 +385,13 @@ export class Field {
       q.byItem = this.byItem(q); d = this.demo();
       const fxList = cut ? this.sparks : null;
       drawGateFloor(g, q, p, f, fxList);
-      if (q.key === 'raft' && p > 0) { const m = this.mooring(q, gear, d); drawCraft(g, m.x, m.y, this.byItem(q) ? 'board' : 'raft', f, span(p, 0.05, 0.9), m.moving); }
+      // 組んだ筏は湖に残る。舟板は持ち歩くので、場面で見せるときだけ
+      if (q.key === 'raft' && p > 0 && (d || !this.byItem(q))) { const m = this.mooring(q, gear, d); drawCraft(g, m.x, m.y, this.byItem(q) ? 'board' : 'raft', f, span(p, 0.05, 0.9), m.moving); }
       // 護符でくぐるときは、炎をユノのうしろに描く
       items.push({ y: gear === 'ward' || d?.gear === 'ward' ? q.Y - 1 : q.Y + 14, d: () => drawGateWall(g, q, p, f, fxList) });
       if (d) items.push({ y: d.y, d: () => { g.save(); drawTraveler(g, this.ghost, d.x, d.y, { dir: 'right', pose: d.walking && d.gear !== 'board' && d.gear !== 'raft' ? 'walk' : 'idle', f, scale: 2.1 }, d.gear === 'board' ? 'raft' : d.gear, f); g.restore(); } });
     }
+    if (gear === 'board') drawCraft(g, this.cx * T, this.cy * T + 8, 'board', f, 1, this.moving);
     for (const [i, d] of this.devices.entries()) items.push({ y: d.y * T + T - (d.c === 'M' ? T : 0), d: () => this.drawDevice(g, d, i) });
     const spots = landmarkSpots(map), hidden = (x, y) => spots.some(([lx, ly]) => abs(x - lx) <= 1 && y - ly >= -1 && y - ly <= 1);
     for (const [lx, ly] of spots) items.push({ y: ly * T + T + 2, d: () => drawLandmark(g, look, lx * T + T / 2, ly * T + T, f) });
@@ -394,7 +399,8 @@ export class Field {
       const c = map[y][x], X = x * T + T / 2, Y = y * T + T;
       if ((c === '~' || c === 'w') && hash(x, y) > 0.55) { const k = (f * 0.008 + hash(y, x)) % 1; g.beginPath(); g.ellipse(X + sin(f * 0.01 + x) * 5, Y - T / 2, 3 + k * 15, 1.5 + k * 5, 0, 0, TAU); line(g, a.theme === 'volcano' ? `rgba(255,230,120,${0.7 * (1 - k)})` : `rgba(255,255,255,${0.5 * (1 - k)})`, 1.6); }
       if (c === 'X') items.push({ y: Y - T, d: () => this.drawChasm(g, x, y, X, Y) });
-      if (isObstacle(c)) items.push({ y: c === 'R' ? Y : Y - T + 4, d: () => this.drawObstacle(g, c, x, y, X, Y, !!open['o:' + this.area]) });
+      if (isObstacle(c)) items.push({ y: c === 'R' ? Y : Y - T + 4, d: () => this.drawObstacle(g, c, x, y, X, Y, this.cleared(c, open)) });
+      if (c === 'W') items.push({ y: Y - T + 2, d: () => this.drawRapids(g, x, y) });
       if (c === 'Q') items.push({ y: Y - 2, d: () => this.drawSign(g, X, Y) });
       // 関門のすぐ手前の木や岩は、扉を隠さないように低く描く
       if ((c === 'T' || c === '#') && q && x * T >= q.X - T && x * T <= q.X + q.W && y * T >= q.Y + q.H && y * T < q.Y + q.H + T * 2) {
@@ -422,7 +428,7 @@ export class Field {
       const p = this.pose, pose = p ? p.name : this.moving ? 'walk' : 'idle';
       let dir = this.dir;
       if (p && p.name !== 'pick' && (dir === 'up' || dir === 'down')) dir = p.at[0] + 0.5 >= this.cx ? 'right' : 'left';
-      drawTraveler(g, this.hero, HX, HY, { dir, pose, k: p ? p.t / p.len : 0, f: p ? p.t + f : this.moving && this.run ? f * 1.6 : f, scale: 2.1 }, gear === 'board' ? 'raft' : gear, f);
+      drawTraveler(g, this.hero, HX, HY, { dir, pose: pose === 'walk' && (gear === 'board' || gear === 'raft') ? 'idle' : pose, k: p ? p.t / p.len : 0, f: p ? p.t + f : this.moving && this.run ? f * 1.6 : f, scale: 2.1 }, gear === 'board' ? 'raft' : gear, f);
     } });
     items.sort((p, q) => p.y - q.y).forEach(i => i.d());
     for (const p of this.fx) {
@@ -558,11 +564,6 @@ export class Field {
     else if (img.complete && img.naturalWidth) g.drawImage(img, x - w / 2 + 10, y - 20, 40, 40);
     this.label(g, text, x + 24, y + 5, 14, '#fff');
   }
-  headline(q) {
-    const item = q.byItem;
-    return { plank: '橋が直った!', lantern: '霧が晴れた!', raft: item ? '舟板で水の上を渡れる!' : '筏が組み上がった!', boots: '靴を履けば、溶岩の上を歩ける!', veil: item ? '天幕があれば、砂嵐の中を歩ける!' : '砂嵐がやんだ!',
-      bell: '扉の封じが解けた!', ember: '熾火が厚い氷を融かした!', charmfire: item ? '護符があれば、火の中をくぐれる!' : '火が消えた!', starkey: '塔の扉が開いた!' }[q.key];
-  }
   drawCutFront(g, view, cw, ch) {
     const t = this.cut.t, q = this.gate;
     const extra = this.worn(q) ? DEMO : 0, hold = CUT.hold + extra, end = CUT.end + extra;
@@ -574,14 +575,9 @@ export class Field {
     }
     const flash = t >= CUT.burst ? max(0, 1 - (t - CUT.burst) / 24) : 0;
     if (flash) { g.fillStyle = `rgba(255,252,230,${flash * 0.9})`; g.fillRect(view[0] - 20, view[1] - 20, cw + 40, ch + 40); }
-    // 上下の黒い帯と、開いたあとの見出し
+    // 上下の黒い帯
     const bar = 46 * smooth(span(t, 0, 24)) * (1 - smooth(span(t, hold, end)));
     g.fillStyle = '#0a0618'; g.fillRect(view[0] - 20, view[1] - 20, cw + 40, bar + 20); g.fillRect(view[0] - 20, view[1] + ch - bar, cw + 40, bar + 20);
-    if (t > CUT.done && t < end - 10) {
-      const k = smooth(span(t, CUT.done, CUT.done + 16));
-      g.globalAlpha = k * (1 - span(t, hold, end - 10));
-      this.label(g, this.headline(q), view[0] + cw / 2, view[1] + 120 - (1 - k) * 30, 38, '#fff2a0'); g.globalAlpha = 1;
-    }
   }
 
   // ---------- 障害物 ----------
@@ -625,6 +621,23 @@ export class Field {
     g.globalAlpha = sin(k * PI) * 0.45; g.beginPath(); g.moveTo(X - 6 + sin(f * 0.03 + x) * 8, Y - k * T); g.lineTo(X - 6 + sin(f * 0.03 + x) * 8, Y - k * T - 14); line(g, '#cfe8ff', 2); g.globalAlpha = 1;
   }
 
+  /** 急流: 白い筋が勢いよく流れ、岩に当たってしぶきを上げる */
+  drawRapids(g, x, y) {
+    const X0 = x * T, Y0 = y * T, f = this.f;
+    g.save(); g.beginPath(); g.rect(X0, Y0, T, T); g.clip();
+    g.fillStyle = 'rgba(12,60,120,0.35)'; g.fillRect(X0, Y0, T, T);
+    for (let i = 0; i < 4; i++) {
+      const ly = Y0 + 6 + i * 12, start = (f * (5 + i % 2 * 2) + i * 29 + y * 37) % 72;
+      for (let sx = Math.floor(X0 / 72 - 1) * 72 + start; sx < X0 + T; sx += 72) { g.beginPath(); g.moveTo(sx, ly); g.quadraticCurveTo(sx + 18, ly - 5, sx + 40, ly + 1); line(g, i % 2 ? 'rgba(255,255,255,0.9)' : 'rgba(200,240,255,0.7)', 3); }
+    }
+    g.restore();
+    if (hash(x, y * 3) > 0.62) {
+      const rx = X0 + 14 + hash(x, y) * 20, ry = Y0 + 20 + hash(y, x) * 14;
+      g.beginPath(); g.moveTo(rx - 9, ry + 5); g.lineTo(rx - 4, ry - 7); g.lineTo(rx + 6, ry - 5); g.lineTo(rx + 10, ry + 5); g.closePath(); fill(g, '#6a7488'); line(g, '#222a3c', 1.8);
+      for (let i = 0; i < 3; i++) { const k = (f * 0.06 + i / 3) % 1; oval(g, rx - 10 - k * 12, ry + 2 - sin(k * PI) * 9 + i * 2, 3.4 * (1 - k) + 1); fill(g, `rgba(255,255,255,${1 - k})`); }
+    }
+  }
+
   drawObstacle(g, c, x, y, X, Y, open) {
     const f = this.f, X0 = x * T, Y0 = y * T, under = tileAt(this.area, x, y + 1) !== c;
     const hint = () => { if (!open && under) this.sparkle(g, X + 17, Y - 40); };
@@ -651,8 +664,7 @@ export class Field {
         g.beginPath(); g.moveTo(X0 + 8, Y0 + 30); g.lineTo(X0 + 22, Y0 + 12); g.moveTo(X0 + 28, Y0 + 38); g.lineTo(X0 + 40, Y0 + 22); line(g, 'rgba(255,255,255,0.9)', 2.4);
         const k = (f * 0.01 + hash(x, y)) % 1; if (k < 0.2) { star(g, X + 10, Y - T + 14, sin(k * 5 * PI) * 7, 0.2, 4); fill(g, '#fff'); }
       } else {
-        // 深い水が流れている
-        for (let i = 0; i < 2; i++) { const k = (f * 0.012 + i * 0.5 + hash(x, y)) % 1; g.beginPath(); g.ellipse(X, Y - T / 2, 5 + k * 18, 2 + k * 7, 0, 0, TAU); line(g, `rgba(255,255,255,${0.8 * (1 - k)})`, 2); }
+        this.drawRapids(g, x, y);
         hint();
       }
     } else if (c === 'F') {

@@ -305,7 +305,9 @@ export function craft(s, recipeId, placements, traits, rebuildUid = null) {
 
 export const keyReady = (s, key) => s.inv.some(i => i.id === key && i.q >= RECIPES[key].need);
 /** 開いている仕掛け */
-export const openGates = s => Object.fromEntries([...CHAPTERS.map(c => [c.key, keyReady(s, c.key) || !!s.gates?.[c.key] || !!s.cleared[c.boss]]), ...Object.keys(s.opened).map(id => ['o:' + id, true])]);
+export const openGates = s => Object.fromEntries([...CHAPTERS.map(c => [c.key, keyReady(s, c.key) || !!s.gates?.[c.key] || !!s.cleared[c.boss]]), ...Object.keys(s.opened).map(id => ['o:' + id, true]),
+  // 地形をどこでも渡れる力(path.js の terrainOf)
+  ...[['water', keyReady(s, 'raft')], ['lava', keyReady(s, 'boots')], ['air', hasItem(s, 'feather_key')]].filter(([, v]) => v).map(([k]) => ['o:+' + k, true])]);
 export const hasItem = (s, id) => s.inv.some(i => i.id === id);
 /** 調合の関門を調べたら、その品の作り方を思いつく。戻り値 = 今回思いついたか */
 export function lookAtGate(s, key) {
