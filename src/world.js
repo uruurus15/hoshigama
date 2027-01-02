@@ -263,13 +263,59 @@ for (const a of Object.values(AREAS)) {
   a.map = rows.map(r => r.join(''));
 }
 
+// 雲の階段: 地上は2本の岩尾根で3つに分かれる。階段で雲の上へ出て、尾根の向こうへ下りながら東へ進む
+{
+  const W = 30, H = 18, make = (fill, edge) => Array.from({ length: H }, (_, y) => Array.from({ length: W }, (_, x) => (x === 0 || y === 0 || x === W - 1 || y === H - 1 ? edge : fill)));
+  const put = (m, c, ...at) => at.forEach(([x, y]) => (m[y][x] = c));
+  const box = (m, c, x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) m[y][x] = c; };
+  const stair = (m, a, x, y, id, to, entry, up) => { m[y][x] = '>'; a.push({ id, x, y, to, entry, stair: up }); };
+  const a = AREAS.s7m0, g = make(',', 'T');
+  for (const x of [9, 19]) box(g, 'K', x, 0, x + 1, H - 1);
+  box(g, '.', 4, 5, 4, 16); box(g, '.', 5, 5, 6, 5);       // 南の入口から1つめの上り階段へ
+  box(g, '.', 13, 13, 16, 13); box(g, '.', 16, 5, 16, 13);  // 下りてから2つめの上り階段へ
+  box(g, '.', 23, 13, 25, 13); box(g, '.', 25, 9, 25, 13); box(g, '.', 26, 9, 28, 9);
+  box(g, '~', 1, 9, 2, 11); box(g, '~', 13, 7, 14, 9); box(g, '~', 22, 3, 24, 5);
+  box(g, 'T', 1, 1, 2, 3); box(g, 'T', 6, 13, 8, 15); box(g, 'T', 11, 2, 12, 4); box(g, 'T', 26, 13, 28, 15);
+  put(g, 'P', [6, 10]); put(g, 'C', [2, 15]); put(g, 'b', [7, 8]); put(g, 't', [12, 11]); put(g, 'r', [17, 10]); put(g, 'w', [22, 9]);
+  put(g, 'b', [27, 5]); put(g, 't', [2, 6]); put(g, 'E', [7, 12], [12, 15], [17, 7], [23, 7], [27, 11]);
+  const ex = [{ id: 'south', x: 4, y: H - 1, to: 'r8m1', entry: 'north' }, { id: 'east', x: W - 1, y: 9, to: 's7m1', entry: 'west' }];
+  put(g, '>', [4, H - 1], [W - 1, 9]);
+  stair(g, ex, 6, 4, 'up1', 's7m2', 'a', 'up'); stair(g, ex, 13, 12, 'down1', 's7m2', 'b', 'up');
+  stair(g, ex, 16, 4, 'up2', 's7m2', 'c', 'up'); stair(g, ex, 23, 12, 'down2', 's7m2', 'd', 'up');
+  a.map = g.map(r => r.join('')); a.exits = ex;
+
+  // 雲の上: 雲の道が2本。'O' は空(落ちるので歩けない)
+  const s = make('O', 'O'), sx = [];
+  const puff = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (Math.abs((x - (x0 + x1) / 2) / ((x1 - x0 + 1) / 2)) ** 2.4 + Math.abs((y - (y0 + y1) / 2) / ((y1 - y0 + 1) / 2)) ** 2.4 <= 1.2) s[y][x] = ','; };
+  puff(2, 2, 8, 7); box(s, '.', 5, 5, 20, 5); puff(10, 3, 14, 6); puff(18, 2, 27, 7);
+  puff(2, 10, 11, 15); box(s, '.', 7, 13, 23, 13); puff(14, 11, 18, 14); puff(22, 9, 27, 15);
+  stair(s, sx, 4, 4, 'a', 's7m0', 'up1', 'down'); stair(s, sx, 25, 4, 'b', 's7m0', 'down1', 'down');
+  stair(s, sx, 4, 12, 'c', 's7m0', 'up2', 'down'); stair(s, sx, 25, 11, 'd', 's7m0', 'down2', 'down');
+  put(s, 'C', [27, 14]); put(s, 'P', [8, 2]); put(s, 'b', [2, 7]); put(s, 't', [21, 2]); put(s, 'r', [10, 15]); put(s, 'w', [27, 9]);
+  put(s, 'E', [12, 3], [22, 6], [16, 11], [23, 14]);
+  AREAS.s7m2 = { ...a, id: 's7m2', name: '雲の上の道', look: 'skyway', elite: null, map: s.map(r => r.join('')), exits: sx };
+  REGIONS.find(r => r.maps.includes('s7m0')).maps.splice(1, 0, 's7m2');
+}
+
+// 風車の坂道: 石垣の段を2本。道の所は石段になって上れる
+{
+  const a = AREAS.r0m1, rows = a.map.map(r => [...r]);
+  for (const y of [6, 13]) for (let x = 1; x < rows[0].length - 1; x++) {
+    if (!',T#~'.includes(rows[y][x])) continue;
+    const before = reached(rows), c = rows[y][x];
+    rows[y][x] = 'K';
+    if (reached(rows) < before) rows[y][x] = c;
+  }
+  a.map = rows.map(r => r.join(''));
+}
+
 // 地図の名前に合う景色。置き物は 'N' 3マス(通れない)。[種類, 数]
 const SETS = {
-  r0m2: [['oak', 2]], r0m3: [['spring', 2]], r1m2: [['elder', 2]], r1m3: [['spring', 1]], r2m3: [['shell', 2]],
+  r0m2: [['oak', 2]], r0m3: [['spring', 2]], r1m2: [['elder', 2]], r1m3: [['spring', 1]],
   r3m0: [['adit', 1]], r3m2: [['collapse', 3]], r3m3: [['crystal', 4]], r4m2: [['tomb', 3]], r4m3: [['fountain', 1]],
   r5m1: [['chime', 4]], r5m2: [['greenhouse', 2]], r5m3: [['greenhouse', 1]], r6m2: [['den', 2]], r6m3: [['snowcave', 2]],
   r7m2: [['crater', 2]], r7m3: [['hotspring', 3]], r8m1: [['books', 4]], r8m2: [['peak', 2]], r8m3: [['observatory', 1]],
-  s3m1: [['market', 2]], s5m1: [['hotspring', 2]], s6m1: [['hollow', 2]], s7m0: [['stairs', 2]], s7m1: [['throne', 1]],
+  s3m1: [['market', 2]], s5m1: [['hotspring', 2]], s6m1: [['hollow', 2]], s7m1: [['throne', 1]],
 };
 /** 歩いて届くもの。景色を足しても、これは減らさない */
 function reached(rows) {
@@ -279,7 +325,7 @@ function reached(rows) {
   for (let i = 0; i < q.length; i++) for (const [dx, dy] of D4) {
     const x = q[i][0] + dx, y = q[i][1] + dy, c = rows[y]?.[x], k = x + ',' + y;
     if (!c || seen.has(k)) continue;
-    if (',.>EBG'.includes(c)) { seen.add(k); q.push([x, y]); if (c !== ',' && c !== '.') n++; } else if (!'T#~ONZX'.includes(c)) got.add(k);
+    if (',.>EBG'.includes(c)) { seen.add(k); q.push([x, y]); if (c !== ',' && c !== '.') n++; } else if (!'T#~ONZXK'.includes(c)) got.add(k);
   }
   return got.size * 1000 + n;
 }

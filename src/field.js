@@ -10,7 +10,7 @@ import { drawGateFloor, drawGateWall, drawGateSky } from './gateart.js';
 import { emit, stepParticles, drawParticles } from './particles.js';
 import { propAt, decorateGround } from './props.js';
 import { drawTraveler, drawCraft } from './traverse.js';
-import { drawPiece, decorateSet, drawAir } from './setpieces.js';
+import { drawPiece, decorateSet, drawAir, drawStairs } from './setpieces.js';
 import { drawWaterfall, drawCliff, drawChannels, drawTank, drawSkyRims } from './features.js';
 import { GATE_KIND, GOAL_TEXT, LEVERS } from './gates.js';
 import { iconURL } from './art.js';
@@ -44,6 +44,7 @@ for (const [look, base, over] of [
   ['onsen', 'snow', { water: '#56bcb4', shore: '#a89a94', path: '#d8ccc4', edge: '#a89890' }],
   ['root', 'mine', { ground: '#526048', light: '#667654', dark: '#404a3a', path: '#96806a', edge: '#6e5a48', water: '#3a8a80', leaf: ['#3f7a4a', '#569056', '#2f6440'], trunk: '#6a4a34', tree: 'tall', deco: 'shroom', air: 'firefly' }],
   ['cloud', 'glass', { ground: '#a8d89a', light: '#c4eab0', dark: '#88bc86', path: '#f4ecd8', edge: '#ccc0a4', water: '#4a8ae0', shore: '#9a7a68', leaf: ['#72c090', '#8ad0a0', '#e8b0d0'], tree: 'round', deco: 'flower' }],
+  ['skyway', 'glass', { ground: '#eef2ff', light: '#ffffff', dark: '#d4dcf8', path: '#fff4cc', edge: '#e0cc90', water: '#5a9ae8', shore: '#ffffff', leaf: ['#72c090', '#8ad0a0', '#e8b0d0'], tree: 'round', deco: 'drift', air: 'spark' }],
 ]) THEMES[look] = { ...THEMES[base], ...over };
 export const gateOf = areaId => AREAS[areaId].gate;
 /** 関門が開く場面(コマ): カメラが寄る → 品が飛ぶ → 閃光 → 景色が変わる → 見せる → 戻る */
@@ -69,7 +70,7 @@ export class Field {
     const find = c => { for (let y = 0; y < this.H; y++) { const x = a.map[y].indexOf(c); if (x >= 0) return [x, y]; } return null; };
     let pos = null, dir = 'down';
     const exit = a.exits.find(e => e.id === entry);
-    if (exit) { pos = beside(exit.x, exit.y); dir = { west: 'right', east: 'left', north: 'down', south: 'up' }[exit.id]; }
+    if (exit) { pos = beside(exit.x, exit.y); dir = { west: 'right', east: 'left', north: 'down', south: 'up' }[exit.id] || 'down'; }
     else if (entry !== 'pillar' && s.pos && free(...s.pos)) pos = s.pos;
     if (!pos) { const p = find('P'); pos = (p && beside(...p)) || (a.exits[0] && beside(a.exits[0].x, a.exits[0].y)) || [4, 5]; }
     this.cx = pos[0] + 0.5; this.cy = pos[1] + 0.5; this.dir = dir; this.pose = null; this.moving = false; this.stop(); this.bumped = false;
@@ -352,8 +353,10 @@ export class Field {
   buildGround() {
     const a = AREAS[this.area], look = a.look || a.theme;
     const wet = a.gate === 'plank' || a.gate === 'raft' || a.gate === 'boots', rows = wet ? a.map.map(r => r.replace(/G/g, '~')) : a.map;
-    const map = rows.map(r => r.replace(/N/g, ',').replace(/[IZWLO]/g, '~').replace(/[RVFXDMQ]/g, ',')), seed = a.map.join('').length % 97 + this.area.length * 17;
-    this.ground = paintGround(map, THEMES[look], look, T, seed);
+    const map = rows.map(r => r.replace(/[NK]/g, ',').replace(/[IZWLO]/g, '~').replace(/[RVFXDMQ]/g, ',')), seed = a.map.join('').length % 97 + this.area.length * 17;
+    // 貝がらの入り江は、水ぎわを砂浜にして描く
+    const beach = this.area !== 'r2m3' ? map : map.map((r, y) => [...r].map((c, x) => (c === ',' && [-1, 0, 1].some(v => [-1, 0, 1].some(u => map[y + v]?.[x + u] === '~')) ? '.' : c)).join(''));
+    this.ground = paintGround(beach, THEMES[look], look, T, seed);
     decorateGround(this.ground.getContext('2d'), rows, look, T, seed);
     // 雲の海は浮き島の切れ目: 手前からのぞくと、向こう岸の崖の断面が見える
     if (look === 'cloud') drawSkyRims(this.ground.getContext('2d'), a.map, T);
@@ -408,6 +411,7 @@ export class Field {
       items.push({ y: q.Y - 2, d: () => drawTank(g, q, f, flow, cut && solved ? p : 0) });
     }
     for (const [px, py, kind] of a.pieces || []) items.push({ y: py * T + T, d: () => drawPiece(g, kind, px * T + T / 2, py * T + T - 2, f, this.sparks) });
+    for (const e of a.exits) if (e.stair) items.push({ y: e.y * T + T - 6, d: () => drawStairs(g, e.x * T + T / 2, e.y * T + T - 4, f, e.stair === 'up') });
     const spots = landmarkSpots(map), hidden = (x, y) => spots.some(([lx, ly]) => abs(x - lx) <= 1 && y - ly >= -1 && y - ly <= 1);
     for (const [lx, ly] of spots) items.push({ y: ly * T + T + 2, d: () => drawLandmark(g, look, lx * T + T / 2, ly * T + T, f) });
     for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
