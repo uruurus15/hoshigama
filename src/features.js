@@ -24,10 +24,15 @@ function face(g, x0, x1, top, base, grass, seed) {
 }
 
 /** 急流のみなもと。x = 滝の左端(急流のいちばん左のマス) */
-export function drawWaterfall(g, x, f, fx) {
+export function drawWaterfall(g, x, f, fx, icy) {
   const top = -18, foot = 102, cx = x + 52;
   face(g, x - 22, x + 38, top + 2, 76, '#5aa45a', 3);
   face(g, x + 68, x + 134, top + 22, 60, '#5aa45a', 8);
+  // 雪の峰では、両わきの流れが凍りついている(まん中だけが落ち続ける)
+  if (icy) for (const [x0, n, len] of [[x - 30, 7, 92], [x + 76, 9, 78]]) for (let i = 0; i < n; i++) {
+    const px = x0 + i * 7.5, l = len * (0.55 + hash(i, x0) * 0.45);
+    poly(g, [px - 6, top, px - 4, top + l * 0.7, px, top + l, px + 4, top + l * 0.6, px + 6, top], grad(g, px - 6, 0, px + 6, 0, 0, '#f4fdff', 1, '#7ac0e8'), '#3a78a8', 1.4);
+  }
   // 落ちる水
   g.save(); g.beginPath(); g.moveTo(cx - 25, top); g.bezierCurveTo(cx - 22, 30, cx - 42, 60, cx - 42, foot); g.lineTo(cx + 44, foot); g.bezierCurveTo(cx + 42, 60, cx + 25, 30, cx + 25, top); g.closePath();
   fill(g, grad(g, 0, top, 0, foot, 0, '#5ab4ea', 0.6, '#a8e4fc', 1, '#ffffff')); g.clip();

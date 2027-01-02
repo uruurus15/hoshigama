@@ -1,7 +1,7 @@
 // path.js — 通れるかどうかと道探し(画面に依存しない)
 import { AREAS } from './world.js';
 
-export const BLOCK = 'T#~HhPCXUZDQWLO';
+export const BLOCK = 'T#~HhPCXUZDQWLON';
 /**
  * 身を守る品があれば、どこでも通れる地形。water = 舟板、lava = 熱よけの靴、air = 風渡りの羽。
  * 急流 'W' はどの品でも通れない(凍らせた 'I' の所だけ渡れる)。

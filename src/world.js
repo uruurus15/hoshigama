@@ -263,6 +263,63 @@ for (const a of Object.values(AREAS)) {
   a.map = rows.map(r => r.join(''));
 }
 
+// 地図の名前に合う景色。置き物は 'N' 3マス(通れない)。[種類, 数]
+const SETS = {
+  r0m2: [['oak', 2]], r0m3: [['spring', 2]], r1m2: [['elder', 2]], r1m3: [['spring', 1]], r2m3: [['shell', 2]],
+  r3m0: [['adit', 1]], r3m2: [['collapse', 3]], r3m3: [['crystal', 4]], r4m2: [['tomb', 3]], r4m3: [['fountain', 1]],
+  r5m1: [['chime', 4]], r5m2: [['greenhouse', 2]], r5m3: [['greenhouse', 1]], r6m2: [['den', 2]], r6m3: [['snowcave', 2]],
+  r7m2: [['crater', 2]], r7m3: [['hotspring', 3]], r8m1: [['books', 4]], r8m2: [['peak', 2]], r8m3: [['observatory', 1]],
+  s3m1: [['market', 2]], s5m1: [['hotspring', 2]], s6m1: [['hollow', 2]], s7m0: [['stairs', 2]], s7m1: [['throne', 1]],
+};
+/** 歩いて届くもの。景色を足しても、これは減らさない */
+function reached(rows) {
+  const seen = new Set(), got = new Set(), q = [];
+  rows.forEach((r, y) => r.forEach((c, x) => { if (c === '>') { q.push([x, y]); seen.add(x + ',' + y); } }));
+  let n = 0;
+  for (let i = 0; i < q.length; i++) for (const [dx, dy] of D4) {
+    const x = q[i][0] + dx, y = q[i][1] + dy, c = rows[y]?.[x], k = x + ',' + y;
+    if (!c || seen.has(k)) continue;
+    if (',.>EBG'.includes(c)) { seen.add(k); q.push([x, y]); if (c !== ',' && c !== '.') n++; } else if (!'T#~ONZX'.includes(c)) got.add(k);
+  }
+  return got.size * 1000 + n;
+}
+for (const [id, list] of Object.entries(SETS)) {
+  const a = AREAS[id], rows = a.map.map(r => [...r]), h = rows.length, w = rows[0].length, placed = [];
+  a.pieces = [];
+  for (const [kind, n] of list) for (let i = 0; i < n; i++) {
+    const cand = [];
+    for (let y = 4; y < h - 2; y++) for (let x = 3; x < w - 3; x++) {
+      if (![-1, 0, 1].every(dx => ',T#'.includes(rows[y][x + dx])) || ![-1, 0, 1].every(dx => !'>PGC'.includes(rows[y + 1][x + dx]))) continue;
+      if (placed.some(([px, py]) => Math.abs(px - x) < 5 && Math.abs(py - y) < 4)) continue;
+      // 互いに離し、地図のあちこちに散らす
+      const far = placed.length ? Math.min(...placed.map(([px, py]) => Math.abs(px - x) + Math.abs(py - y))) : 30 - Math.abs(x - w / 2) - Math.abs(y - h / 2);
+      cand.push([x, y, Math.min(far, 14) + ((x * 31 + y * 17) % 7) / 10]);
+    }
+    cand.sort((p, q) => q[2] - p[2]);
+    for (const [x, y] of cand) {
+      const before = reached(rows), keep = rows[y].slice(x - 1, x + 2);
+      for (let dx = -1; dx <= 1; dx++) rows[y][x + dx] = 'N';
+      if (reached(rows) >= before) { placed.push([x, y]); a.pieces.push([x, y, kind]); break; }
+      rows[y].splice(x - 1, 3, ...keep);
+    }
+  }
+  a.map = rows.map(r => r.join(''));
+}
+// 溶岩の橋道: 道を横切る溶岩の流れ(熱よけの靴があれば歩ける)
+{
+  const a = AREAS.r7m1, rows = a.map.map(r => [...r]);
+  // 道が縦に走る列は避けて、3か所に流す
+  const along = x => rows.filter(r => r[x] === '.' || r[x + 1] === '.').length, xs = [];
+  for (const [lo, hi] of [[4, 10], [14, 21], [23, rows[0].length - 5]]) { let best = lo; for (let x = lo; x <= hi; x++) if (along(x) < along(best)) best = x; xs.push(best); }
+  for (const x0 of xs) for (let y = 1; y < rows.length - 1; y++) for (let x = x0; x < x0 + 2; x++) {
+    if (!',T#'.includes(rows[y][x])) continue;
+    const before = reached(rows), c = rows[y][x];
+    rows[y][x] = 'Z';
+    if (reached(rows) < before) rows[y][x] = c;
+  }
+  a.map = rows.map(r => r.join(''));
+}
+
 // 灯台(湖)と沈んだ船(沈船の入り江)は、広い水の中に置く。'L' は水の上の目印(通れない)
 for (const a of Object.values(AREAS)) {
   const look = a.look || a.theme; if (look !== 'lake' && look !== 'wreck') continue;

@@ -6,7 +6,7 @@ const dot = (g, x, y, r, col, edge = '#2b1638', w = 2.5) => { oval(g, x, y, r); 
 const rnd = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
 
 /** 積み石の塔の胴。下の半径 w0・上の半径 w1。左から光が当たり、石を一つずつ色を変えて積む */
-function shaft(g, x, y0, y1, w0, w1, light, mid, dark, rowH = 11) {
+export function shaft(g, x, y0, y1, w0, w1, light, mid, dark, rowH = 11) {
   const half = v => w0 + (w1 - w0) * (y0 - v) / (y0 - y1);
   const path = () => { g.beginPath(); g.moveTo(x - w0, y0); g.lineTo(x - w1, y1); g.quadraticCurveTo(x, y1 + w1 * 0.34, x + w1, y1); g.lineTo(x + w0, y0); g.quadraticCurveTo(x, y0 + w0 * 0.34, x - w0, y0); g.closePath(); };
   path(); fill(g, grad(g, x - w0, 0, x + w0, 0, 0, light, 0.45, mid, 1, dark));
@@ -25,7 +25,7 @@ function shaft(g, x, y0, y1, w0, w1, light, mid, dark, rowH = 11) {
   g.beginPath(); g.moveTo(x - w0 + 4, y0 - 4); g.lineTo(x - w1 + 4, y1 + 4); line(g, 'rgba(255,255,255,0.5)', 2.2);
 }
 /** 瓦をふいた円すい屋根 */
-function roof(g, x, y, w, h, col, deep) {
+export function roof(g, x, y, w, h, col, deep) {
   const path = () => { g.beginPath(); g.moveTo(x - w, y); g.quadraticCurveTo(x - w * 0.35, y - h * 0.35, x, y - h); g.quadraticCurveTo(x + w * 0.35, y - h * 0.35, x + w, y); g.quadraticCurveTo(x, y + w * 0.36, x - w, y); g.closePath(); };
   path(); fill(g, grad(g, x - w, 0, x + w, 0, 0, col, 1, deep));
   g.save(); path(); g.clip();
@@ -34,7 +34,7 @@ function roof(g, x, y, w, h, col, deep) {
   g.beginPath(); g.moveTo(x, y - h); g.lineTo(x, y - h - 12); line(g, '#2b1638', 3); dot(g, x, y - h - 13, 3.6, '#ffd35c', '#6a4408', 1.6);
 }
 /** 枠と桟のあるアーチ窓。lit なら中に灯 */
-function arched(g, x, y, w, h, lit) {
+export function arched(g, x, y, w, h, lit) {
   const path = (a, b) => { g.beginPath(); g.moveTo(x - a, y); g.lineTo(x - a, y - b + a); g.arc(x, y - b + a, a, PI, TAU); g.lineTo(x + a, y); g.closePath(); };
   path(w + 3, h + 3); fill(g, '#d8d0e0'); line(g, '#2b1638', 1.8);
   path(w, h); fill(g, lit ? grad(g, x, y - h, x, y, 0, '#fffbe0', 1, '#ffb840') : grad(g, x, y - h, x, y, 0, '#a8d8f8', 1, '#385878')); line(g, '#4a2c1c', 1.6);
@@ -50,7 +50,7 @@ function balcony(g, x, y, w, col) {
   g.beginPath(); g.ellipse(x, y - 11, w - 3, w * 0.25, 0, 0, PI); line(g, '#2b1638', 3.4); line(g, '#c8b890', 1.6);
 }
 /** 足もとの岩。苔や草をのせる */
-function rocks(g, x, y, w, col, moss) {
+export function rocks(g, x, y, w, col, moss) {
   for (let i = 0; i < 9; i++) {
     const t = i / 8, px = x - w + t * w * 2 + (rnd(i, x) - 0.5) * 12, r = 9 + rnd(x, i) * 10, py = y + (rnd(i, 3) - 0.3) * 9 + sin(t * PI) * 5;
     poly(g, [px - r, py, px - r * 0.7, py - r * 0.72, px - r * 0.05, py - r * 0.98, px + r * 0.72, py - r * 0.62, px + r, py], grad(g, px - r, py - r, px + r, py, 0, col, 1, '#4a4060'), '#2b1638', 1.8);

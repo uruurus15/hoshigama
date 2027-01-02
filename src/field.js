@@ -10,6 +10,7 @@ import { drawGateFloor, drawGateWall, drawGateSky } from './gateart.js';
 import { emit, stepParticles, drawParticles } from './particles.js';
 import { propAt, decorateGround } from './props.js';
 import { drawTraveler, drawCraft } from './traverse.js';
+import { drawPiece, decorateSet, drawAir } from './setpieces.js';
 import { drawWaterfall, drawCliff, drawChannels, drawTank, drawSkyRims } from './features.js';
 import { GATE_KIND, GOAL_TEXT, LEVERS } from './gates.js';
 import { iconURL } from './art.js';
@@ -351,11 +352,12 @@ export class Field {
   buildGround() {
     const a = AREAS[this.area], look = a.look || a.theme;
     const wet = a.gate === 'plank' || a.gate === 'raft' || a.gate === 'boots', rows = wet ? a.map.map(r => r.replace(/G/g, '~')) : a.map;
-    const map = rows.map(r => r.replace(/[IZWLO]/g, '~').replace(/[RVFXDMQ]/g, ',')), seed = a.map.join('').length % 97 + this.area.length * 17;
+    const map = rows.map(r => r.replace(/N/g, ',').replace(/[IZWLO]/g, '~').replace(/[RVFXDMQ]/g, ',')), seed = a.map.join('').length % 97 + this.area.length * 17;
     this.ground = paintGround(map, THEMES[look], look, T, seed);
     decorateGround(this.ground.getContext('2d'), rows, look, T, seed);
     // 雲の海は浮き島の切れ目: 手前からのぞくと、向こう岸の崖の断面が見える
     if (look === 'cloud') drawSkyRims(this.ground.getContext('2d'), a.map, T);
+    decorateSet(this.ground.getContext('2d'), a, T);
   }
 
   draw(g, cw, ch) {
@@ -398,13 +400,14 @@ export class Field {
     for (const [i, d] of this.devices.entries()) items.push({ y: d.y * T + T - (d.c === 'M' ? T : 0), d: () => this.drawDevice(g, d, i) });
     // 急流の上手の滝、つる草の崖、水門の水路と貯水槽
     const fallX = map[1].indexOf('W'), cliffX = a.barrier === 'V' ? map[1].indexOf('V') : -1;
-    if (fallX >= 0) items.push({ y: T * 3 - 1, d: () => drawWaterfall(g, fallX * T, f, this.sparks) });
+    if (fallX >= 0) items.push({ y: T * 3 - 1, d: () => drawWaterfall(g, fallX * T, f, this.sparks, look === 'snow') });
     if (cliffX >= 0) items.push({ y: 39, d: () => drawCliff(g, (cliffX - 3) * T, 7 * T, f, th) });
     if (q?.key === 'charmfire') {
       const solved = !!this.hooks.state().gates?.charmfire, flow = solved ? (cut ? p : 1) : 0;
       drawChannels(g, this.devices, q, f, flow);
       items.push({ y: q.Y - 2, d: () => drawTank(g, q, f, flow, cut && solved ? p : 0) });
     }
+    for (const [px, py, kind] of a.pieces || []) items.push({ y: py * T + T, d: () => drawPiece(g, kind, px * T + T / 2, py * T + T - 2, f, this.sparks) });
     const spots = landmarkSpots(map), hidden = (x, y) => spots.some(([lx, ly]) => abs(x - lx) <= 1 && y - ly >= -1 && y - ly <= 1);
     for (const [lx, ly] of spots) items.push({ y: ly * T + T + 2, d: () => drawLandmark(g, look, lx * T + T / 2, ly * T + T, f) });
     for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
@@ -468,6 +471,7 @@ export class Field {
     if (q?.key === 'veil' && this.byItem(q)) this.drawStorm(g, q, f, mw, mh, view, cw, ch, [gear === 'canopy' && [HX, HY], d && [d.x, d.y]].filter(Boolean));
     else if (q) drawGateSky(g, q, p, f, mw, mh);
     drawParticles(g, this.sparks);
+    drawAir(g, this.area, view[0], view[1], cw, ch, f);
     this.air(g, th.air, view[0], view[1], cw, ch, HX, HY);
     this.light(g, a.theme, view[0], view[1], cw, ch);
     if (cut) this.drawCutFront(g, view, cw, ch);
