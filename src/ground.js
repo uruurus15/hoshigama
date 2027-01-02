@@ -134,6 +134,9 @@ export function paintGround(map, th, theme, T, seed) {
     } else if (th.deco === 'reed') {
       for (let k = 0; k < 6; k++) blade(X + k * 4 - 10, Y + 8, 16 + hash(k, X) * 12, k % 2 ? '#3f8048' : '#5fa25a', 2);
       for (const k of [2, 4]) { oval(g, X + k * 3 - 8, Y - 16 - k, 2.4, 6); fill(g, '#9a6a40'); }
+    } else if (th.deco === 'shell') {
+      if (r < 0.45) { star(g, X, Y, 7, 0.45, 5, r * 9); fill(g, '#f08860'); line(g, '#a8502c', 1.2); }
+      else { g.beginPath(); g.arc(X, Y, 6, PI, TAU); g.closePath(); fill(g, r < 0.75 ? '#ffd8d0' : '#fff6e8'); line(g, '#a87868', 1.2); for (const d of [-3, 0, 3]) { g.beginPath(); g.moveTo(X, Y); g.lineTo(X + d, Y - 5); line(g, '#a87868', 0.8); } }
     } else if (th.deco === 'gem') {
       oval(g, X, Y + 1, 16, 5); fill(g, 'rgba(10,6,30,0.28)');
       for (let k = 0; k < 4; k++) { const fx = X + k * 7 - 10, hh = 8 + hash(k, X) * 14, c = theme === 'mine' ? ['#7fd0ea', '#a0f0f0'][k % 2] : ['#c0a8f8', '#90e0e0'][k % 2]; g.beginPath(); g.moveTo(fx - 4, Y); g.lineTo(fx - 3, Y - hh * 0.7); g.lineTo(fx + 1, Y - hh); g.lineTo(fx + 4, Y - hh * 0.6); g.lineTo(fx + 4, Y); g.closePath(); fill(g, c); line(g, 'rgba(20,20,60,0.55)', 1.1); g.beginPath(); g.moveTo(fx - 1, Y - 2); g.lineTo(fx + 1, Y - hh + 2); line(g, 'rgba(255,255,255,0.8)', 1); }

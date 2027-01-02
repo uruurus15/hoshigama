@@ -233,6 +233,36 @@ SIDE_DEF.forEach(([host], k) => {
   a.barrier = tile;
 });
 
+// 朽ち船の入り江は海辺: 上が外海、下が砂浜。林はなく、浜には岩がころがる。'O' は沖のはて(通れない水)
+for (const a of Object.values(AREAS)) {
+  if (a.look !== 'wreck') continue;
+  const rows = a.map.map(r => [...r]), h = rows.length, w = rows[0].length;
+  const coast = x => Math.round(6.4 + Math.sin(x * 0.42) * 1.3 + Math.sin(x * 1.1) * 0.5);
+  // 歩いて(水に入らずに)届く置き物。海を広げても、これは減らさない
+  const reach = () => {
+    const seen = new Set(), got = new Set(), q = [];
+    rows.forEach((r, y) => r.forEach((c, x) => { if (c === '>') { q.push([x, y]); seen.add(x + ',' + y); } }));
+    for (let i = 0; i < q.length; i++) for (const [dx, dy] of D4) {
+      const x = q[i][0] + dx, y = q[i][1] + dy, c = rows[y]?.[x], k = x + ',' + y;
+      if (!c || seen.has(k)) continue;
+      if (',.>EB'.includes(c)) { seen.add(k); q.push([x, y]); } else if (!'T#~O'.includes(c)) got.add(k);
+    }
+    return got.size * 1000 + q.filter(([x, y]) => 'EB>'.includes(rows[y][x])).length;
+  };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const c = rows[y][x], edge = x === 0 || y === 0 || x === w - 1 || y === h - 1, sea = y <= coast(x);
+    if (edge) { if (c !== '>') rows[y][x] = sea ? 'O' : '#'; } else if ((c === 'T' || c === '#') && sea) rows[y][x] = '~';
+    else if (c === 'T') rows[y][x] = (x * 7 + y * 13) % 5 ? ',' : '#';
+  }
+  let before = reach();
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    if (rows[y][x] !== ',' || y > coast(x)) continue;
+    rows[y][x] = '~';
+    if (reach() !== before) rows[y][x] = ',';
+  }
+  a.map = rows.map(r => r.join(''));
+}
+
 // 灯台(湖)と沈んだ船(沈船の入り江)は、広い水の中に置く。'L' は水の上の目印(通れない)
 for (const a of Object.values(AREAS)) {
   const look = a.look || a.theme; if (look !== 'lake' && look !== 'wreck') continue;

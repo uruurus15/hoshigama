@@ -36,7 +36,7 @@ const THEMES = {
 // 寄り道の地方だけの色と物
 for (const [look, base, over] of [
   ['stars', 'meadow', { ground: '#5f86a8', light: '#7aa4bc', dark: '#476a94', path: '#d8d0e8', edge: '#9a90bc', water: '#4a6ac8', shore: '#c8c0e8', leaf: ['#3f6a90', '#5080a0', '#6a5a9a'], air: 'star' }],
-  ['wreck', 'lake', { ground: '#8aa482', light: '#9ebb92', dark: '#728a70', path: '#c8a878', edge: '#8a6a48', water: '#2a7294', shore: '#d8c8a0' }],
+  ['wreck', 'lake', { ground: '#ecd9a4', light: '#f8eac0', dark: '#d6bd86', path: '#d4b684', edge: '#b49468', water: '#1e7cb4', shore: '#fff0c8', leaf: ['#4f9a58', '#68b068', '#3f8450'], tree: 'palm', deco: 'shell' }],
   ['fossil', 'desert', { ground: '#c6ab86', light: '#dac29c', dark: '#a88c6c', path: '#e8dcc0', edge: '#b09878', water: '#5a9a90', shore: '#a8a478' }],
   ['mirage', 'desert', { ground: '#e0ac96', light: '#f0c4aa', dark: '#c48e80', path: '#f8e4c8', edge: '#cc9c80', water: '#5ac8d0', shore: '#f0dcc0', leaf: ['#4f9a80', '#68b090', '#3f8470'] }],
   ['bamboo', 'forest', { ground: '#6a9c5a', light: '#84b46c', dark: '#52804a', path: '#cabf94', edge: '#968a64', leaf: ['#7aa848', '#94bc54', '#689440'], tree: 'bamboo', air: 'firefly' }],
@@ -351,7 +351,7 @@ export class Field {
   buildGround() {
     const a = AREAS[this.area], look = a.look || a.theme;
     const wet = a.gate === 'plank' || a.gate === 'raft' || a.gate === 'boots', rows = wet ? a.map.map(r => r.replace(/G/g, '~')) : a.map;
-    const map = rows.map(r => r.replace(/[IZWL]/g, '~').replace(/[RVFXDMQ]/g, ',')), seed = a.map.join('').length % 97 + this.area.length * 17;
+    const map = rows.map(r => r.replace(/[IZWLO]/g, '~').replace(/[RVFXDMQ]/g, ',')), seed = a.map.join('').length % 97 + this.area.length * 17;
     this.ground = paintGround(map, THEMES[look], look, T, seed);
     decorateGround(this.ground.getContext('2d'), rows, look, T, seed);
     // 雲の海は浮き島の切れ目: 手前からのぞくと、向こう岸の崖の断面が見える
@@ -452,6 +452,12 @@ export class Field {
       const X = p.x * T + sin(p.t * 0.1) * 6, Y = p.y * T - min(40, p.t * 1.6) - p.t * 0.25;
       g.globalAlpha = min(1, (p.life - p.t) / 20);
       this.label(g, `${p.item.name} 品質${p.item.q}`, X, Y, 15, '#fff6c8'); g.globalAlpha = 1;
+    }
+    // 沖から寄せる波
+    if (look === 'wreck') for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      if (!'~LO'.includes(map[y][x])) continue;
+      const k = (f * 0.006 + y * 0.27 + hash(x, y) * 0.2) % 1, X = x * T + T / 2, Y = y * T + k * T;
+      g.beginPath(); g.moveTo(X - 17, Y + 3); g.quadraticCurveTo(X, Y - 5, X + 17, Y + 3); line(g, `rgba(255,255,255,${0.55 * sin(k * PI)})`, 2.6);
     }
     if (look === 'onsen' || look === 'cloud') for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
       if (map[y][x] !== '~' || hash(x, y) < (look === 'cloud' ? 0.35 : 0.55)) continue;
